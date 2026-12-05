@@ -54,6 +54,15 @@ body:
     validations:
       required: true
   - type: textarea
+    id: tests
+    attributes:
+      label: 테스트 목록 (시작 전에)
+      description: "확인할 상황을 한국어 문장으로. 양식: docs/engineering/test-plans/test-plan-template.md"
+      value: |
+        | 우선 | 상황 | 층 |
+        | --- | --- | --- |
+        | 높음 |  |  |
+  - type: textarea
     id: notes
     attributes:
       label: 참고
