@@ -1,10 +1,6 @@
 ---
 paths:
-  - "src/client/**/api/**"
-  - "src/client/**/*-queries.ts"
-  - "src/client/**/*-mutations.ts"
-  - "src/client/**/hooks/**"
-  - "src/client/routes/**"
+  - "src/client/**"
 ---
 
 # 데이터 조회 (TanStack Query)
@@ -13,7 +9,10 @@ paths:
 
 ## 쿼리 키
 
-- 키는 문자열로 직접 쓰지 않는다. 기능별 `queryOptions` 팩토리로만 만든다: 조회 `features/<기능>/api/xxx-queries.ts`, 저장 `xxx-mutations.ts`. 이름은 camelCase (`slotQueries`).
+- 키는 문자열로 직접 쓰지 않는다. `queryOptions` 팩토리로만 만든다.
+  - 한 기능만 쓰는 것: `features/<기능>/api/xxx-queries.ts`, 저장은 `xxx-mutations.ts`
+  - 여러 기능이 쓰는 것(빈 시간, 방 목록): `api/queries/` — 기능마다 복사하지 않는다
+  - 이름은 camelCase (`slotQueries`)
 - 키는 계층: `도메인 → 업체 → 대상 → {조건}`. 조건은 마지막에 객체 하나, 이름은 API 파라미터와 같게.
 
 ```ts
@@ -44,12 +43,13 @@ export const slotQueries = {
 
 ## 패턴
 
-- 날짜·방을 바꿀 때 `placeholderData: keepPreviousData`.
+- 날짜·방을 바꿀 때 `placeholderData: keepPreviousData`. 단 **`isPlaceholderData`인 동안 시간칸은 누를 수 없게** 한다 (이전 날짜 칸을 누르는 사고 방지).
 - 방 상세는 목록 캐시를 `initialData` + `initialDataUpdatedAt`으로 먼저 쓴다.
-- 라우트 loader에서 `ensureQueryData`. 3D에서 방에 마우스를 올리거나 날짜를 고를 때 다음 데이터를 `prefetchQuery`.
+- 라우트 loader에서 `ensureQueryData`. 3D에서 방에 마우스를 올리거나 날짜를 고를 때 `prefetchQuery`.
 - 계산은 컴포넌트 밖에 둔 `select` 함수로 (예: 시간표 → `Map<roomId, status>`).
 - 페이지 필수 데이터만 `useSuspenseQuery`, 위젯은 `useQuery`.
-- 손님 예약·사장님 빠른 입력은 낙관적 업데이트 없이 성공 후 무효화. 사장님 "입금 확인"만 낙관적 업데이트 후 실패 시 되돌림.
+- **낙관적 업데이트는 쓰지 않는다** (손님 예약, 사장님 빠른 입력, 입금 확인 모두). 돈과 시간이 걸린 변경은 서버 결과를 받은 뒤 무효화하고, 그동안 버튼에 진행 표시를 한다.
+- 예약 신청 mutation은 `Idempotency-Key`를 **mutationFn 밖에서** 만든다 (폼 제출 의도마다 하나, 선택이 바뀌면 새로). mutationFn 안에서 만들면 재시도마다 새 키가 된다.
 
 ## 상태를 어디에 둘지
 
@@ -57,4 +57,4 @@ export const slotQueries = {
 | --- | --- |
 | 서버 데이터 | TanStack Query만. Zustand에 복사하지 않는다 |
 | 공유·새로고침에도 남아야 하는 선택 (방, 날짜, 시간) | URL search params (TanStack Router) |
-| 잠깐 쓰는 화면 상태 (시트 열림, 마우스 올린 방, 카메라) | Zustand |
+| 잠깐 쓰는 화면 상태 (시트 열림, 마우스 올린 방, 카메라) | Zustand (`stores/`) |

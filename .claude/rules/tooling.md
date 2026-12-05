@@ -7,24 +7,30 @@ paths:
   - "tsconfig*.json"
   - "vite.config.ts"
   - "wrangler.jsonc"
-  - ".github/workflows/**"
-  - ".claude/settings.json"
+  - ".github/**"
+  - ".claude/**"
+  - "lint-fixtures/**"
 ---
 
 # 개발 도구 규칙
 
-결정: `docs/adr/0009-oxlint-oxfmt.md`
+결정: `docs/adr/0009-oxlint-oxfmt.md`, `0019-human-merges-and-deploys.md`
 
 | 항목 | 설정 |
 | --- | --- |
 | 린트 | Oxlint + 라이브러리 JS 플러그인 + 우리 규칙. 안 도는 플러그인만 ESLint로 따로 |
 | 포맷 | Oxfmt: 세미콜론, 작은따옴표, 2칸, 100자, 끝 쉼표 항상, Tailwind 클래스 정렬 |
 | 타입 | TypeScript `strict` + `noUncheckedIndexedAccess`, 화면·서버 tsconfig 분리 |
-| 커밋 전 | lefthook `pre-commit`: 바뀐 파일만 포맷·린트 / `commit-msg`: 깃모지 형식 |
+| 커밋 전 | lefthook `pre-commit`: 바뀐 파일만 포맷·린트 / `commit-msg`: 깃모지 형식 (깃모지 뒤 보이지 않는 문자 `U+FE0F`도 허용) |
 | 푸시 전 | typecheck + test |
-| CI | GitHub Actions: lint, format 확인, `tsc --noEmit`, Vitest |
-| 배포 | Workers Builds (main → 운영, 브랜치 → 미리보기). 직접 `wrangler deploy` 금지 |
+| CI | GitHub Actions: lint, format 확인, `tsc --noEmit`, Vitest, 린트 규칙 검증, 초기 JS 크기 |
+| 배포 | Workers Builds (main → 운영, 브랜치 → 미리보기) |
 | 패키지 | pnpm, Node 버전 고정 |
+
+## 규칙이 실제로 막는지 확인
+
+- 우리 규칙마다 **일부러 어긴 예제 파일**을 `lint-fixtures/`에 두고, CI에서 린트가 실패하는지 확인한다. Oxlint가 못 막는 규칙은 작은 JS 플러그인으로 만들거나 목록에 "강제 안 됨"으로 표시한다.
+- 손님 첫 화면 JS 크기를 CI에서 재서, 3D 코드가 첫 화면이나 관리자 화면 묶음에 섞이면 실패시킨다.
 
 ## 라이브러리 전용 규칙 (켜는 시점: 그 라이브러리를 처음 쓰기 전)
 
@@ -40,12 +46,18 @@ paths:
 
 ## 우리 규칙
 
-- 파일·폴더 kebab-case (`unicorn/filename-case`). 라우트는 코드로 정의해 `$roomId.tsx` 같은 파일명을 쓰지 않는다.
+- 파일·폴더 kebab-case. 라우트는 코드로 정의해 `$roomId.tsx` 같은 파일명을 쓰지 않는다.
 - 변수·함수·속성 camelCase, 타입·컴포넌트 PascalCase. 바인딩(`DB`)과 자동 생성 파일은 예외.
-- `shared/time/kst.ts` 밖에서 `new Date()` 금지.
-- `routes` → `repositories` import 금지, `features/*` 간 import 금지, `features/admin` → `three/` import 금지.
+- `shared/time/kst.ts` 밖에서 `new Date()`, `Date.now()`, `toLocaleString` 금지.
+- 가져오기 방향: `frontend-components.md`의 표. `routes`(서버) → `repositories` 금지.
+
+## Claude Code 권한 (`.claude/settings.json`, M0에서 작성)
+
+- 허용: pnpm 스크립트, 로컬 D1, 테스트, 브랜치 푸시, PR 만들기
+- 금지: `wrangler deploy`, `wrangler versions deploy`, `--remote`가 들어간 명령, `wrangler secret`, `d1 time-travel restore`, `gh pr merge`, main 브랜치 푸시, `.dev.vars`·`.env` 읽기
+- main 브랜치 보호: PR 필수, CI 통과 필수 (GitHub 설정, 사람이 켬)
 
 ## 의존성
 
-- 새 패키지는 이유를 PR에 적는다. 같은 일을 하는 패키지가 이미 있으면 추가하지 않는다.
+- 새 패키지는 실제로 있는지, 최근 릴리스와 다운로드 수를 확인하고 PR에 이유를 적는다. 같은 일을 하는 패키지가 있으면 추가하지 않는다.
 - 업데이트는 `⬆️ deps:` 커밋으로 따로.

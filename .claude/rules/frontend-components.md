@@ -7,18 +7,29 @@ paths:
 
 토스 Frontend Fundamentals의 네 기준(가독성, 예측 가능성, 응집도, 결합도)을 따른다. 결정: `docs/adr/0011-component-structure.md`, `0016-responsive-frames.md`
 
-## 폴더 3단
+## 폴더와 의존 방향
 
 | 단계 | 위치 | 들어가는 것 |
 | --- | --- | --- |
-| 기본 부품 | `components/ui/` | shadcn이 만든 원본. 직접 수정은 최소한 |
-| 공용 조합 | `components/common/` | 두 기능 이상에서 쓰는 조합 (`responsive-dialog`, `status-badge`) |
+| 페이지 | `routes/` | 주소, 미리 불러오기, 기능 조립 |
 | 기능 | `features/<기능>/` | `components/`, `hooks/`, `api/`, `utils/`, `constants.ts` |
+| 공용 조합 | `components/common/` | 두 기능 이상에서 쓰는 조합 (`responsive-dialog`, `status-badge`) |
+| 기본 부품 | `components/ui/` | shadcn이 만든 원본. 직접 수정은 최소한 |
+| 공용 데이터 | `api/queries/` | 여러 기능이 같이 쓰는 쿼리 (빈 시간, 방 목록) |
 
-- 처음엔 기능 폴더에 만들고, 두 번째 기능에서 쓰게 될 때 `common/`으로 올린다.
-- **기능끼리 import 금지** (린트가 막음). 다른 기능의 컴포넌트가 필요하면 페이지(`routes/`)가 조립하고 자리(props)로 넘긴다. 같은 기능 안의 컴포넌트는 직접 쓴다.
-- `hooks/`: React 상태·효과를 쓰는 것 (`use-` 로 시작). `lib/`: React 없는 순수 함수. 예약 규칙은 화면에 두지 않는다 (`shared/` 또는 서버).
-- 3D 코드는 `three/`에만. `features/admin`은 `three/`를 import하지 않는다.
+가져다 쓸 수 있는 방향 (린트로 검사):
+
+| 여기서 | 가져올 수 있음 | 가져올 수 없음 |
+| --- | --- | --- |
+| `routes/` | 전부 | — |
+| `features/A` | 자기 기능, `components`, `hooks`, `lib`, `api`, `stores`, `three`(손님 기능만), `shared` | 다른 `features/B` |
+| `three/` | `api`, `stores`, `lib`, `shared` | `features` |
+| `components/`, `hooks/`, `lib/` | 서로, `shared` | `features`, `routes` |
+
+- 처음엔 기능 폴더에 만들고, 두 번째 기능에서 쓰게 될 때 `common/`(또는 `api/queries/`)으로 올린다. 쿼리 팩토리를 복사하지 않는다.
+- 다른 기능의 컴포넌트가 필요하면 페이지가 조립하고 자리(props)로 넘긴다. 같은 기능 안의 컴포넌트는 직접 쓴다.
+- `hooks/`: React 상태·효과 (`use-` 로 시작). `lib/`: React 없는 순수 함수.
+- `features/admin`은 `three/`를 가져오지 않는다. 3D 캔버스(`AppCanvas`)는 **손님 레이아웃에서 `lazy()`로만** 불러온다 (관리자 화면이 3D 코드를 받지 않게).
 
 ## 이름
 
@@ -37,11 +48,12 @@ paths:
 
 ## 모바일과 PC
 
-- 화면 폭(`lg` 1024px), 입력 방식(`hover`, `pointer` 미디어쿼리), 기기 성능(3D 화질 단계)을 따로 판단한다. User-Agent로 기기를 맞히지 않는다.
-- 구조가 다른 곳만 `-desktop` / `-mobile` 파일로 나눈다: 층 보기, 방 보기, 날짜 선택, 관리자 시간표, 관리자 전체 틀. 나머지는 Tailwind `lg:`.
-- 틀 파일에는 배치만. 로직·API 호출·규칙을 넣지 않는다. 보이는 쪽만 그린다 (숨긴 채 둘 다 그리지 않음).
-- 3D 캔버스는 앱에 하나. 각 틀은 `<SceneSlot />` 자리만 둔다.
-- 터치 영역 44px 이상. 화면 높이는 `dvh`.
+- 화면 폭 기준은 `lg`(1024px) 하나. 1024px 미만(폰·태블릿)은 모바일 틀, 이상은 PC 틀.
+- 입력 방식은 `hover`·`pointer` 미디어쿼리, 기기 성능은 3D 화질 단계로 따로 판단한다. User-Agent로 기기를 맞히지 않는다.
+- 구조가 다른 곳만 `-desktop` / `-mobile` 파일: 층 보기, 방 보기, 날짜 선택, 관리자 시간표, 관리자 전체 틀. 나머지는 Tailwind `lg:`.
+- 틀 파일에는 배치만. 로직·API 호출·규칙을 넣지 않는다. 보이는 쪽만 그린다.
+- 3D는 각 틀의 `<SceneSlot />` 자리에 들어간다. 캔버스는 앱에 하나.
+- 터치: 한 손가락은 페이지 스크롤, 두 손가락은 3D 회전. 터치 영역 44px 이상. 화면 높이는 `dvh`.
 
 ## 디자인
 
