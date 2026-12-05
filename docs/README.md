@@ -8,6 +8,8 @@
 | [architecture/data-model.md](architecture/data-model.md) | 테이블과 예약 상태 |
 | [architecture/3d.md](architecture/3d.md) | 3D 성능 예산과 구조 |
 | [architecture/conventions.md](architecture/conventions.md) | 개발 규칙 목록 (원본은 `.claude/rules/`) |
+| [engineering/tdd-strategy.md](engineering/tdd-strategy.md) | 테스트 먼저 개발하는 방식: 일의 종류별 시작법, 테스트 목록, 테스트 쓰는 법 |
+| [engineering/test-plans/](engineering/test-plans/) | 기능별 테스트 계획 양식과 예시 |
 | [ai-workflow.md](ai-workflow.md) | AI로 개발하는 방식: 사람과 AI의 역할, 장치, 흐름 |
 | [ai-mistakes.md](ai-mistakes.md) | AI가 틀린 것과 바로잡은 기록 |
 | [adr/](adr/) | 설계 결정 기록 |
