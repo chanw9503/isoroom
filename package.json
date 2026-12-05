@@ -1,0 +1,37 @@
+{
+  "name": "isoroom",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite build && vite preview",
+    "deploy": "vite build && wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "hono": "~4.13.23",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "~1.72.1",
+    "@cloudflare/vitest-plugin": "~1.10.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "~6.3.1",
+    "jsdom": "~31.0.1",
+    "typescript": "~7.0.2",
+    "vite": "~8.4.1",
+    "vitest": "~5.1.2",
+    "wrangler": "~4.171.0"
+  }
+}
