@@ -28,6 +28,13 @@ export default defineConfig({
         },
       },
       {
+        test: {
+          name: 'tools',
+          environment: 'node',
+          include: ['scripts/**/*.test.ts', 'tools/**/*.test.ts', '.claude/hooks/**/*.test.ts'],
+        },
+      },
+      {
         resolve: { alias },
         test: {
           name: 'client',
