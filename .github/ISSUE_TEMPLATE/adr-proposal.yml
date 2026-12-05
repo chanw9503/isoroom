@@ -1,7 +1,7 @@
 name: 📝 ADR 제안
 description: 기술 결정을 새로 하거나 기존 결정을 바꾸자는 제안
-title: "📝 ADR: "
-labels: ["type/adr"]
+title: '📝 ADR: '
+labels: ['type/adr']
 body:
   - type: textarea
     id: context
@@ -35,4 +35,4 @@ body:
     attributes:
       label: 대체하는 ADR
       description: 기존 결정을 바꾸는 경우 번호를 적어 주세요.
-      placeholder: "0014"
+      placeholder: '0014'

@@ -1,7 +1,7 @@
 name: ✨ 기능
 description: 새 기능이나 단계별 계획의 작업 하나
-title: "✨ "
-labels: ["type/feature"]
+title: '✨ '
+labels: ['type/feature']
 body:
   - type: textarea
     id: story
@@ -57,7 +57,7 @@ body:
     id: tests
     attributes:
       label: 테스트 목록 (시작 전에)
-      description: "확인할 상황을 한국어 문장으로. 양식: docs/engineering/test-plans/test-plan-template.md"
+      description: '확인할 상황을 한국어 문장으로. 양식: docs/engineering/test-plans/test-plan-template.md'
       value: |
         | 우선 | 상황 | 층 |
         | --- | --- | --- |

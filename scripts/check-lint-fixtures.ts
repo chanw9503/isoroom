@@ -56,12 +56,16 @@ for (const file of listFiles(ROOT)) {
   if (expected === 'none') {
     if (rules.length > 0) failures.push(`${file}: 오류가 없어야 하는데 ${rules.join(', ')}`);
   } else if (!rules.includes(expected)) {
-    failures.push(`${file}: ${expected}로 걸려야 하는데 ${rules.length ? rules.join(', ') : '통과함'}`);
+    failures.push(
+      `${file}: ${expected}로 걸려야 하는데 ${rules.length ? rules.join(', ') : '통과함'}`,
+    );
   }
 }
 
 if (failures.length > 0) {
-  console.error(`린트 규칙 예제 ${failures.length}개가 기대와 다릅니다:\n- ${failures.join('\n- ')}`);
+  console.error(
+    `린트 규칙 예제 ${failures.length}개가 기대와 다릅니다:\n- ${failures.join('\n- ')}`,
+  );
   process.exit(1);
 }
 console.log('린트 규칙 예제가 모두 기대대로 걸립니다.');
