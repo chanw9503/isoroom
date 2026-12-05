@@ -1,0 +1,68 @@
+/*
+ * 디자인 토큰. 화면 코드에 색·글꼴 값을 직접 쓰지 않고 여기 이름으로 쓴다.
+ * 규칙: .claude/rules/frontend-components.md
+ */
+
+@theme {
+  /* 공간의 재료: 월넛 나무, 아이보리 벽, 피아노 블랙 */
+  --color-walnut: #6b4a33;
+  --color-ivory: #f7f2e8;
+  --color-piano-black: #141414;
+  /* 눈에 띄어야 하는 곳 (선택한 방, 주요 안내). shadcn의 accent(옅은 강조)와 이름이 겹치지 않게 highlight */
+  --color-highlight: #d9822b;
+
+  /* 예약 상태 색: 평면도·3D·시간표가 같이 쓴다 */
+  --color-status-available: #2f9e6b;
+  --color-status-pending: #d49a00;
+  --color-status-in-use: #c2410c;
+
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, sans-serif;
+}
+
+/* shadcn 부품이 쓰는 의미 토큰을 우리 색에 연결한다 */
+:root {
+  --radius: 0.625rem;
+  --background: var(--color-ivory);
+  --foreground: var(--color-piano-black);
+  --card: #fffdf8;
+  --card-foreground: var(--color-piano-black);
+  --popover: #fffdf8;
+  --popover-foreground: var(--color-piano-black);
+  --primary: var(--color-walnut);
+  --primary-foreground: var(--color-ivory);
+  --secondary: #ece4d6;
+  --secondary-foreground: var(--color-piano-black);
+  --muted: #ece4d6;
+  --muted-foreground: #5c5349;
+  --accent: #ece4d6;
+  --accent-foreground: var(--color-piano-black);
+  --destructive: #b42318;
+  --border: #ddd3c3;
+  --input: #ddd3c3;
+  --ring: var(--color-walnut);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

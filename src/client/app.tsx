@@ -19,9 +19,9 @@ export function App() {
   }, []);
 
   return (
-    <main>
-      <h1>아이소룸</h1>
-      <p>{LABEL[status]}</p>
+    <main className="mx-auto max-w-md p-6">
+      <h1 className="text-2xl font-bold text-walnut">아이소룸</h1>
+      <p className="mt-2 text-muted-foreground">{LABEL[status]}</p>
     </main>
   );
 }
