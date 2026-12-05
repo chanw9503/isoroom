@@ -24,11 +24,9 @@ function renderPageThatFailsOnce() {
     loader: () => {
       calls += 1;
       if (calls === 1) throw new ApiError({ code: 'INTERNAL', status: 500, requestId: 'req-9' });
-      return { title: '방 목록' };
     },
-    component: function Page() {
-      return <h1>{pageRoute.useLoaderData()?.title}</h1>;
-    },
+    // loader가 성공해야만 보이는 화면
+    component: () => <h1>방 목록</h1>,
     errorComponent: RouteErrorState,
   });
   const router = createRouter({
