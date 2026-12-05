@@ -7,7 +7,9 @@
 | [architecture/overview.md](architecture/overview.md) | 기술 스택, 서버 3층, 폴더 구조, 이름 규칙, 환경, 모바일·PC 구조 |
 | [architecture/data-model.md](architecture/data-model.md) | 테이블과 예약 상태 |
 | [architecture/3d.md](architecture/3d.md) | 3D 성능 예산과 구조 |
-| [architecture/conventions.md](architecture/conventions.md) | 개발 규칙 (다음 단계에서 `.claude/rules/`로 옮김) |
+| [architecture/conventions.md](architecture/conventions.md) | 개발 규칙 목록 (원본은 `.claude/rules/`) |
+| [ai-workflow.md](ai-workflow.md) | AI로 개발하는 방식: 사람과 AI의 역할, 장치, 흐름 |
+| [ai-mistakes.md](ai-mistakes.md) | AI가 틀린 것과 바로잡은 기록 |
 | [adr/](adr/) | 설계 결정 기록 |
 
 원칙: 같은 내용을 두 곳에 쓰지 않습니다. 다른 문서의 내용이 필요하면 링크로 연결합니다.
