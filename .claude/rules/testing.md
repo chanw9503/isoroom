@@ -34,7 +34,7 @@ paths:
 | 층 | 대상 | 도구 |
 | --- | --- | --- |
 | 단위 | `shared/` 순수 함수 | Vitest |
-| 통합: 서버 규칙 (가장 많이) | `services` + `repositories` + 로컬 D1 | Vitest + `@cloudflare/vitest-pool-workers` (`cloudflareTest()` 플러그인) |
+| 통합: 서버 규칙 (가장 많이) | `services` + `repositories` + 로컬 D1 | Vitest + `@cloudflare/vitest-plugin` (`cloudflareTest()` 플러그인) |
 | 통합: API 계약 | 상태 코드, Problem Details, 입력 검사, 인증 | 정상은 `testClient`, 잘못된 요청은 `app.request` |
 | 통합: 화면 | 훅, 폼, 에러 코드별 처리 | Testing Library + MSW |
 | 사용자 흐름 (적게) | 예약 한 바퀴 모바일·PC, 2D | Playwright |
