@@ -21,14 +21,16 @@ Cloudflare Worker 하나에 화면·API·DB·파일·정기 작업을 올린다.
 
 ## 명령어
 
-M0에서 만든다. 만들기 전에는 존재하지 않으니 실행하지 말 것.
+`db:migrate:local`은 M1에서 만든다. 그 전에는 실행하지 말 것. Node는 `.nvmrc`(26), pnpm은 `packageManager`에 고정.
 
 ```bash
 pnpm dev                 # 로컬 개발 (화면 + Worker)
 pnpm lint                # Oxlint
+pnpm lint:fixtures       # 우리 린트 규칙이 정말 막는지 (lint-fixtures/)
 pnpm format              # Oxfmt
-pnpm typecheck           # tsc --noEmit
-pnpm test                # Vitest (Workers 환경 + 화면)
+pnpm typecheck           # tsc -b (화면·서버·설정 따로)
+pnpm test                # Vitest (Workers 환경 + 화면 + 도구)
+pnpm test:coverage       # 커버리지 (services·shared 90% 기준)
 pnpm test:e2e            # Playwright (모바일·PC)
 pnpm db:migrate:local    # 로컬 D1 마이그레이션
 ```

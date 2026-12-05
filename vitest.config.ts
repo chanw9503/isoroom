@@ -12,6 +12,14 @@ const alias = {
 
 export default defineConfig({
   test: {
+    coverage: {
+      // Workers 테스트 환경은 V8 커버리지를 지원하지 않는다
+      provider: 'istanbul',
+      // 숫자 목표는 예약 판정(services)과 공통 코드(shared)에만 둔다
+      include: ['src/worker/services/**', 'src/shared/**'],
+      exclude: ['**/*.test.ts'],
+      thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
+    },
     projects: [
       {
         resolve: { alias },
