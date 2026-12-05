@@ -28,7 +28,7 @@ flowchart LR
 | 3D | React Three Fiber + drei | glTF 불러오기, 만질 때만 그리기, 그림자 한 번 굽기 |
 | 스타일·반응형 | Tailwind CSS | 폰 기준 반응형 배치 |
 | 화면 이동 | TanStack Router (SPA) | 방·날짜·시간을 주소에 타입 안전하게 담음. 나중에 TanStack Start(SSR)로 옮기기 쉬움 |
-| 서버 데이터 / 화면 상태 | TanStack Query / Zustand | 예약 현황 캐시 / 선택한 방·날짜·시간을 3D와 패널이 공유 |
+| 서버 데이터 / 화면 상태 | TanStack Query / URL·Zustand | 예약 현황 캐시 / 선택한 방·날짜·시간은 URL, 시트 열림 같은 잠깐 상태는 Zustand |
 | 입력 검증 | Zod + react-hook-form | 화면과 API가 같은 규칙 사용 |
 | API | Hono (+ RPC 클라이언트) | 가볍고 Workers에 맞음 |
 | DB | D1 (SQLite) + Drizzle ORM | 마이그레이션 관리, 위치 힌트 apac |
@@ -107,8 +107,9 @@ isoroom/
 │  │  └─ jobs/                 # expire-pending-bookings.ts, retry-failed-messages.ts
 │  └─ client/                  # 화면 (React SPA)
 │     ├─ main.tsx · app.tsx · router.tsx   # 라우트 = URL이 방·날짜·시간을 가짐
+│     ├─ routes/               # 페이지: 미리 불러오기와 기능 조립 (guest-layout은 3D를 lazy로)
 │     ├─ api/                  # api-client.ts (hc + ApiError), query-client.ts (중앙 에러·재시도),
-│     │                        # error-messages.ts (코드 → 한국어 문구)
+│     │                        # error-messages.ts, queries/ (여러 기능이 같이 쓰는 쿼리: 빈 시간 등)
 │     ├─ components/
 │     │  ├─ ui/                # shadcn 원본 (기본 부품)
 │     │  └─ common/            # 공용 조합: responsive-dialog, status-badge, error-state …
@@ -195,7 +196,7 @@ POC에서는 주소를 `#` 없이 깔끔하게(`/s/sample-studio/rooms/piano-1?d
 | 예약·문의 폼, 시간 칸, 갤러리, 입금 안내 |  |  | CSS (`lg:`) |
 | 관리자 빠른 입력 | 다이얼로그 | 아래에서 올라오는 창 | 공용 `ResponsiveDialog` |
 
-3D 조작은 마우스면 드래그 회전과 마우스 올리기 하이라이트(올릴 때 미리 불러오기), 터치면 한 손가락 회전과 첫 탭 선택(화면에 보일 때 미리 불러오기)입니다. Playwright는 모바일과 PC 두 환경에서 예약 한 바퀴를 모두 통과해야 합니다.
+3D 조작은 마우스면 드래그 회전과 마우스 올리기 하이라이트(올릴 때 미리 불러오기), 터치면 한 손가락은 페이지 스크롤, 두 손가락은 회전, 탭은 선택(화면에 보일 때 미리 불러오기)입니다. Playwright는 모바일과 PC 두 환경에서 예약 한 바퀴를 모두 통과해야 합니다.
 
 ## 더 보기
 

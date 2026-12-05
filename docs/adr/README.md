@@ -21,3 +21,5 @@
 | [015](0015-procedural-3d.md) | 3D 공간은 데이터(JSON)로 코드가 대략 생성 | 채택 |
 | [016](0016-responsive-frames.md) | 모바일·PC는 틀만 나누기 | 채택 |
 | [017](0017-claude-code-setup.md) | AI 에이전트는 Claude Code 전용, CLAUDE.md 한 곳 | 채택 |
+| [018](0018-hall-cleanup-buffer.md) | 아트홀은 끝난 뒤 1시간만 비우고, 시작 30분 전부터 승인하지 않는다 | 채택 |
+| [019](0019-human-merges-and-deploys.md) | 코드는 PR로만 올리고, 병합·배포·운영 DB 변경은 사람이 한다 | 채택 |
