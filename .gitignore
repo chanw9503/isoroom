@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+
+# secrets and local env (never commit)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# personal AI notes
+CLAUDE.local.md
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+*.log
