@@ -16,7 +16,9 @@
     "lint:fixtures": "node scripts/check-lint-fixtures.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@base-ui/react": "~1.9.0",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "~1.72.1",
     "@cloudflare/vitest-plugin": "~1.10.3",
+    "@playwright/test": "~1.65.2",
     "@tailwindcss/vite": "~4.3.5",
     "@tanstack/eslint-plugin-query": "~5.108.5",
     "@tanstack/eslint-plugin-router": "~1.162.0",
@@ -46,6 +49,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "~6.3.1",
+    "@vitest/coverage-istanbul": "~5.1.2",
     "jsdom": "~31.0.1",
     "lefthook": "~2.3.1",
     "oxfmt": "~0.81.0",
