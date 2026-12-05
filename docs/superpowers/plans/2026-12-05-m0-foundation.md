@@ -13,7 +13,7 @@
 
 **Architecture:** Worker 하나에 Vite React SPA(정적 파일)와 Hono API(`/api/*`)를 올린다. 서버 테스트는 Cloudflare Workers 테스트 환경에서, 화면 순수 로직은 jsdom에서, 사용자 흐름은 Playwright로 돌린다. 규칙은 Oxlint(우리 JS 플러그인 포함)·Oxfmt·lefthook·CI·Claude Code 훅으로 강제한다.
 
-**Tech Stack:** Node 26, pnpm 12, TypeScript 7, Vite 8, React 19.3, Hono 4.13, Cloudflare Vite plugin 1.72, Wrangler 4.171, TanStack Router 1.170·Query 5.108, Zod 4, Tailwind 4.3, shadcn/ui(Base UI), Vitest 4.1, Playwright 1.65, Oxlint 1.96, Oxfmt 0.81, lefthook 2.3
+**Tech Stack:** Node 26, pnpm 12, TypeScript 7, Vite 8, React 19.3, Hono 4.13, Cloudflare Vite plugin 1.72, Wrangler 4.171, TanStack Router 1.170·Query 5.108, Zod 4, Tailwind 4.3, shadcn/ui(Base UI), Vitest 5.1, Playwright 1.65, Oxlint 1.96, Oxfmt 0.81, lefthook 2.3
 
 **Spec:** 에픽 이슈 #1, `docs/product/roadmap.md`(M0), `CLAUDE.md`, `.claude/rules/*`, `docs/engineering/tdd-strategy.md`
 
@@ -25,7 +25,8 @@
   - `@cloudflare/vite-plugin` **1.72.x** (2.x는 RC이고 Wrangler 배포를 지원하지 않음), `wrangler` 4.171.x
   - `hono` 4.13.x, `react`·`react-dom` 19.3.x, `@tanstack/react-router` 1.170.x, `@tanstack/react-query` 5.108.x, `zod` 4.x
   - `tailwindcss`·`@tailwindcss/vite` 4.3.x, `shadcn` CLI 4.24.x, `sonner` 2.0.x, `pretendard` 1.3.x
-  - `vitest`·`@vitest/coverage-istanbul` **4.1.x** (`@cloudflare/vitest-pool-workers` 0.23.x가 `vitest ^4.1`을 요구), `jsdom` 31.x, `@testing-library/react` 16.3.x, `@testing-library/user-event` 14.6.x, `@testing-library/jest-dom` **7.0.x** (8.x는 Vitest 5 필요)
+  - `vitest`·`@vitest/coverage-istanbul` **5.1.x**, `@cloudflare/vitest-plugin` **1.10.x** (`@cloudflare/vitest-pool-workers`는 이 이름으로 바뀌었고 Vitest 5를 지원), `jsdom` 31.x, `@testing-library/react` 16.3.x, `@testing-library/user-event` 14.6.x, `@testing-library/jest-dom` **8.0.x**
+  - (작업 1에서 변경: 처음 계획은 옛 이름 패키지 때문에 Vitest 4.1·jest-dom 7이었다)
   - `@playwright/test` 1.65.x, `oxlint` 1.96.x, `oxfmt` 0.81.x, `lefthook` 2.3.x, `@tanstack/eslint-plugin-query` 5.108.x, `@tanstack/eslint-plugin-router` 1.162.x
 - Worker 이름은 `isoroom` (Cloudflare에 이미 만들어진 Worker와 같아야 빌드가 됨).
 - D1·R2 연결은 처음 쓰는 단계로 미룬다 (D1은 M1, R2는 M2). 만들려면 사람이 Cloudflare 계정에서 생성해야 하고, 쓰기 전에는 필요 없다.
@@ -101,10 +102,10 @@ tests/e2e/home.spec.ts
 - [ ] **Step 1: 프로젝트 파일 만들기**
   - `wrangler.jsonc`: `name: "isoroom"`, `main: "src/worker/index.ts"`, `compatibility_date: "2026-12-01"`, `assets: { not_found_handling: "single-page-application", run_worker_first: ["/api/*"] }`, `triggers: { crons: ["*/5 * * * *"] }`, `observability: { enabled: true }`
   - `vite.config.ts`: `react()`, `cloudflare()`
-  - `vitest.config.ts`: Vitest 4 `test.projects` 두 개
+  - `vitest.config.ts`: Vitest `test.projects` 두 개
     - `worker`: `cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })`, include `src/worker/**/*.test.ts`, `src/shared/**/*.test.ts`, `tests/worker/**/*.test.ts`
     - `client`: `environment: 'jsdom'`, include `src/client/**/*.test.{ts,tsx}` (작업 5에서 셋업 파일 추가)
-  - tsconfig: strict + `noUncheckedIndexedAccess`, 경로 별칭 `@shared/*`, `@worker/*`, `@client/*`. app(화면+shared, DOM), worker(서버+shared, `worker-configuration.d.ts` + `@cloudflare/vitest-pool-workers/types`), node(설정 파일)
+  - tsconfig: strict + `noUncheckedIndexedAccess`, 경로 별칭 `@shared/*`, `@worker/*`, `@client/*`. app(화면+shared, DOM), worker(서버+shared, `worker-configuration.d.ts` + `@cloudflare/vitest-plugin/types`), node(설정 파일)
   - `pnpm types`로 `worker-configuration.d.ts` 생성 후 커밋
 
 - [ ] **Step 2: 실패하는 테스트 쓰기** (`src/worker/app.test.ts`)

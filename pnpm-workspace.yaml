@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  - '@cloudflare/vite-plugin@1.72.1'
+allowBuilds:
+  esbuild: true
+  workerd: true

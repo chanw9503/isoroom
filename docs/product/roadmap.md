@@ -16,7 +16,7 @@ POC를 7단계(M0~M6)로 나눕니다. 단계마다 구현 계획 문서 하나(
 
 **할 일**
 
-- pnpm, Vite + React + Cloudflare Vite 플러그인, Hono, `wrangler.jsonc`(D1·R2·Cron), TypeScript strict
+- pnpm, Vite + React + Cloudflare Vite 플러그인, Hono, `wrangler.jsonc`(Cron. D1은 M1, R2는 M2에서 처음 쓸 때 연결), TypeScript strict
 - Oxlint(라이브러리 전용 규칙과 우리 규칙) + Oxfmt + lefthook + GitHub Actions CI + Workers Builds 미리보기 주소
 - `CLAUDE.md`, `.claude/`(settings, rules, agents, skills), `docs/` 뼈대와 ADR 파일 옮기기
 - shadcn/ui(Base UI) 초기화, 디자인 토큰(`tokens.css`), Pretendard
@@ -32,7 +32,7 @@ POC를 7단계(M0~M6)로 나눕니다. 단계마다 구현 계획 문서 하나(
 
 **할 일**
 
-- DB 테이블 8개, 마이그레이션, 샘플 데이터(`seed/sample-studio.json`)
+- D1 연결(사람이 Cloudflare에서 DB 생성), DB 테이블 8개, 마이그레이션, 샘플 데이터(`seed/sample-studio.json`)
 - 한국 시간 계산(`kst.ts`)과 운영 정책 기본값
 - 빈 시간 조회 (조회할 때 기한 지난 예약 정리 포함)
 - 예약 신청: 시간별 slots를 한 번에 저장, 중복이면 `SLOT_TAKEN`, 전화번호당 대기 1건, 시작 1시간 전 마감, 입금 기한과 입금자명, 중복 요청 방지 키
@@ -51,6 +51,7 @@ POC를 7단계(M0~M6)로 나눕니다. 단계마다 구현 계획 문서 하나(
 
 **할 일**
 
+- R2 연결(사람이 Cloudflare에서 저장소 생성) — 방 사진을 올리기 시작할 때
 - 페이지: 층 보기, 방 보기, 예약 결과(`/b/:code`), 내 예약 찾기, 문의 결과
 - 층 보기: 상태 색이 칠해진 SVG 평면도와 방 목록
 - 방 보기: 사진 갤러리와 예약 패널 (아트홀은 문의 패널)
