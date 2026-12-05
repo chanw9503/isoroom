@@ -7,6 +7,8 @@ export function createBaseApp(): Hono<AppEnv> {
   return new Hono<AppEnv>();
 }
 
-export const app = createBaseApp().basePath('/api');
+export const app = createBaseApp()
+  .basePath('/api')
+  .get('/health', (c) => c.json({ status: 'ok' as const }));
 
 export type AppType = typeof app;

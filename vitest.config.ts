@@ -12,6 +12,8 @@ const alias = {
 
 export default defineConfig({
   test: {
+    // 화면 테스트는 작업 5부터 생긴다.
+    passWithNoTests: true,
     projects: [
       {
         resolve: { alias },
@@ -31,7 +33,6 @@ export default defineConfig({
           name: 'client',
           environment: 'jsdom',
           include: ['src/client/**/*.test.{ts,tsx}'],
-          passWithNoTests: true,
         },
       },
     ],
