@@ -43,10 +43,10 @@ flowchart TD
 | --- | --- | --- |
 | 프로젝트 안내서 | `CLAUDE.md` | AI가 시작할 때 읽는 요약과 절대 규칙 (200줄 이하) |
 | 규칙 파일 | `.claude/rules/*.md` | 커밋·글쓰기 규칙은 항상, 나머지(서버, DB, 화면, 데이터 조회, 에러, 3D, 테스트, 도구)는 그 폴더를 다룰 때 읽힘. 새 파일을 만들 땐 AI가 먼저 읽도록 CLAUDE.md에 적음 |
-| 자동 정리·검사 | `.claude/settings.json` 훅, lefthook, CI | AI가 파일을 고치면 바로 포맷·린트, 커밋 형식 검사, PR마다 전체 검사 (M0) |
+| 자동 정리·검사 | `.claude/settings.json` 훅, lefthook, CI | AI가 파일을 고치면 바로 포맷·린트, 일을 마칠 때 바뀐 부분 테스트, 커밋 형식 검사, PR마다 전체 검사 |
 | 권한 | `.claude/settings.json`, GitHub 브랜치 보호 | 비밀 파일 읽기 금지. 배포·운영 DB·PR 병합·main 푸시는 사람만 ([ADR 0019](adr/0019-human-merges-and-deploys.md)) |
-| 전문 리뷰 에이전트 | `.claude/agents/` | 예약 규칙 검토자(읽기 전용), 모바일 성능 측정자 (M0) |
-| 반복 작업 명령 | `.claude/skills/` | 새 컴포넌트, DB 변경, 방 추가, 모바일 확인, 배포(사람만) (M0·M3) |
+| 전문 리뷰 에이전트 | `.claude/agents/` | 예약 규칙 검토자(`booking-rules-reviewer`, 읽기 전용), 모바일 성능 측정자(`mobile-perf-checker`) |
+| 반복 작업 명령 | `.claude/skills/` | `/new-component`, `/db-migration`, `/deploy`(사람용 점검 목록). 방 추가·모바일 확인은 M3 |
 | 프론트 리뷰 | 토스 `frontend-fundamentals` 플러그인 | 가독성·예측 가능성·응집도·결합도 기준 리뷰 |
 | 테스트 먼저 | [TDD 전략](engineering/tdd-strategy.md) | 테스트 목록을 사람이 확인한 뒤 시작, 테스트 커밋이 구현 커밋보다 먼저, 구현 중 테스트 수정 금지 |
 | 기록 | PR 템플릿 "AI 활용" 칸 | AI가 한 일, 받아들이거나 거절한 리뷰, 사람이 확인한 것 |
