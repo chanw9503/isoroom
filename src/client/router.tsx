@@ -28,6 +28,8 @@ export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
     routeTree,
     context: { queryClient },
+    // 페이지 에러는 그 페이지 자리에 보여준다 (루트 레이아웃·토스트는 남음)
+    defaultErrorComponent: RouteErrorState,
     defaultPreload: 'intent',
     // 미리 불러온 데이터의 신선도는 TanStack Query가 관리한다
     defaultPreloadStaleTime: 0,

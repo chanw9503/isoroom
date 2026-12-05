@@ -27,7 +27,7 @@ function renderPageThatFailsOnce() {
       return { title: '방 목록' };
     },
     component: function Page() {
-      return <h1>{pageRoute.useLoaderData().title}</h1>;
+      return <h1>{pageRoute.useLoaderData()?.title}</h1>;
     },
     errorComponent: RouteErrorState,
   });
