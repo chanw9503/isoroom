@@ -1,0 +1,60 @@
+name: ✨ 기능
+description: 새 기능이나 단계별 계획의 작업 하나
+title: "✨ "
+labels: ["type/feature"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: 사용자 이야기
+      description: 누가, 무엇을, 왜 하려는지 적어 주세요.
+      placeholder: 손님은 폰에서 빈 시간을 바로 보고 싶다. 그래야 DM으로 묻지 않고 예약할 수 있다.
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: 단계
+      options:
+        - M0 기반 세팅
+        - M1 예약 핵심
+        - M2 손님 화면 (2D)
+        - M3 3D
+        - M4 사장님 화면
+        - M5 알림·운영 준비
+        - M6 시연
+        - v1
+        - 플랫폼
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 영역
+      multiple: true
+      options:
+        - worker (서버)
+        - client (화면)
+        - booking (예약)
+        - inquiry (문의)
+        - admin (사장님)
+        - 3d
+        - ui
+        - db
+        - ci
+        - ai (에이전트 설정)
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      description: 확인할 수 있는 결과로 적어 주세요. 모바일과 PC 확인이 필요하면 함께 적어 주세요.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고
+      description: 관련 문서(PRD, ADR), 화면 시안, 열린 질문

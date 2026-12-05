@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📚 문서 지도
+    url: https://github.com/chanw9503/isoroom/blob/main/docs/README.md
+    about: PRD, 아키텍처, 단계별 계획, ADR을 먼저 확인해 주세요.
