@@ -1,0 +1,13 @@
+# 문서 지도
+
+| 파일 | 담는 내용 |
+| --- | --- |
+| [product/prd.md](product/prd.md) | 무엇을 왜 만드는지: 배경, 사용자, 범위, 화면, 흐름, 운영 정책, 성공 지표, 리스크 |
+| [product/roadmap.md](product/roadmap.md) | 단계별(M0~M6) 목표, 할 일, 완료 기준 |
+| [architecture/overview.md](architecture/overview.md) | 기술 스택, 서버 3층, 폴더 구조, 이름 규칙, 환경, 모바일·PC 구조 |
+| [architecture/data-model.md](architecture/data-model.md) | 테이블과 예약 상태 |
+| [architecture/3d.md](architecture/3d.md) | 3D 성능 예산과 구조 |
+| [architecture/conventions.md](architecture/conventions.md) | 개발 규칙 (다음 단계에서 `.claude/rules/`로 옮김) |
+| [adr/](adr/) | 설계 결정 기록 |
+
+원칙: 같은 내용을 두 곳에 쓰지 않습니다. 다른 문서의 내용이 필요하면 링크로 연결합니다.

@@ -1,0 +1,23 @@
+# ADR (설계 결정 기록)
+
+중요한 기술 결정을 "왜 이렇게 했는지"와 함께 남깁니다. 결정 하나에 파일 하나이고, 결정이 바뀌면 원래 파일을 고치지 않고 새 ADR을 쓴 뒤 이전 것의 상태를 "대체됨 (→ 번호)"으로 바꿉니다. 새 ADR은 [template.md](template.md)를 복사해서 씁니다.
+
+| 번호 | 결정 | 상태 |
+| --- | --- | --- |
+| [001](0001-cloudflare-workers.md) | Cloudflare Workers 하나로 화면·API·DB 운영 | 채택 |
+| [002](0002-spa-first.md) | SPA 먼저, 검색 노출 페이지는 나중에 서버 HTML | 채택 |
+| [003](0003-hono-rpc.md) | API는 Hono + RPC 클라이언트 | 채택 |
+| [004](0004-slots-unique.md) | 중복 예약은 시간별 slots 행 + UNIQUE로 막기 | 채택 |
+| [005](0005-bank-transfer.md) | 결제는 계좌이체 + 사장님 입금 확인 | 채택 |
+| [006](0006-email-first.md) | 알림은 이메일 먼저, 채널 교체 가능하게 | 채택 |
+| [007](0007-cloudflare-access.md) | 관리자 인증은 Cloudflare Access | 채택 |
+| [008](0008-kst-strings.md) | 시간은 한국 시간 문자열로 저장 | 채택 |
+| [009](0009-oxlint-oxfmt.md) | 린트·포맷은 Oxlint + Oxfmt | 채택 |
+| [010](0010-shadcn-ui.md) | UI는 shadcn/ui (Base UI) + 디자인 토큰 | 채택 |
+| [011](0011-component-structure.md) | 컴포넌트는 3단 + 기능 분리 + 페이지 조립 | 채택 |
+| [012](0012-error-handling.md) | 에러는 RFC 9457 + 에러 코드, 프론트는 중앙 + 선택 처리 | 채택 |
+| [013](0013-query-factories.md) | 데이터 조회는 TanStack Query + queryOptions 팩토리 | 채택 |
+| [014](0014-r3f-webgl2.md) | 3D는 R3F + WebGL2, 캔버스 하나, 2D 평면도 먼저 | 채택 |
+| [015](0015-procedural-3d.md) | 3D 공간은 데이터(JSON)로 코드가 대략 생성 | 채택 |
+| [016](0016-responsive-frames.md) | 모바일·PC는 틀만 나누기 | 채택 |
+| [017](0017-claude-code-setup.md) | AI 에이전트는 Claude Code 전용, CLAUDE.md 한 곳 | 채택 |
