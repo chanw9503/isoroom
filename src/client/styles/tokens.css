@@ -46,6 +46,9 @@
   --text-field: 20px; /* 입력칸에 적은 값 */
   --text-field--line-height: 28px;
   --text-field--letter-spacing: -0.4px;
+  --text-button: 17px; /* 화면 아래 주 버튼 */
+  --text-button--line-height: 24px;
+  --text-button--letter-spacing: -0.3px;
   --text-body: 16px;
   --text-body--line-height: 24px;
   --text-sub: 15px;
