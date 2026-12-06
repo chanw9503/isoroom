@@ -54,6 +54,16 @@ export function kstDateOf(at: UtcMs): KstDate {
   return new Date(at + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** 순간의 한국 날짜·시·분. 화면에 "18:00까지"처럼 쓸 때 */
+export function kstTimeOf(at: UtcMs): { date: KstDate; hour: number; minute: number } {
+  const shifted = new Date(at + KST_OFFSET_MS);
+  return {
+    date: shifted.toISOString().slice(0, 10),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+  };
+}
+
 /** 시계 기준 한국의 오늘 */
 export function todayOf(clock: Clock): KstDate {
   return kstDateOf(clock.now());

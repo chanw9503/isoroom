@@ -1,4 +1,13 @@
-import { weekdayOf, type KstDate } from '@shared/time/kst';
+import {
+  addDays,
+  kstTimeOf,
+  minutes,
+  todayOf,
+  weekdayOf,
+  type Clock,
+  type KstDate,
+  type UtcMs,
+} from '@shared/time/kst';
 
 // 화면 표기: `12월 7일 (월)`, `19:00` (ADR 23)
 
@@ -23,4 +32,28 @@ export function dateSpokenLabel(date: KstDate): string {
 /** `19:00` */
 export function hourLabel(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
+}
+
+/** `18:30` */
+function clockLabel(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/** 입금 기한: `오늘 18:00까지`, `내일 10:00까지`, `12월 9일 (수) 10:00까지` */
+export function deadlineLabel(clock: Clock, at: UtcMs): string {
+  const { date, hour, minute } = kstTimeOf(at);
+  const today = todayOf(clock);
+  const day = date === today ? '오늘' : date === addDays(today, 1) ? '내일' : dateLabel(date);
+  return `${day} ${clockLabel(hour, minute)}까지`;
+}
+
+/** 남은 시간: `1시간 40분 남음`, `40분 남음`. 1분 미만은 1분으로 올린다. 지났으면 null */
+export function remainingLabel(clock: Clock, at: UtcMs): string | null {
+  const left = at - clock.now();
+  if (left <= 0) return null;
+  const total = Math.ceil(left / minutes(1));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest}분 남음`;
+  return rest === 0 ? `${hours}시간 남음` : `${hours}시간 ${rest}분 남음`;
 }
