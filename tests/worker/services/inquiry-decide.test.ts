@@ -126,11 +126,7 @@ describe('아트홀 문의 승인', () => {
     expect(soon.depositDeadlineAt).toBe(fixedClock('2026-12-06 14:30').now());
   });
 
-  it.each([
-    ['31분 전', '2026-12-06 14:29', 'ok'],
-    ['30분 전', '2026-12-06 14:30', 'BOOKING_CLOSED'],
-    ['29분 전', '2026-12-06 14:31', 'BOOKING_CLOSED'],
-  ])('오늘 15시 시작을 %s에 승인하면 %s', async (_label, at, expected) => {
+  it('오늘 15시 시작을 31분 전(14:29)에 승인하면 된다', async () => {
     // 준비
     const { db, studio, hall } = await setup();
     const inquiry = await insertInquiry(db, {
@@ -142,18 +138,40 @@ describe('아트홀 문의 승인', () => {
     // 실행
     const result = approveInquiry(
       db,
-      fixedClock(at),
+      fixedClock('2026-12-06 14:29'),
       approve(studio.id, inquiry.id, { date: '2026-12-06', hours: [15, 16] }),
     );
 
     // 확인
-    if (expected === 'ok') {
-      await expect(result).resolves.toMatchObject({ status: 'pending_payment' });
-    } else {
-      await expect(result).rejects.toMatchObject({ code: expected });
-      expect((await stateOf(inquiry.id, hall.id)).inquiry?.status).toBe('open');
-    }
+    await expect(result).resolves.toMatchObject({ status: 'pending_payment' });
   });
+
+  it.each([
+    ['30분 전', '2026-12-06 14:30'],
+    ['29분 전', '2026-12-06 14:31'],
+  ])(
+    '오늘 15시 시작을 %s에 승인하면 BOOKING_CLOSED이고 문의는 접수 상태 그대로다',
+    async (_label, at) => {
+      // 준비
+      const { db, studio, hall } = await setup();
+      const inquiry = await insertInquiry(db, {
+        studioId: studio.id,
+        roomId: hall.id,
+        desiredDate: '2026-12-06',
+      });
+
+      // 실행
+      const result = approveInquiry(
+        db,
+        fixedClock(at),
+        approve(studio.id, inquiry.id, { date: '2026-12-06', hours: [15, 16] }),
+      );
+
+      // 확인
+      await expect(result).rejects.toMatchObject({ code: 'BOOKING_CLOSED' });
+      expect((await stateOf(inquiry.id, hall.id)).inquiry?.status).toBe('open');
+    },
+  );
 
   it('정리 칸에 다른 예약이 있으면 SLOT_TAKEN이고 문의는 접수 상태 그대로, 예약은 생기지 않는다', async () => {
     // 준비: 16시(정리 칸)에 이미 확정 예약
