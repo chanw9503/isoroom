@@ -147,7 +147,7 @@ describe('홈 (층 지도)', () => {
       expect(
         await screen.findByRole('button', { name: '12월 6일 (일) · 16:00, 날짜와 시간 바꾸기' }),
       ).toBeVisible();
-      expect(screen.getByRole('link', { name: /^관현악 A, 예약 중/ })).toBeVisible();
+      expect(await screen.findByRole('link', { name: /^관현악 A, 예약 중/ })).toBeVisible();
     });
   });
 
