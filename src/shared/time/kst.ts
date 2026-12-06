@@ -72,3 +72,9 @@ export function fixedClock(kst: string): Clock {
   const at = kstToUtc(match[1] as KstDate, Number(match[2]), Number(match[3]));
   return { now: () => at };
 }
+
+/** 한국 날짜의 요일. 0 = 일요일 … 6 = 토요일 */
+export function weekdayOf(date: KstDate): number {
+  const [y, m, d] = parseDate(date);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
