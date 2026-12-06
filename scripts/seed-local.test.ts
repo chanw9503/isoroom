@@ -39,6 +39,16 @@ describe('샘플 스튜디오 데이터', () => {
     expect(seedSchema.safeParse(broken).success).toBe(false);
   });
 
+  it('방 위치(layout3d)에 폭이 없으면 형식 검사에서 걸린다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+    const [first, ...rest] = seed.rooms;
+    const broken = { ...seed, rooms: [{ ...first, layout3d: { x: 0, z: 0, depth: 3 } }, ...rest] };
+
+    // 실행 · 확인
+    expect(seedSchema.safeParse(broken).success).toBe(false);
+  });
+
   it('SQL의 작은따옴표는 두 번 써서 안전하게 넣는다', () => {
     // 준비
     const seed = seedSchema.parse(sample);

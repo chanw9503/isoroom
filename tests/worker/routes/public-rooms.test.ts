@@ -41,6 +41,24 @@ describe('방 정보 API', () => {
       const body = roomListSchema.parse(await res.json());
       expect(body.rooms.map((r) => r.name)).toEqual(['피아노 1', '피아노 2']);
     });
+
+    it('홈 지도에 그릴 수 있게 방 위치(layout3d)를 함께 준다', async () => {
+      // 준비
+      const db = getDb(env);
+      const layout3d = { x: 10, z: 4, width: 3, depth: 2.5 };
+      const room = await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_map`,
+        layout3d,
+      });
+
+      // 실행
+      const res = await app.request('/api/rooms', {}, env);
+
+      // 확인
+      const body = roomListSchema.parse(await res.json());
+      expect(body.rooms.find((r) => r.id === room.id)?.layout3d).toEqual(layout3d);
+    });
   });
 
   describe('GET /api/rooms/:roomId', () => {
