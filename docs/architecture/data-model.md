@@ -122,6 +122,7 @@ erDiagram
     TEXT decided_by_email "nullable"
     INTEGER pii_deleted_at "nullable"
     INTEGER created_at
+    TEXT idempotency_key "UK, nullable"
   }
   booking_events {
     INTEGER id PK "자동 증가"
@@ -255,6 +256,7 @@ date는 CHECK 형식 `YYYY-MM-DD` (`2026-12-6`과 `2026-12-06`이 다른 칸이 
 | decided_by_email | TEXT | NULL | 승인·거절한 사장님 (Access 로그인 이메일) |
 | pii_deleted_at | INTEGER | NULL | 개인정보를 비운 시각 (v1 파기) |
 | created_at | INTEGER | NN | |
+| idempotency_key | TEXT | NULL, **UK** | 중복 방지 키. 손님 화면이 문의 한 번마다 만든다. 같은 키가 다시 오면 처음 문의를 돌려준다 (마이그레이션 `0001`) |
 
 승인으로 생긴 예약은 `bookings.inquiry_id`가 가리킵니다. 같은 문의로 두 번 승인하면 그 UNIQUE가 막아 전체가 되돌려집니다.
 

@@ -8,6 +8,13 @@
       "when": 1796554659529,
       "tag": "0000_booking_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796565143748,
+      "tag": "0001_inquiry_idempotency_key",
+      "breakpoints": true
     }
   ]
 }
