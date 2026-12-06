@@ -5,7 +5,13 @@ import { mapDbError } from '@worker/repositories/map-db-error';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 
-import { bookingRow, insertBooking, insertRoom, insertStudio } from '../../support/builders';
+import {
+  bookingRow,
+  insertBooking,
+  insertInquiry,
+  insertRoom,
+  insertStudio,
+} from '../../support/builders';
 
 /** 실행이 실패하면 그 에러를 mapDbError로 바꾼 결과, 성공하면 null */
 async function mappedFailure(run: () => Promise<unknown>) {
@@ -173,6 +179,30 @@ describe('예약 장부 제약', () => {
 
       // 확인
       expect(result).toEqual({ kind: 'idempotency-replay' });
+    });
+
+    it('아트홀 문의도 같은 키가 다시 오면 "이미 있는 문의" 신호로 바뀐다', async () => {
+      // 준비
+      const db = getDb(env);
+      const studio = await insertStudio(db);
+      const hall = await insertRoom(db, {
+        studioId: studio.id,
+        kind: 'hall',
+        bookingMode: 'inquiry',
+      });
+      await insertInquiry(db, {
+        studioId: studio.id,
+        roomId: hall.id,
+        idempotencyKey: 'inq-key-1',
+      });
+
+      // 실행
+      const result = await mappedFailure(() =>
+        insertInquiry(db, { studioId: studio.id, roomId: hall.id, idempotencyKey: 'inq-key-1' }),
+      );
+
+      // 확인
+      expect(result).toEqual({ kind: 'inquiry-idempotency-replay' });
     });
   });
 
