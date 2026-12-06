@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { seedSchema, seedToSql } from './seed-local';
+
+const sample = JSON.parse(readFileSync('seed/sample-studio.json', 'utf8')) as unknown;
+
+describe('샘플 스튜디오 데이터', () => {
+  it('샘플 JSON은 형식 검사를 통과한다', () => {
+    // 실행 · 확인
+    expect(seedSchema.safeParse(sample).success).toBe(true);
+  });
+
+  it('방은 6개이고 아트홀만 문의 방식이다', () => {
+    // 실행
+    const seed = seedSchema.parse(sample);
+
+    // 확인
+    expect(seed.rooms).toHaveLength(6);
+    expect(seed.rooms.filter((r) => r.bookingMode === 'inquiry').map((r) => r.kind)).toEqual([
+      'hall',
+    ]);
+  });
+
+  it('방 id는 업체 id로 시작한다', () => {
+    // 실행
+    const seed = seedSchema.parse(sample);
+
+    // 확인
+    for (const room of seed.rooms) expect(room.id.startsWith(`${seed.studio.id}_`)).toBe(true);
+  });
+
+  it('업체 id로 시작하지 않는 방 id는 형식 검사에서 걸린다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+    const broken = { ...seed, rooms: [{ ...seed.rooms[0], id: 'piano-1' }] };
+
+    // 실행 · 확인
+    expect(seedSchema.safeParse(broken).success).toBe(false);
+  });
+
+  it('SQL의 작은따옴표는 두 번 써서 안전하게 넣는다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+    const tricky = { ...seed, studio: { ...seed.studio, name: "O'Neil 스튜디오" } };
+
+    // 실행
+    const sql = seedToSql(tricky, 1_796_529_600_000);
+
+    // 확인
+    expect(sql).toContain("'O''Neil 스튜디오'");
+  });
+
+  it('업체 1줄과 방 6줄을 넣는 SQL을 만든다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+
+    // 실행
+    const sql = seedToSql(seed, 1_796_529_600_000);
+
+    // 확인
+    expect(sql.match(/INSERT INTO studios/g)).toHaveLength(1);
+    expect(sql.match(/INSERT INTO rooms/g)).toHaveLength(6);
+  });
+});
