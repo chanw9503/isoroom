@@ -112,6 +112,8 @@ export function expireStaleStatements(
     hours: number[];
     phone: string | null;
     now: number;
+    /** 새 예약이 실제로 생길 때만 만료시키는 추가 조건 (문의 승인: 문의가 접수 상태일 때만) */
+    onlyIf?: SQL;
   },
 ) {
   const { now } = input;
@@ -130,6 +132,7 @@ export function expireStaleStatements(
   );
   const conflicting = and(
     eq(bookings.studioId, input.studioId),
+    input.onlyIf,
     input.phone === null
       ? holdsRequestedSlot
       : or(eq(bookings.phoneNormalized, input.phone), holdsRequestedSlot),
@@ -266,14 +269,18 @@ export function confirmStatements(db: Db, { studioId, bookingId, ownerEmail, now
 }
 
 /**
- * 취소: 입금 대기 또는 확정일 때만. 기록 → 취소 메일 → 시간칸 풀기 → 상태 변경 (모두 같은 조건).
+ * 취소: 확정, 또는 기한 전 입금 대기일 때만. 기록 → 취소 메일 → 시간칸 풀기 → 상태 변경 (모두 같은 조건).
  * 마지막 UPDATE가 바꾼 줄이 0이면 서비스가 INVALID_STATE.
  */
 export function cancelStatements(db: Db, { studioId, bookingId, ownerEmail, now }: OwnerAction) {
+  // 기한 지난 입금 대기는 취소하지 않는다: 사장님 화면에 이미 만료로 보이고, 자동 만료가 만료 안내를 보낸다
   const target = and(
     eq(bookings.id, bookingId),
     eq(bookings.studioId, studioId),
-    inArray(bookings.status, ['pending_payment', 'confirmed']),
+    or(
+      eq(bookings.status, 'confirmed'),
+      and(eq(bookings.status, 'pending_payment'), gt(bookings.depositDeadlineAt, now)),
+    ),
   );
   return [
     eventsFor(db, target, {

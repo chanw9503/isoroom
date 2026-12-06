@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, exists, isNotNull, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
 import { bookings, inquiries, messages, slots } from '../db/schema';
@@ -67,7 +67,7 @@ export type ApprovalBooking = {
 
 /**
  * 아트홀 문의 승인 batch. 문의가 접수(open) 상태일 때만 예약이 생긴다:
- * 1~4. 부딪치는 기한 지난 입금 대기 만료 (같은 번호 포함).
+ * 1~4. 부딪치는 기한 지난 입금 대기 만료 (같은 번호 포함). 문의가 접수 상태일 때만.
  * 5. 예약 INSERT … SELECT FROM inquiries WHERE 접수 상태 (손님 정보는 문의에서 가져온다).
  * 6. 시간칸(정리 칸 포함) INSERT … SELECT FROM bookings WHERE 방금 만든 예약 — 예약이 안 생겼으면 칸도 안 생긴다.
  * 7~8. 상태 기록, 손님 입금 안내 메일 (방금 만든 예약에만).
@@ -92,6 +92,13 @@ export function approveInquiryStatements(
       hours: input.slots.map((s) => s.hour),
       phone: input.phone,
       now,
+      // 승인이 INVALID_STATE로 끝나면 다른 예약도 건드리지 않는다 (새 예약이 생길 때만 만료)
+      onlyIf: exists(
+        db
+          .select({ one: sql`1` })
+          .from(inquiries)
+          .where(openInquiry(input)),
+      ),
     }),
     // 열 순서는 bookings 표와 같아야 한다 (INSERT … SELECT)
     db.insert(bookings).select(

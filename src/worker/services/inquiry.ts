@@ -122,13 +122,14 @@ export async function approveInquiry(
   if (!room) throw new AppError('NOT_FOUND');
   assertValidHours(input.hours, 'inquiry');
   const startHour = input.hours[0] as number;
-  assertApprovalWindow(input.date, startHour, clock);
+  // 시계는 한 번만 읽는다: 마감 판정과 입금 기한이 같은 순간을 기준으로 해야 기한이 이미 지난 예약이 생기지 않는다
+  const now = clock.now();
+  assertApprovalWindow(input.date, startHour, { now: () => now });
   // 개인정보를 지운 문의는 더 진행할 수 없다 (접수 상태가 아니게 된 것과 같다)
   if (!inquiry.customerName || !inquiry.phoneNormalized || !inquiry.email) {
     throw new AppError('INVALID_STATE');
   }
 
-  const now = clock.now();
   const { customerName, phoneNormalized } = inquiry;
   return saveWithFreshCode(async (code) => {
     const id = crypto.randomUUID();
