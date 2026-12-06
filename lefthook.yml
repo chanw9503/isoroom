@@ -1,0 +1,32 @@
+# 커밋·푸시 전에 자동으로 도는 검사. 규칙: .claude/rules/tooling.md
+pre-commit:
+  commands:
+    format:
+      priority: 1
+      glob: '*.{ts,tsx,js,mjs,json,jsonc,css,yml,yaml}'
+      exclude:
+        - 'pnpm-lock.yaml'
+        - 'worker-configuration.d.ts'
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    lint:
+      priority: 2
+      glob: '*.{ts,tsx,js,mjs}'
+      exclude:
+        - 'lint-fixtures/**'
+      run: pnpm exec oxlint --fix {staged_files}
+      stage_fixed: true
+    lint-fixtures:
+      priority: 3
+      glob: '{lint-fixtures/**,tools/oxlint-plugin-isoroom/**,.oxlintrc.json}'
+      run: pnpm lint:fixtures
+
+commit-msg:
+  commands:
+    gitmoji:
+      run: node scripts/check-commit-msg.ts {1}
+
+pre-push:
+  commands:
+    typecheck-and-test:
+      run: pnpm typecheck && pnpm test
