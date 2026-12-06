@@ -1,4 +1,4 @@
-import type { FloorRoom } from '../types';
+import type { FloorDoor, FloorRoom } from '../types';
 
 /** 곱하기를 먼저 해서 소수 오차를 줄인다 (100 / 3 과 같은 값이 나오게) */
 const pct = (value: number, total: number) => (value * 100) / total;
@@ -43,4 +43,55 @@ export function toMapRects(
       height: pct(l.width, floorWidth),
     })),
   };
+}
+
+/** 지도 위의 문: 벽 위 시작점(x, y, %)과 벽을 따라간 길이(%). `along`은 벽 방향 */
+export type MapDoor = {
+  kind: FloorDoor['kind'];
+  along: 'horizontal' | 'vertical';
+  x: number;
+  y: number;
+  length: number;
+};
+
+/** 문 위치(미터)를 지도 위치로. 방과 같은 규칙으로 폰에서는 가로·세로를 바꾼다. */
+export function toMapDoors(
+  doors: readonly FloorDoor[],
+  floor: { width: number; depth: number },
+  orientation: MapOrientation,
+): MapDoor[] {
+  return doors.map(({ x, z, length, axis, kind }) => {
+    if (orientation === 'landscape') {
+      return axis === 'x'
+        ? {
+            kind,
+            along: 'horizontal',
+            x: pct(x, floor.width),
+            y: pct(z, floor.depth),
+            length: pct(length, floor.width),
+          }
+        : {
+            kind,
+            along: 'vertical',
+            x: pct(x, floor.width),
+            y: pct(z, floor.depth),
+            length: pct(length, floor.depth),
+          };
+    }
+    return axis === 'x'
+      ? {
+          kind,
+          along: 'vertical',
+          x: pct(z, floor.depth),
+          y: pct(x, floor.width),
+          length: pct(length, floor.width),
+        }
+      : {
+          kind,
+          along: 'horizontal',
+          x: pct(z, floor.depth),
+          y: pct(x, floor.width),
+          length: pct(length, floor.depth),
+        };
+  });
 }
