@@ -29,7 +29,13 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
-            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+            miniflare: {
+              bindings: {
+                TEST_MIGRATIONS: migrations,
+                // Turnstile 공개 테스트 키 ("항상 통과"). 실제 검사 서버 호출은 테스트에서 흉내 낸다
+                TURNSTILE_SECRET: '1x0000000000000000000000000000000AA',
+              },
+            },
           }),
         ],
         test: {

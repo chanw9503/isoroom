@@ -19,3 +19,25 @@ export const bookingPublicSchema = z.object({
 });
 
 export type BookingPublic = z.infer<typeof bookingPublicSchema>;
+
+/** 예약 신청 본문. 금액·기한은 받지 않는다 (모르는 필드는 VALIDATION). */
+export const createBookingBodySchema = z.strictObject({
+  roomId: z.string().min(1).max(100),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  hours: z.array(z.number().int()).min(1).max(12),
+  name: z.string().trim().min(1).max(30),
+  /** 모양은 서버가 정규화하며 다시 검사한다 (휴대폰만) */
+  phone: z.string().min(1).max(30),
+  email: z.email().max(254),
+  headcount: z.number().int().min(1).max(100),
+  /** Cloudflare Turnstile 위젯이 준 값 */
+  turnstileToken: z.string().min(1).max(2048),
+});
+
+/** 신청 성공 응답. 토큰은 확인 링크(`/b/<code>#t=<token>`)에만 쓴다. */
+export const createdBookingSchema = z.object({
+  booking: bookingPublicSchema,
+  token: z.string(),
+});
+
+export type CreateBookingBody = z.infer<typeof createBookingBodySchema>;

@@ -12,6 +12,11 @@ export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.in
   if (result.success) return result.data;
   const fields: Record<string, ErrorCode> = {};
   for (const issue of result.error.issues) {
+    // strict 객체의 모르는 필드는 경로 대신 keys에 이름이 온다
+    if (issue.code === 'unrecognized_keys') {
+      for (const key of issue.keys) fields[key] = 'VALIDATION';
+      continue;
+    }
     const [first] = issue.path;
     fields[first === undefined ? '_' : String(first)] = 'VALIDATION';
   }
