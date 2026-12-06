@@ -2,16 +2,17 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-06, M1 PR 1·2 병합 뒤 (PR 3 진행 중)
-- main: `d16cb0b` (PR #45 병합)
+- 마지막 갱신: 2026-12-06, M1 PR 4 올린 뒤 (병합 대기)
+- main: `39ceeda` (PR #47 병합)
 
 ## 한눈에 보기
 
-- **지금:** M1 예약 핵심(서버)의 절반이 main에 있다. 예약 장부(표 8개, 샘플 방 6개), 한국 시간·정책 계산, 방 정보·빈 시간 조회, 예약 신청, 내 예약 확인, 아트홀 문의가 된다. 손님 첫 화면은 실제 서버 데이터로 그리는 2D 층 지도다 (ADR 25).
-- **진행 중:** M1 PR 3 사장님 기능 (관리자 인증, 입금 확인·취소, 빠른 입력, 문의 승인·거절). 이슈 [#36](https://github.com/chanw9503/isoroom/issues/36). 다른 작업이 이 브랜치를 건드리지 않는다.
-- **다음:** M1 PR 4 자동 만료와 마무리. 이슈 [#37](https://github.com/chanw9503/isoroom/issues/37). 아래 "PR 4에 넣을 것"을 함께 처리한다.
-- **확인:** https://isoroom.chanw9503.workers.dev 의 `/api/health` → `{"status":"ok"}`. 첫 화면 층 지도는 운영 DB에 업체·방 데이터가 있어야 뜬다 (없으면 "불러오지 못했어요"). 샘플 데이터를 운영에 넣었는지는 사람에게 확인한다.
-- **주의:** main 병합 = 자동 배포라서 운영에 예약 신청 API(`POST /api/bookings`)가 이미 열려 있다. 아직 입금 확인, 5분 자동 만료(`src/worker/index.ts`의 `scheduled`가 비어 있음), 메일 발송이 없다. 화면에 신청 폼은 없다.
+- **지금:** M1 예약 핵심(서버)의 코드가 모두 끝났다. PR 1~3은 main에 있고, 마지막 PR 4(자동 만료와 마무리, 이슈 [#37](https://github.com/chanw9503/isoroom/issues/37))가 병합을 기다린다.
+- **M1로 되는 것:** 방 정보·빈 시간 조회, 손님 예약 신청과 내 예약 확인(비밀 링크), 아트홀 문의, 사장님 입금 확인·취소·빠른 입력·문의 승인/거절(Cloudflare 로그인 필요), 5분마다 기한 지난 입금 대기 자동 만료. 화면은 아직 홈 층 지도뿐이다 (M2부터).
+- **PR 4 병합 전에 사람이 할 일:** 운영 DB에 마이그레이션 `0001`(문의 중복 방지 키 칸)을 먼저 적용한다. 안 하면 병합(=배포) 순간부터 문의 접수가 모두 서버 오류가 된다. 아래 "사람이 할 일" 표 참고.
+- **다음:** PR 4 병합 → 에픽 [#2](https://github.com/chanw9503/isoroom/issues/2) 닫기(사람) → M2 손님 화면 계획 쓰기 (`docs/superpowers/plans/`, 테스트 목록 포함).
+- **확인:** https://isoroom.chanw9503.workers.dev 의 `/api/health` → `{"status":"ok"}`.
+- **주의:** 메일은 아직 실제로 보내지 않는다. 보낼 메일을 `messages` 표에 쌓기만 하고, 보내기는 M5에서 붙인다.
 
 ## 오늘 병합한 것 (2026-12-06)
 
@@ -24,6 +25,16 @@
 | #42 | 홈 2D 층 지도와 날짜·시간 창 (샘플 데이터) |
 | #43 | 확인 링크 토큰 ADR 번호를 26으로 |
 | #45 | 홈 층 지도를 실제 서버 데이터로. CI 사용자 흐름 테스트 전에 로컬 D1 준비 |
+| #47 | M1-3 사장님 기능: Cloudflare Access 인증, 입금 확인·취소, 빠른 입력, 아트홀 문의 승인·거절 |
+
+## PR 4에 들어간 것 (병합 대기)
+
+- 5분 자동 만료 (`src/worker/jobs/expire-pending-bookings.ts`, `index.ts`의 `scheduled`). 업체 단위로 한 번에 50건, 건마다 조건부 batch. 한 건이 실패해도 나머지는 계속하고, 실패는 로그로 남긴다.
+- 아트홀 문의 중복 방지 키 (`Idempotency-Key` 머리글 필수, 마이그레이션 `0001`).
+- 봇 검사가 사이트 주소(hostname)까지 확인. 업체 설정이 없으면 `NOT_FOUND` 대신 `INTERNAL`.
+- 사람이 정한 정책 두 가지 ([ADR 27](adr/0027-hall-cutoff-and-payer-name.md)): 아트홀 승인은 **시작 1시간 전까지**, 입금자명은 **이름 앞 3자 + 번호 뒤 4자리(최대 7자)**.
+- 빈 테스트 채우기(예약번호 세 번 겹침, 문의 API 경로, 자동 만료와 새 신청 동시 실행 등)와 문서 문구 바로잡기(로드맵, PRD, ADR 26, 에픽 #2 본문).
+- `booking-rules-reviewer`로 M1 전체 검토: 막아야 할 문제 없음. 고치면 좋은 것 4건은 반영했고, 남은 참고 사항은 아래 "열린 작은 일"에 있다.
 
 ## 사용자와 일하는 방식
 
@@ -43,7 +54,7 @@
 | --- | --- |
 | 제품, 범위 | [PRD](product/prd.md), [로드맵](product/roadmap.md) |
 | 구조, 데이터, 3D | [overview](architecture/overview.md), [data-model](architecture/data-model.md), [3d](architecture/3d.md) |
-| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 26 확인 링크 토큰은 서버 비밀값으로 계산](adr/0026-booking-token-from-secret.md), [ADR 25 첫 화면은 2D 층 지도](adr/0025-floor-map-home.md) |
+| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 27 아트홀 승인 마감 1시간, 입금자명 7자](adr/0027-hall-cutoff-and-payer-name.md), [ADR 26 확인 링크 토큰은 서버 비밀값으로 계산](adr/0026-booking-token-from-secret.md) |
 | 화면 부품 목록 | [component-inventory](design/component-inventory.md) |
 | 디자인 시스템 (토큰, 브랜드 북, 부품 미리보기 14개) | https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK |
 | 시안 캔버스 (맨 위 줄이 확정된 예약 흐름 4화면) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
@@ -53,31 +64,12 @@
 
 디자인 시스템과 `src/client/styles/tokens.css`는 같은 이름과 값이다. 하나를 바꾸면 다른 하나도 바꾸고, 값이 바뀌면 ADR부터 쓴다.
 
-## M1 남은 순서
-
-1. **PR 3 사장님 기능** (진행 중, #36). 아트홀 승인만 사장님이 정한 금액을 받는다는 예외를 `.claude/rules/worker.md`에 한 줄 적는다 (계획 작업 11).
-2. **PR 4 자동 만료와 마무리** (#37). PR 3 병합 뒤 최신 main에서 갈라진다. 5분 자동 만료, `booking-rules-reviewer`로 M1 전체 검토, 에픽 #2 완료 기준 확인, 이 문서를 M1 완료 상태로 고쳐 쓰기.
-3. 작업마다 테스트 먼저(`✅ test` 커밋이 `✨ feat`보다 먼저) → 구현 → `booking-rules-reviewer` 리뷰 → PR.
-
-## PR 4에 넣을 것 (2026-12-06 전체 점검에서 나옴)
-
-사람이 "인수인계만 지금 고치고 나머지는 PR 4에"로 정했다.
-
-- 아트홀 문의에 중복 방지가 없다. 두 번 누르면 문의 2건, 사장님 메일 2통 (`src/worker/routes/public-inquiries.ts`).
-- 업체 설정이 없을 때 `NOT_FOUND`를 준다 (`services/booking.ts`, `services/inquiry.ts`, `services/rooms.ts`). 설정 실수이므로 `INTERNAL`이 맞다.
-- 봇 검사가 응답의 사이트 주소(hostname)를 확인하지 않는다 (`middleware/turnstile.ts`).
-- 테스트 빈틈: 예약번호 3번 연속 겹침(`booking.ts`의 마지막 `INTERNAL`), 문의 저장 실패 처리, 문의 API 경로 테스트 파일.
-- 문서 문구: 로드맵의 "전화번호 가리기"(실제는 아예 뺌), "조회할 때 기한 지난 예약 정리"(실제는 조회가 장부를 고치지 않음). PRD의 "기존 신청 확인 링크를 보여준다"(서버는 `PENDING_LIMIT`만 준다). ADR 26의 "비밀값을 바꾸면 이미 보낸 링크가 모두 열리지 않는다"(실제는 저장된 해시로 확인하므로 기존 링크는 열리고, 같은 키 재요청에 같은 링크 주기만 막힌다).
-
-**사람이 정할 것 (정하기 전에 고치지 않는다)**
-
-- 입금자명 길이: 이름을 30자까지 받아 입금자명(이름 + 번호 4자리)이 34자까지 나온다. PRD는 "은행 글자 수 제한 안"이라고 했다. 몇 자로 자를지.
-- 아트홀 승인 마감: 시작 31분 전에 승인하면 입금 기한이 "시작 30분 전"이라 손님에게 1분만 남는다 (ADR 18, `policy.ts`의 `paymentDeadlineAt`). PR 3에서 다룰 정책.
-
 ## 사람이 할 일 (대기 중)
 
 | 언제 | 할 일 |
 | --- | --- |
+| **PR 4 병합 전** | 운영 DB에 마이그레이션 적용: `pnpm wrangler d1 migrations apply isoroom --remote`. 미리보기 DB도 쓰고 있으면 `pnpm db:migrate:preview` |
+| PR 4 병합 뒤 | 에픽 #2 닫기. Cloudflare 대시보드에서 정기 작업(Cron, 5분)이 도는지 한 번 보기 |
 | M2 | Turnstile 사이트 키(공개 값) 알려 주기 (신청 폼에서 씀). 운영 샘플 데이터를 넣을지 정하기 |
 | M2 | R2 저장소 만들기, 실제 방 사진·방 이름·인원·가격 주기, 인스타그램 앱 안 브라우저에서 확인 |
 | M4 | Cloudflare Access 설정 |
@@ -85,6 +77,8 @@
 | 아무 때나 | GitHub 저장소 설정에서 "병합 후 브랜치 자동 삭제" 켜기 (끝난 원격 브랜치가 10개 넘게 남아 있음) |
 
 ## 열린 작은 일
+
+- M1 리뷰의 참고 사항 (급하지 않음): 봇 검사가 중복 방지 키 재요청 처리보다 먼저 돌아서, 5분 넘게 지난 재시도는 원래 결과 대신 `BOT_CHECK_FAILED`를 받을 수 있다 (M2 화면에서 재시도 안내로 다룬다). 문의 중복 방지 키 UNIQUE는 업체를 가리지 않는다 (업체가 여럿이 될 때 다시 볼 것). 자동 만료 한도 50건은 코드 안 숫자다.
 
 - [PR #27](https://github.com/chanw9503/isoroom/pull/27)의 "나중으로 미룬 작은 지적" 12건. 그중 M2 전에 볼 것: CI에서 `pnpm build`를 안 돌림, 첫 화면 JS 619kB(압축 185kB, M0 때 501kB·158kB에서 늘었음. 3D가 들어가기 전에 볼 것), 동시 실패 때 토스트가 겹침.
 - `pnpm-workspace.yaml`의 `minimumReleaseAgeExclude` 목록 정리 (설치 당시 너무 새 버전이라 예외로 둔 것).
