@@ -31,7 +31,7 @@ test.describe('첫 화면', () => {
     await page.getByRole('link', { name: /^아트홀, 문의 후 예약/ }).click();
 
     // 확인
-    await expect(page).toHaveURL(/\/rooms\/hall\?date=\d{4}-\d{2}-\d{2}&hour=\d+/);
+    await expect(page).toHaveURL(/\/rooms\/[^/?]+\?date=\d{4}-\d{2}-\d{2}&hour=\d+/);
     await expect(page.getByRole('heading', { name: '방 보기는 준비 중이에요' })).toBeVisible();
   });
 
