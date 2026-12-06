@@ -1,6 +1,8 @@
 import { roomDetailSchema, roomListSchema } from '@shared/schemas/room';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
+import { studios } from '@worker/db/schema';
+import { eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -58,6 +60,41 @@ describe('방 정보 API', () => {
       // 확인
       const body = roomListSchema.parse(await res.json());
       expect(body.rooms.find((r) => r.id === room.id)?.layout3d).toEqual(layout3d);
+    });
+    it('홈 지도에 그릴 수 있게 층 크기와 문 위치(floorLayout)를 함께 준다', async () => {
+      // 준비: 장부에는 벽·창문도 있지만 손님 화면에는 크기와 문만 나간다
+      const db = getDb(env);
+      const doors = [
+        { x: 10, z: 8.75, length: 0.9, axis: 'z', kind: 'room' },
+        { x: 20, z: 8.5, length: 3, axis: 'x', kind: 'entrance' },
+      ];
+      await db
+        .update(studios)
+        .set({ floorLayout: { width: 20, depth: 12, doors, walls: [{ a: 1 }], windows: [] } })
+        .where(eq(studios.id, env.STUDIO_ID));
+
+      // 실행
+      const res = await app.request('/api/rooms', {}, env);
+
+      // 확인
+      const body = roomListSchema.parse(await res.json());
+      expect(body.floorLayout).toEqual({ width: 20, depth: 12, doors });
+    });
+
+    it('장부의 층 배치 모양이 틀리면 내용을 내보내지 않고 500 INTERNAL이다', async () => {
+      // 준비
+      const db = getDb(env);
+      await db
+        .update(studios)
+        .set({ floorLayout: { width: -1, doors: 'x' } })
+        .where(eq(studios.id, env.STUDIO_ID));
+
+      // 실행
+      const res = await app.request('/api/rooms', {}, env);
+
+      // 확인
+      expect(res.status).toBe(500);
+      expect(await res.json()).toMatchObject({ code: 'INTERNAL' });
     });
   });
 

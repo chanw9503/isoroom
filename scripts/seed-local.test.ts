@@ -22,6 +22,25 @@ describe('샘플 스튜디오 데이터', () => {
     ]);
   });
 
+  it('층 배치에 입구 하나와 방마다 문이 있다', () => {
+    // 실행
+    const seed = seedSchema.parse(sample);
+
+    // 확인
+    const doors = seed.studio.floorLayout.doors;
+    expect(doors.filter((d) => d.kind === 'entrance')).toHaveLength(1);
+    expect(doors.filter((d) => d.kind === 'room')).toHaveLength(seed.rooms.length);
+  });
+
+  it('문 모양이 틀리면 형식 검사에서 막는다', () => {
+    // 준비
+    const seed = structuredClone(sample) as { studio: { floorLayout: { doors: unknown[] } } };
+    seed.studio.floorLayout.doors = [{ x: 1, z: 1, length: 0, axis: 'y', kind: 'room' }];
+
+    // 실행 · 확인
+    expect(seedSchema.safeParse(seed).success).toBe(false);
+  });
+
   it('방 id는 업체 id로 시작한다', () => {
     // 실행
     const seed = seedSchema.parse(sample);

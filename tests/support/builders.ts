@@ -25,7 +25,7 @@ export async function insertStudio(db: Db, over: Partial<typeof studios.$inferIn
     doorGuide: '도어락 0000',
     ownerPhone: '01000000000',
     ownerEmail: 'owner@example.com',
-    floorLayout: {},
+    floorLayout: { width: 20, depth: 12, doors: [] },
     createdAt: AT,
     updatedAt: AT,
     ...over,
