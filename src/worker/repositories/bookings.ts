@@ -1,4 +1,6 @@
-import { and, eq, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
+
+import type { BookingStatus } from '@shared/constants/booking-status';
 
 import type { Db } from '../db/client';
 import { bookingEvents, bookings, messages, rooms, slots } from '../db/schema';
@@ -22,6 +24,67 @@ export async function findBookingByIdempotencyKey(db: Db, studioId: string, key:
     .from(bookings)
     .where(and(eq(bookings.studioId, studioId), eq(bookings.idempotencyKey, key)));
   return row;
+}
+
+/** 조건(where)에 맞는 예약마다 상태 기록 한 줄. 앞 문장 결과로 분기할 수 없는 batch에서 "바뀔 예약에만" 기록하려고 쓴다. */
+export function eventsFor(
+  db: Db,
+  where: SQL | undefined,
+  e: {
+    from: BookingStatus | null | 'current';
+    to: BookingStatus;
+    actor: 'guest' | 'owner' | 'system';
+    actorEmail?: string | null;
+    now: number;
+  },
+) {
+  return db.insert(bookingEvents).select(
+    db
+      .select({
+        // 자동 증가 번호: NULL을 넣으면 SQLite가 다음 번호를 준다
+        id: sql<number>`NULL`.as('id'),
+        studioId: bookings.studioId,
+        bookingId: bookings.id,
+        fromStatus:
+          e.from === 'current'
+            ? sql<string>`${bookings.status}`.as('from_status')
+            : sql<string | null>`${e.from}`.as('from_status'),
+        toStatus: sql<string>`${e.to}`.as('to_status'),
+        actor: sql<typeof e.actor>`${e.actor}`.as('actor'),
+        actorEmail: sql<string | null>`${e.actorEmail ?? null}`.as('actor_email'),
+        memo: sql<null>`NULL`.as('memo'),
+        createdAt: sql<number>`${e.now}`.as('created_at'),
+      })
+      .from(bookings)
+      .where(where),
+  );
+}
+
+/** 조건에 맞고 이메일이 있는 예약마다 손님 메일 "대기" 한 건. 같은 예약·종류는 UNIQUE가 한 번만 받는다. */
+export function guestMailsFor(db: Db, where: SQL | undefined, kind: string, now: number) {
+  return db
+    .insert(messages)
+    .select(
+      db
+        .select({
+          id: sql<string>`lower(hex(randomblob(16)))`.as('id'),
+          studioId: bookings.studioId,
+          bookingId: bookings.id,
+          inquiryId: sql<null>`NULL`.as('inquiry_id'),
+          channel: sql<'email'>`'email'`.as('channel'),
+          recipientRole: sql<'guest'>`'guest'`.as('recipient_role'),
+          recipient: sql<string>`${bookings.email}`.as('recipient'),
+          kind: sql<string>`${kind}`.as('kind'),
+          status: sql<'queued'>`'queued'`.as('status'),
+          attempts: sql<number>`0`.as('attempts'),
+          lastAttemptAt: sql<null>`NULL`.as('last_attempt_at'),
+          sentAt: sql<null>`NULL`.as('sent_at'),
+          createdAt: sql<number>`${now}`.as('created_at'),
+        })
+        .from(bookings)
+        .where(and(where, isNotNull(bookings.email))),
+    )
+    .onConflictDoNothing();
 }
 
 export type CreateStatementsInput = {
@@ -74,46 +137,8 @@ export function createBookingStatements(db: Db, input: CreateStatementsInput) {
   );
 
   return [
-    db.insert(bookingEvents).select(
-      db
-        .select({
-          // 자동 증가 번호: NULL을 넣으면 SQLite가 다음 번호를 준다
-          id: sql<number>`NULL`.as('id'),
-          studioId: bookings.studioId,
-          bookingId: bookings.id,
-          fromStatus: sql<string>`'pending_payment'`.as('from_status'),
-          toStatus: sql<string>`'expired'`.as('to_status'),
-          actor: sql<'system'>`'system'`.as('actor'),
-          actorEmail: sql<null>`NULL`.as('actor_email'),
-          memo: sql<null>`NULL`.as('memo'),
-          createdAt: sql<number>`${now}`.as('created_at'),
-        })
-        .from(bookings)
-        .where(stalePending),
-    ),
-    db
-      .insert(messages)
-      .select(
-        db
-          .select({
-            id: sql<string>`lower(hex(randomblob(16)))`.as('id'),
-            studioId: bookings.studioId,
-            bookingId: bookings.id,
-            inquiryId: sql<null>`NULL`.as('inquiry_id'),
-            channel: sql<'email'>`'email'`.as('channel'),
-            recipientRole: sql<'guest'>`'guest'`.as('recipient_role'),
-            recipient: sql<string>`${bookings.email}`.as('recipient'),
-            kind: sql<string>`'booking_expired'`.as('kind'),
-            status: sql<'queued'>`'queued'`.as('status'),
-            attempts: sql<number>`0`.as('attempts'),
-            lastAttemptAt: sql<null>`NULL`.as('last_attempt_at'),
-            sentAt: sql<null>`NULL`.as('sent_at'),
-            createdAt: sql<number>`${now}`.as('created_at'),
-          })
-          .from(bookings)
-          .where(and(stalePending, isNotNull(bookings.email))),
-      )
-      .onConflictDoNothing(),
+    eventsFor(db, stalePending, { from: 'pending_payment', to: 'expired', actor: 'system', now }),
+    guestMailsFor(db, stalePending, 'booking_expired', now),
     db.update(bookings).set({ status: 'expired', updatedAt: now }).where(stalePending),
     // 만료된 예약은 칸을 갖지 않는다: 방금 만료된 예약의 칸(다른 시각 포함)을 모두 푼다
     db.delete(slots).where(
@@ -168,5 +193,77 @@ export function createBookingStatements(db: Db, input: CreateStatementsInput) {
         createdAt: now,
       },
     ]),
+  ] as const;
+}
+
+/** 이 업체의 예약 하나와 방 이름 (id로) */
+export async function findBookingByIdWithRoom(db: Db, studioId: string, id: string) {
+  const [row] = await db
+    .select({ booking: bookings, roomName: rooms.name })
+    .from(bookings)
+    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .where(and(eq(bookings.studioId, studioId), eq(bookings.id, id)));
+  return row;
+}
+
+/** 이 업체의 그날 예약 전부와 방 이름 (시작 시각순) */
+export async function findBookingsOfDate(db: Db, studioId: string, date: string) {
+  return db
+    .select({ booking: bookings, roomName: rooms.name })
+    .from(bookings)
+    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .where(and(eq(bookings.studioId, studioId), eq(bookings.date, date)))
+    .orderBy(asc(bookings.startHour), asc(rooms.sortOrder), asc(bookings.createdAt));
+}
+
+type OwnerAction = { studioId: string; bookingId: string; ownerEmail: string; now: number };
+
+/**
+ * 입금 확인: 입금 대기이고 기한 전(`deposit_deadline_at > now`)일 때만 확정한다.
+ * 기록 → 확정 메일 → 상태 변경 순서 (모두 같은 조건). 마지막 UPDATE가 바꾼 줄이 0이면 서비스가 INVALID_STATE.
+ */
+export function confirmStatements(db: Db, { studioId, bookingId, ownerEmail, now }: OwnerAction) {
+  const target = and(
+    eq(bookings.id, bookingId),
+    eq(bookings.studioId, studioId),
+    eq(bookings.status, 'pending_payment'),
+    gt(bookings.depositDeadlineAt, now),
+  );
+  return [
+    eventsFor(db, target, {
+      from: 'pending_payment',
+      to: 'confirmed',
+      actor: 'owner',
+      actorEmail: ownerEmail,
+      now,
+    }),
+    guestMailsFor(db, target, 'booking_confirmed', now),
+    db.update(bookings).set({ status: 'confirmed', updatedAt: now }).where(target),
+  ] as const;
+}
+
+/**
+ * 취소: 입금 대기 또는 확정일 때만. 기록 → 취소 메일 → 시간칸 풀기 → 상태 변경 (모두 같은 조건).
+ * 마지막 UPDATE가 바꾼 줄이 0이면 서비스가 INVALID_STATE.
+ */
+export function cancelStatements(db: Db, { studioId, bookingId, ownerEmail, now }: OwnerAction) {
+  const target = and(
+    eq(bookings.id, bookingId),
+    eq(bookings.studioId, studioId),
+    inArray(bookings.status, ['pending_payment', 'confirmed']),
+  );
+  return [
+    eventsFor(db, target, {
+      from: 'current',
+      to: 'cancelled',
+      actor: 'owner',
+      actorEmail: ownerEmail,
+      now,
+    }),
+    guestMailsFor(db, target, 'booking_cancelled', now),
+    db
+      .delete(slots)
+      .where(inArray(slots.bookingId, db.select({ id: bookings.id }).from(bookings).where(target))),
+    db.update(bookings).set({ status: 'cancelled', updatedAt: now }).where(target),
   ] as const;
 }
