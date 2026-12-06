@@ -33,6 +33,18 @@
 | 아트홀 문의 처리 | 한 화면 | 오른쪽 패널 | 정보 목록, 승인·거절, 거절 사유 고르기 |
 | 설정 | 한 화면 | 같음 | 입력칸, 여러 줄 입력칸 |
 
+## 단계
+
+아토믹 디자인처럼 작은 것에서 큰 것으로 쌓되, 100% 따르지 않고 우리 폴더 구조를 기준으로 나눕니다.
+
+| 단계 | 아토믹으로 치면 | 위치 | 예 |
+| --- | --- | --- | --- |
+| 1. 기본 부품 | 원자, 작은 분자 | `components/ui/` | 버튼, 입력칸, 하단 시트 |
+| 2. 공용 조합 | 분자 | `components/common/` | 상태 표시, 복사 칸 |
+| 3. 기능 부품 | 분자 | `features/<기능>/components/` | 시간 칸, 가로 날짜 줄 |
+| 4. 화면 조각 | 유기체 | `features/<기능>/components/` | 예약 시트, 입금 안내 |
+| 5. 페이지 | 템플릿, 페이지 | `routes/` (`-mobile` / `-desktop` 틀) | 층 보기, 방 보기 |
+
 ## 1. 기본 부품 (shadcn Base UI → `components/ui/`)
 
 필요할 때 `pnpm dlx shadcn@4.24 add <이름>`으로 넣습니다. 원본은 최소로만 고치고, 모양은 토큰으로 바꿉니다.
@@ -77,12 +89,34 @@
 
 | 기능 | 부품 | 폰/PC |
 | --- | --- | --- |
-| 날짜·시간 고르기 | `DateStrip`(가로 날짜 줄) / `DatePopover`(달력) | 부품만 나눔 |
-| 예약 | `TimeSlotGrid`, `TimeSlot`, `BookingForm`, `BookingSummaryBar`(합계·신청 고정 바), `SlotTakenSuggestion`(다른 시간 제안) | CSS로 |
-| 방 | `RoomInfo`, `RoomListItem`, `RoomStatusPopover`(3D 말풍선), `RoomGallery` | CSS로 |
-| 입금 안내 | `DepositGuide` | CSS로 |
-| 아트홀 문의 | `InquiryForm`, `InquiryDone` | CSS로 |
-| 사장님 | `AdminShell-desktop/-mobile`, `Timetable-desktop/-mobile`, `BookingRow`, `QuickEntryForm`, `SourceToggle`, `DepositConfirmButton` | 틀만 나눔 |
+| 날짜 고르기 | `DatePicker`: `date-picker-mobile`(가로 날짜 줄) / `date-picker-desktop`(달력 팝오버) | 부품만 나눔 |
+| 예약 | `SlotGrid`, `TimeSlot`, `BookingForm`, `BookingSummaryBar`(합계·신청 고정 바) | CSS로 |
+| 방 | `RoomInfo`, `RoomListItem`, `RoomGallery` | CSS로 |
+| 아트홀 문의 | `InquiryDone` | CSS로 |
+| 사장님 | `BookingRow`, `SourceToggle`, `DepositConfirmButton` | CSS로 |
+
+## 4. 화면 조각 (유기체)
+
+한 기능 안의 부품을 조립한 큰 덩어리. 이름은 생김새가 아니라 역할로 짓습니다 (시트·패널 어디에 놓여도 `BookingPanel`). 이름은 [구조 문서의 폴더 트리](../architecture/overview.md)와 같습니다. 다른 기능의 조각이 필요하면 페이지가 조립해 자리(props)로 넘깁니다. 폰과 PC는 같은 조각을 쓰고 놓이는 자리만 다릅니다. 조각마다 불러오는 중, 비어 있음, 실패를 따로 가집니다.
+
+| 화면 조각 | 기능 | 폰 / PC 자리 | 조립 | 상태 |
+| --- | --- | --- | --- | --- |
+| `BookingPanel` 예약 패널 | booking | 하단 시트 / 오른쪽 패널 | `RoomInfo`, `DatePicker`, `SlotGrid`, `BookingForm`, `BookingSummaryBar` | 시간 안 고름, 고름, 정보 입력, 신청 중, `SlotTakenNotice` |
+| `SlotTakenNotice` 다른 시간 제안 | booking | 예약 패널 안 | 안내, 제안 칩(같은 방 앞뒤, 같은 시간 다른 방) | 제안 있음, 제안 없음 |
+| `InquiryForm` 아트홀 문의 | inquiry | 하단 시트 / 오른쪽 패널 | 희망 날짜·시간, 목적, 인원, 장비, 이름, 연락처 | 입력, 보내는 중, `InquiryDone` |
+| `RoomListPanel` 방 목록 | floor-view | 3D 아래 / 3D 오른쪽 | 날짜·시각 고르기, `RoomListItem` × N | 불러오는 중, 이전 날짜 흐림, 비어 있음, 실패 |
+| `RoomStatusPopover` 방 상태 말풍선 | 공용 조합 (floor-view, room-view) | 아래쪽 / 방 옆 | `StatusBadge`, 시간, 다음 빈 시간, 버튼 | 사용 중(지금), 예약됨(미래), 예약 진행 중 |
+| `Timetable2D` 2D 시간표 | floor-view | 가로 스크롤 / 전체 | 방 × 시간 칸 | 3D 대신(WebGL 없음), 직접 고름 |
+| `DepositGuide` 입금 안내 | booking | 한 화면 / 가운데 카드 | `StatusBadge`, 금액, `CopyField` × 2, `CountdownText`, 안내 | 기한 여유, 임박, 지남(자동 취소) |
+| `BookingLookup` 예약 확인 | booking | 한 화면 / 가운데 카드 | `StatusBadge`, `InfoList`, `CopyField` | 입금 대기, 확정(출입 안내), 취소, 기한 지남 |
+| `AdminPendingList` 입금 대기 목록 | admin | 목록 전체 / 가운데 열 | 검색, `BookingRow` × N, 확인 `alert-dialog` | 비어 있음, 검색 결과 없음, 확인 중 |
+| `AdminTimetable` 사장님 시간표 | admin | 날짜별 목록 / 주간 표 | 날짜 고르기, 방 × 시간 칸(출처·상태 표시) | 불러오는 중, 실패 |
+| `BookingDetail` 예약 상세 | admin | 한 화면 / 오른쪽 패널 | `InfoList`, 상태 이력, 버튼 | 상태별 버튼 |
+| `QuickBookingDialog` 빠른 예약 입력 | admin | 하단 시트 / 대화상자 (`ResponsiveDialog`) | `DatePicker`, 방 고르기, 시간 칸(찬 칸 이유), `SourceToggle`, 이름·메모 | 고름, 저장 중, 웹 예약과 충돌 |
+| `InquiryReview` 아트홀 문의 처리 | admin | 한 화면 / 오른쪽 패널 | `InfoList`, 날짜·시간·금액 확정, 승인·거절(사유) | 승인 가능, 시간 찬 상태(승인 막힘) |
+| `AdminShell` 사장님 틀 | admin | 아래 탭 / 왼쪽 메뉴 | 메뉴, 내용 자리 | 파일 나눔(`-mobile` / `-desktop`) |
+
+디자인 시스템에 미리보기가 있는 것: 예약 패널, 다른 시간 제안, 방 목록, 방 상태 말풍선, 입금 안내, 입금 대기 목록, 빠른 예약 입력. 나머지는 그 화면을 만드는 단계(M2, M3)에서 미리보기를 먼저 그리고 만듭니다.
 
 ## 부품 상태 (모든 누르는 부품 공통)
 
