@@ -84,4 +84,55 @@ describe('사장님 예약 API', () => {
     expect(bad.status).toBe(400);
     expect(await bad.json()).toMatchObject({ code: 'VALIDATION' });
   });
+
+  it('빠른 입력의 출처가 웹(web)이면 400 VALIDATION이고, 금액을 넣어도 VALIDATION이다', async () => {
+    // 준비
+    const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+    const body = { roomId: 'x', date: '2026-12-07', hours: [14] };
+
+    // 실행
+    const web = await app.request(
+      '/api/admin/bookings',
+      { method: 'POST', headers, body: JSON.stringify({ ...body, source: 'web' }) },
+      accessEnv,
+    );
+    const amount = await app.request(
+      '/api/admin/bookings',
+      { method: 'POST', headers, body: JSON.stringify({ ...body, source: 'phone', amount: 1 }) },
+      accessEnv,
+    );
+
+    // 확인
+    expect(web.status).toBe(400);
+    expect(await web.json()).toMatchObject({
+      code: 'VALIDATION',
+      fields: { source: 'VALIDATION' },
+    });
+    expect(amount.status).toBe(400);
+  });
+
+  it('인증되면 빠른 입력을 받아 201과 확정 예약을 돌려준다', async () => {
+    // 준비
+    const db = getDb(env);
+    const room = await insertRoom(db, { studioId: env.STUDIO_ID, id: `${env.STUDIO_ID}_quick` });
+    const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+
+    // 실행
+    const res = await app.request(
+      '/api/admin/bookings',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ roomId: room.id, date: '2099-01-01', hours: [14], source: 'naver' }),
+      },
+      accessEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(201);
+    expect(adminBookingSchema.parse(await res.json())).toMatchObject({
+      status: 'confirmed',
+      source: 'naver',
+    });
+  });
 });
