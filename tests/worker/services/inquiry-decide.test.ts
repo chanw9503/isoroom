@@ -281,6 +281,66 @@ describe('아트홀 문의 승인', () => {
     });
   });
 
+  it('승인 날짜가 없는 날짜면 VALIDATION이다', async () => {
+    // 준비
+    const { db, studio, inquiry } = await setup();
+
+    // 실행 · 확인
+    await expect(
+      approveInquiry(db, clock, approve(studio.id, inquiry.id, { date: '2026-02-30' })),
+    ).rejects.toMatchObject({ code: 'VALIDATION' });
+  });
+
+  it('예약을 받지 않게 된 홀의 문의를 승인하면 NOT_FOUND다', async () => {
+    // 준비
+    const { db, studio } = await setup();
+    const closed = await insertRoom(db, {
+      studioId: studio.id,
+      kind: 'hall',
+      bookingMode: 'inquiry',
+      isActive: false,
+    });
+    const inquiry = await insertInquiry(db, { studioId: studio.id, roomId: closed.id });
+
+    // 실행 · 확인
+    await expect(approveInquiry(db, clock, approve(studio.id, inquiry.id))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('개인정보를 지운 문의는 승인할 수 없다 (INVALID_STATE)', async () => {
+    // 준비
+    const { db, studio, hall } = await setup();
+    const inquiry = await insertInquiry(db, {
+      studioId: studio.id,
+      roomId: hall.id,
+      customerName: null,
+      phoneNormalized: null,
+      email: null,
+      piiDeletedAt: clock.now(),
+    });
+
+    // 실행 · 확인
+    await expect(approveInquiry(db, clock, approve(studio.id, inquiry.id))).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+  });
+
+  it('토큰 비밀값이 비어 있으면 승인하지 않고 INTERNAL이다', async () => {
+    // 준비
+    const { db, studio, hall, inquiry } = await setup();
+
+    // 실행
+    const result = approveInquiry(db, clock, {
+      ...approve(studio.id, inquiry.id),
+      tokenSecret: '',
+    });
+
+    // 확인
+    await expect(result).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect((await stateOf(inquiry.id, hall.id)).inquiry?.status).toBe('open');
+  });
+
   it('없는 문의나 다른 업체의 문의는 NOT_FOUND다', async () => {
     // 준비
     const { db, inquiry } = await setup();
