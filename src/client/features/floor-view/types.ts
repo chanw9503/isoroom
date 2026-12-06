@@ -26,3 +26,19 @@ export type When = { date: KstDate; hour: number };
 
 /** 층 지도 한 번 그리는 데 필요한 것: 방 목록(위치 포함)과 그날 빈 시간표 */
 export type FloorView = { rooms: FloorRoom[]; day: FloorDay };
+
+/**
+ * 벽에 난 문 한 개 (미터, 위에서 본 가로 지도 기준). `axis: 'x'`는 z 위치의 가로 벽에서 x부터 length만큼,
+ * `axis: 'z'`는 x 위치의 세로 벽에서 z부터 length만큼. `entrance`는 바깥 벽의 입구.
+ * 업체의 `floorLayout.doors`에 같은 모양으로 넣는다 (M1에 요청).
+ */
+export type FloorDoor = {
+  x: number;
+  z: number;
+  length: number;
+  axis: 'x' | 'z';
+  kind: 'room' | 'entrance';
+};
+
+/** 층 전체 크기(미터)와 문 */
+export type FloorLayout = { width: number; depth: number; doors: FloorDoor[] };

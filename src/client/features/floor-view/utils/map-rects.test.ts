@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FloorRoom } from '../types';
-import { toMapRects } from './map-rects';
+import { toMapDoors, toMapRects } from './map-rects';
 
 function makeRoom(id: string, x: number, z: number, width: number, depth: number): FloorRoom {
   return {
@@ -69,4 +69,37 @@ describe('방 위치를 지도 칸으로', () => {
           expect(overlaps(rects[i]!, rects[j]!)).toBe(false);
     },
   );
+});
+
+describe('문과 입구를 지도 위치로', () => {
+  const floor = { width: 20, depth: 12 };
+  // 가로 벽(z=4) 위 x 12~13의 문, 세로 벽(x=20) 위 z 8~11의 입구
+  const doors = [
+    { x: 12, z: 4, length: 1, axis: 'x' as const, kind: 'room' as const },
+    { x: 20, z: 8, length: 3, axis: 'z' as const, kind: 'entrance' as const },
+  ];
+
+  it('PC(가로)는 벽을 따라 같은 방향으로 놓는다', () => {
+    const [door, entrance] = toMapDoors(doors, floor, 'landscape');
+    expect(door).toEqual({ kind: 'room', along: 'horizontal', x: 60, y: 100 / 3, length: 5 });
+    expect(entrance).toEqual({
+      kind: 'entrance',
+      along: 'vertical',
+      x: 100,
+      y: 200 / 3,
+      length: 25,
+    });
+  });
+
+  it('폰(세로)은 방과 똑같이 가로·세로를 바꾼다', () => {
+    const [door, entrance] = toMapDoors(doors, floor, 'portrait');
+    expect(door).toEqual({ kind: 'room', along: 'vertical', x: 100 / 3, y: 60, length: 100 / 12 });
+    expect(entrance).toEqual({
+      kind: 'entrance',
+      along: 'horizontal',
+      x: 200 / 3,
+      y: 100,
+      length: 25,
+    });
+  });
 });
