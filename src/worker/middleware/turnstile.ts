@@ -10,14 +10,14 @@ const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
  */
 export async function assertHuman(
   secret: string | undefined,
-  { token, idempotencyKey, ip }: { token: string; idempotencyKey: string; ip: string | null },
+  { token, idempotencyKey, ip }: { token: string; idempotencyKey?: string; ip: string | null },
 ): Promise<void> {
   // 비밀값이 없으면 설정 실수다. 검사를 건너뛰지 않는다 (기본은 거부).
   if (!secret) throw new Error('TURNSTILE_SECRET is not set');
   const form = new FormData();
   form.append('secret', secret);
   form.append('response', token);
-  form.append('idempotency_key', idempotencyKey);
+  if (idempotencyKey) form.append('idempotency_key', idempotencyKey);
   if (ip) form.append('remoteip', ip);
 
   let success = false;

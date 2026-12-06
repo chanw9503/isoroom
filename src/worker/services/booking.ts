@@ -10,12 +10,12 @@ import {
   createBookingStatements,
   findBookingByIdempotencyKey,
   findBookingWithRoom,
-  findStudio,
   replaceTokenHash,
   type BookingRow,
 } from '../repositories/bookings';
 import { mapDbError } from '../repositories/map-db-error';
 import { findActiveRoom } from '../repositories/rooms';
+import { findStudio } from '../repositories/studios';
 import {
   assertBookingWindow,
   assertValidHours,

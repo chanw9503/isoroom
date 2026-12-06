@@ -1,15 +1,10 @@
 import { and, eq, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
-import { bookingEvents, bookings, messages, rooms, slots, studios } from '../db/schema';
+import { bookingEvents, bookings, messages, rooms, slots } from '../db/schema';
 
 type NewBooking = typeof bookings.$inferInsert;
 export type BookingRow = typeof bookings.$inferSelect;
-
-export async function findStudio(db: Db, studioId: string) {
-  const [studio] = await db.select().from(studios).where(eq(studios.id, studioId));
-  return studio;
-}
 
 /** 예약번호로 예약과 방 이름 (이 업체 것만) */
 export async function findBookingWithRoom(db: Db, studioId: string, code: string) {
