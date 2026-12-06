@@ -2,7 +2,9 @@ import { AppError } from '@worker/errors/app-error';
 import { assertHuman } from '@worker/middleware/turnstile';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const args = { token: 'XXXX.DUMMY.TOKEN.XXXX', ip: null };
+const args = { token: 'XXXX.DUMMY.TOKEN.XXXX', ip: null, hostname: 'isoroom.example' };
+/** 실제 운영 키처럼 생긴 값 (Cloudflare 공개 테스트 키가 아님) */
+const REAL_SECRET = '0x4AAAAAAA-real-looking-secret';
 
 describe('봇 검사', () => {
   afterEach(() => {
@@ -36,6 +38,48 @@ describe('봇 검사', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: true }));
 
     // 실행 · 확인
-    await expect(assertHuman('secret', args)).resolves.toBeUndefined();
+    await expect(assertHuman('1x0000000000000000000000000000000AA', args)).resolves.toBeUndefined();
+  });
+
+  it('실제 키에서 검사 결과의 사이트 주소가 우리 주소와 다르면 BOT_CHECK_FAILED다 (다른 사이트에서 받은 토큰)', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, hostname: 'evil.example' }),
+    );
+
+    // 실행 · 확인
+    await expect(assertHuman(REAL_SECRET, args)).rejects.toMatchObject({
+      code: 'BOT_CHECK_FAILED',
+    });
+  });
+
+  it('실제 키에서 사이트 주소가 없으면 BOT_CHECK_FAILED다', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: true }));
+
+    // 실행 · 확인
+    await expect(assertHuman(REAL_SECRET, args)).rejects.toMatchObject({
+      code: 'BOT_CHECK_FAILED',
+    });
+  });
+
+  it('실제 키에서 사이트 주소가 우리 주소와 같으면 통과한다', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, hostname: 'isoroom.example' }),
+    );
+
+    // 실행 · 확인
+    await expect(assertHuman(REAL_SECRET, args)).resolves.toBeUndefined();
+  });
+
+  it('Cloudflare 공개 테스트 키는 사이트 주소를 example.com으로 주므로 주소 확인을 건너뛴다', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, hostname: 'example.com' }),
+    );
+
+    // 실행 · 확인
+    await expect(assertHuman('1x0000000000000000000000000000000AA', args)).resolves.toBeUndefined();
   });
 });
