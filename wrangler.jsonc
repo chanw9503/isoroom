@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "isoroom",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "61e4d8e0-abab-4ddf-8aa9-802a8ea63b2d",
       "migrations_dir": "migrations",
     },
   ],
