@@ -269,6 +269,89 @@ describe('아트홀 문의 승인', () => {
     expect((await stateOf(inquiry.id, hall.id)).inquiry?.status).toBe('open');
   });
 
+  it('기한 지난 입금 대기가 정리 칸이나 같은 번호를 잡고 있으면, 그 예약을 만료시키고 승인한다', async () => {
+    // 준비: 기한 15:00이 지난 대기 2건 (정리 칸 16시, 손님과 같은 번호). 16:00에 승인
+    const { db, studio, hall, inquiry } = await setup();
+    const practice = await insertRoom(db, { studioId: studio.id });
+    const onCleanup = await insertBooking(db, {
+      studioId: studio.id,
+      roomId: hall.id,
+      date: DATE,
+      hours: [16],
+    });
+    const samePhone = await insertBooking(db, {
+      studioId: studio.id,
+      roomId: practice.id,
+      phoneNormalized: inquiry.phoneNormalized,
+    });
+    const later = fixedClock('2026-12-06 16:00');
+
+    // 실행
+    const booking = await approveInquiry(db, later, approve(studio.id, inquiry.id));
+
+    // 확인
+    expect(booking.status).toBe('pending_payment');
+    for (const old of [onCleanup, samePhone]) {
+      const [row] = await db.select().from(bookings).where(eq(bookings.id, old.id));
+      expect(row?.status).toBe('expired');
+    }
+  });
+
+  it('이미 처리된 문의의 승인이 실패하면, 기한 지난 다른 예약도 건드리지 않는다', async () => {
+    // 준비: 거절된 문의, 그 칸을 잡은 기한 지난 대기
+    const { db, studio, hall } = await setup();
+    const inquiry = await insertInquiry(db, {
+      studioId: studio.id,
+      roomId: hall.id,
+      status: 'rejected',
+    });
+    const stale = await insertBooking(db, {
+      studioId: studio.id,
+      roomId: hall.id,
+      date: DATE,
+      hours: [14],
+    });
+
+    // 실행
+    const result = approveInquiry(
+      db,
+      fixedClock('2026-12-06 16:00'),
+      approve(studio.id, inquiry.id),
+    );
+
+    // 확인
+    await expect(result).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    const [row] = await db.select().from(bookings).where(eq(bookings.id, stale.id));
+    expect(row?.status).toBe('pending_payment');
+    expect(await db.select().from(slots).where(eq(slots.bookingId, stale.id))).toHaveLength(1);
+    expect(await db.select().from(messages).where(eq(messages.bookingId, stale.id))).toEqual([]);
+  });
+
+  it('같은 문의에 승인과 거절이 동시에 오면 하나만 성공한다', async () => {
+    // 준비
+    const { db, studio, hall, inquiry } = await setup();
+
+    // 실행
+    const results = await Promise.allSettled([
+      approveInquiry(db, clock, approve(studio.id, inquiry.id)),
+      rejectInquiry(db, clock, {
+        studioId: studio.id,
+        inquiryId: inquiry.id,
+        ownerEmail: OWNER,
+        reason: '마감',
+      }),
+    ]);
+
+    // 확인
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([
+      expect.objectContaining({ reason: expect.objectContaining({ code: 'INVALID_STATE' }) }),
+    ]);
+    const after = await stateOf(inquiry.id, hall.id);
+    expect(after.bookings.length).toBe(after.inquiry?.status === 'approved' ? 1 : 0);
+    expect(after.slots.length).toBe(after.inquiry?.status === 'approved' ? 3 : 0);
+  });
+
   it('아트홀 최소 2시간보다 짧으면 VALIDATION이다', async () => {
     // 준비
     const { db, studio, inquiry } = await setup();

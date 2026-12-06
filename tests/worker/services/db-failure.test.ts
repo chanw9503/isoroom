@@ -1,7 +1,7 @@
 import { fixedClock } from '@shared/time/kst';
 import { getDb } from '@worker/db/client';
-import { confirmBooking } from '@worker/services/admin-booking';
-import { createInquiry, rejectInquiry } from '@worker/services/inquiry';
+import { confirmBooking, createQuickBooking } from '@worker/services/admin-booking';
+import { approveInquiry, createInquiry, rejectInquiry } from '@worker/services/inquiry';
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -88,6 +88,50 @@ describe('장부 저장이 알 수 없는 이유로 실패하면', () => {
         },
         { studioId: studio.id },
       ),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('빠른 입력은 INTERNAL이다', async () => {
+    // 준비
+    const db = getDb(env);
+    const studio = await insertStudio(db);
+    const room = await insertRoom(db, { studioId: studio.id });
+    failBatches(db);
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(
+        db,
+        clock,
+        { roomId: room.id, date: '2026-12-07', hours: [14], source: 'phone' },
+        { studioId: studio.id, ownerEmail: 'o@example.com' },
+      ),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('문의 승인은 INTERNAL이다', async () => {
+    // 준비
+    const db = getDb(env);
+    const studio = await insertStudio(db);
+    const hall = await insertRoom(db, {
+      studioId: studio.id,
+      kind: 'hall',
+      bookingMode: 'inquiry',
+    });
+    const inquiry = await insertInquiry(db, { studioId: studio.id, roomId: hall.id });
+    failBatches(db);
+
+    // 실행 · 확인
+    await expect(
+      approveInquiry(db, clock, {
+        studioId: studio.id,
+        inquiryId: inquiry.id,
+        ownerEmail: 'o@example.com',
+        tokenSecret: env.BOOKING_TOKEN_SECRET,
+        date: '2026-12-07',
+        hours: [14, 15],
+        amount: 1,
+      }),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });

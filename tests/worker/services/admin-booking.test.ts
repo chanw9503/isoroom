@@ -236,6 +236,21 @@ describe('예약 취소', () => {
     },
   );
 
+  it('기한이 지난 입금 대기는 취소할 수 없다 (INVALID_STATE, 자동 만료가 처리한다)', async () => {
+    // 준비: 기한 15:00, 16:00에 취소
+    const { db, studio, room } = await setup();
+    const booking = await insertBooking(db, { studioId: studio.id, roomId: room.id });
+
+    // 실행
+    const result = cancelBooking(db, fixedClock('2026-12-06 16:00'), args(studio.id, booking.id));
+
+    // 확인
+    await expect(result).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    const after = await bookingOf(booking.id);
+    expect(after.row?.status).toBe('pending_payment');
+    expect(after.messages).toEqual([]);
+  });
+
   it('이메일이 없는 예약(빠른 입력)을 취소하면 메일 기록은 남기지 않는다', async () => {
     // 준비
     const { db, studio, room } = await setup();
