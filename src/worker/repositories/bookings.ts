@@ -344,12 +344,21 @@ export function quickBookingStatements(
   ] as const;
 }
 
-/** 기한이 지난 입금 대기의 id (오래된 기한부터, 한 번에 limit건까지) */
-export async function findStalePendingIds(db: Db, now: number, limit: number) {
+/** 이 업체의 기한이 지난 입금 대기 id (오래된 기한부터, 한 번에 limit건까지) */
+export async function findStalePendingIds(
+  db: Db,
+  { studioId, now, limit }: { studioId: string; now: number; limit: number },
+) {
   const rows = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .where(and(eq(bookings.status, 'pending_payment'), lte(bookings.depositDeadlineAt, now)))
+    .where(
+      and(
+        eq(bookings.studioId, studioId),
+        eq(bookings.status, 'pending_payment'),
+        lte(bookings.depositDeadlineAt, now),
+      ),
+    )
     .orderBy(asc(bookings.depositDeadlineAt), asc(bookings.id))
     .limit(limit);
   return rows.map((r) => r.id);
@@ -362,9 +371,10 @@ export async function findStalePendingIds(db: Db, now: number, limit: number) {
  */
 export function expireOneStatements(
   db: Db,
-  { bookingId, now }: { bookingId: string; now: number },
+  { studioId, bookingId, now }: { studioId: string; bookingId: string; now: number },
 ) {
   const target = and(
+    eq(bookings.studioId, studioId),
     eq(bookings.id, bookingId),
     eq(bookings.status, 'pending_payment'),
     lte(bookings.depositDeadlineAt, now),
