@@ -132,13 +132,8 @@ describe('5분 자동 만료', () => {
     await expirePendingBookings(db, AFTER_DEADLINE);
     const first = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [14] });
     const second = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [15] });
-    const realBatch = db.batch.bind(db);
-    let calls = 0;
-    vi.spyOn(db, 'batch').mockImplementation(((statements: Parameters<typeof db.batch>[0]) => {
-      calls += 1;
-      return calls === 1 ? Promise.reject(new Error('D1_ERROR: busy')) : realBatch(statements);
-    }) as typeof db.batch);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(db, 'batch').mockRejectedValueOnce(new Error('D1_ERROR: busy'));
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     // 실행
     await expirePendingBookings(db, AFTER_DEADLINE);
@@ -146,7 +141,7 @@ describe('5분 자동 만료', () => {
     // 확인: 둘 중 하나는 실패했고 다른 하나는 만료됐다
     const statuses = [(await stateOf(first.id)).status, (await stateOf(second.id)).status].sort();
     expect(statuses).toEqual(['expired', 'pending_payment']);
-    expect(console.error).toHaveBeenCalledWith(
+    expect(errorLog).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'INTERNAL', route: 'cron:expire-pending-bookings' }),
     );
   });
