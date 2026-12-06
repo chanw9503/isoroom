@@ -26,10 +26,11 @@ paths:
 - 입금 기한 = min(신청 + 2시간, 시작 − 30분). 아트홀은 승인 시각을 신청 시각 대신 쓴다.
 - 아트홀: 끝난 뒤 1시간을 같은 예약의 slots로 함께 잡는다. 시작 30분 전부터는 승인 불가(`BOOKING_CLOSED`). (ADR 0018)
 - 금액 = 서버가 방 요금 × 시간으로 계산, 원 단위 정수. 신청 시점 금액을 bookings에 고정한다. 요청 본문의 금액은 받지 않는다.
+- **예외 하나**: 아트홀 문의 승인(`POST /api/admin/inquiries/:id/approve`)만 사장님이 정한 금액을 받는다. 관리자 인증을 통과한 요청이어야 하고, 손님 쪽 주소는 여전히 금액을 받지 않는다 (사람이 결정, 2026-12-06).
 
 ## 상태 전환 (POC)
 
-허용: 문의→입금대기(승인), 문의→취소(거절), (신청)→입금대기, (빠른 입력)→확정, 입금대기→확정/만료/취소, 확정→취소. 그 밖은 `INVALID_STATE`.
+허용: 문의 접수→승인(입금대기 예약이 생김)·거절, (신청)→입금대기, (빠른 입력)→확정, 입금대기→확정/만료/취소, 확정→취소. 그 밖은 `INVALID_STATE`. 문의 상태는 `inquiries`(open·approved·rejected)에, 예약 상태는 `bookings`에 있다.
 
 - 모든 전환은 **조건부 UPDATE 한 문장**: `WHERE id = ? AND status = <예상> [AND deposit_deadline_at > now]`. 바뀐 줄이 0이면 `INVALID_STATE`.
 - 상태 변경, slots 추가·삭제, `booking_events` 기록, `messages` 대기 기록은 **같은 batch**. batch 안에서는 앞 문장 결과로 분기할 수 없으니, 조건은 각 문장의 `WHERE`나 `INSERT … SELECT`에 넣는다.
