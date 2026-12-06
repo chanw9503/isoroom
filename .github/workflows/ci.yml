@@ -51,6 +51,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 브라우저 설치
         run: pnpm exec playwright install --with-deps chromium webkit
+      - name: 로컬 비밀값 예시 복사 (공개 테스트 값만 들어 있다)
+        run: cp .dev.vars.example .dev.vars
       - name: 로컬 DB 준비 (표 만들기 + 샘플 스튜디오)
         run: pnpm db:migrate:local && pnpm db:seed:local
       - name: 폰(iPhone)·PC 화면 흐름
