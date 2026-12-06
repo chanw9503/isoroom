@@ -97,7 +97,7 @@ function sameRequest(row: BookingRow, input: CreateBookingInput, phone: string):
 }
 
 /**
- * 같은 키로 다시 온 신청: 원래 예약과 같은 토큰을 돌려준다 (ADR 0025). 장부는 고치지 않는다.
+ * 같은 키로 다시 온 신청: 원래 예약과 같은 토큰을 돌려준다 (ADR 0026). 장부는 고치지 않는다.
  * 내용이 다르면 IDEMPOTENCY_MISMATCH.
  */
 async function replay(

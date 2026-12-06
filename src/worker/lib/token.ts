@@ -12,13 +12,13 @@ function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** 추측할 수 없는 무작위 토큰 (base64url). 예약 토큰에는 쓰지 않는다 (bookingToken, ADR 0025). 테스트에서 틀린 토큰을 만들 때 쓴다. */
+/** 추측할 수 없는 무작위 토큰 (base64url). 예약 토큰에는 쓰지 않는다 (bookingToken, ADR 0026). 테스트에서 틀린 토큰을 만들 때 쓴다. */
 export function newToken(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)));
 }
 
 /**
- * 예약의 확인 토큰. 서버 비밀값과 예약 id로 계산해, 같은 예약이면 언제나 같은 값이다 (ADR 0025).
+ * 예약의 확인 토큰. 서버 비밀값과 예약 id로 계산해, 같은 예약이면 언제나 같은 값이다 (ADR 0026).
  * 그래서 같은 중복 방지 키로 다시 온 신청에도 같은 링크를 줄 수 있다. DB에는 여전히 해시만 둔다.
  */
 export async function bookingToken(secret: string, bookingId: string): Promise<string> {
