@@ -18,7 +18,7 @@ import { mapDbError } from '../repositories/map-db-error';
 import { findActiveRoom } from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
 import { toAdminBooking } from './admin-booking';
-import { newBookingCode } from './booking';
+import { saveWithFreshCode } from './booking-code';
 import {
   assertApprovalWindow,
   assertBookingWindow,
@@ -105,9 +105,6 @@ export type ApproveInquiryInput = {
   amount: number;
 };
 
-/** 예약번호가 겹치면 새 번호로 다시 시도하는 횟수 (웹 신청과 같음) */
-const CODE_ATTEMPTS = 3;
-
 /**
  * 아트홀 문의 승인: 접수 상태의 문의를 승인하고 입금 대기 예약(정리 칸 포함)을 만든다.
  * 입금 기한은 승인 시각 기준 (min(승인 + 2시간, 시작 − 30분)). 시작 30분 전부터는 BOOKING_CLOSED.
@@ -132,9 +129,9 @@ export async function approveInquiry(
   }
 
   const now = clock.now();
-  for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
+  const { customerName, phoneNormalized } = inquiry;
+  return saveWithFreshCode(async (code) => {
     const id = crypto.randomUUID();
-    const code = newBookingCode();
     const booking = {
       id,
       code,
@@ -143,35 +140,26 @@ export async function approveInquiry(
       startHour,
       endHour: (input.hours.at(-1) as number) + 1,
       amount: input.amount,
-      payerName: payerName(inquiry.customerName, code),
+      payerName: payerName(customerName, code),
       depositDeadlineAt: paymentDeadlineAt(now, slotStartAt(input.date, startHour)),
       tokenHash: await hashToken(await bookingToken(input.tokenSecret, id)),
     };
-    let results: readonly unknown[];
-    try {
-      results = await db.batch(
-        approveInquiryStatements(db, {
-          studioId: input.studioId,
-          inquiryId: inquiry.id,
-          ownerEmail: input.ownerEmail,
-          now,
-          booking,
-          phone: inquiry.phoneNormalized,
-          slots: occupiedHours(input.hours, 'inquiry'),
-        }),
-      );
-    } catch (error) {
-      const mapped = mapDbError(error);
-      if (mapped instanceof AppError) throw mapped;
-      if (mapped.kind !== 'booking-code-taken') throw new AppError('INTERNAL');
-      continue; // 예약번호가 겹침: 새 번호로 다시
-    }
+    const results = await db.batch(
+      approveInquiryStatements(db, {
+        studioId: input.studioId,
+        inquiryId: inquiry.id,
+        ownerEmail: input.ownerEmail,
+        now,
+        booking,
+        phone: phoneNormalized,
+        slots: occupiedHours(input.hours, 'inquiry'),
+      }),
+    );
     if (changesOf(results.at(-1)) === 0) throw new AppError('INVALID_STATE');
     const created = await findBookingByIdWithRoom(db, input.studioId, id);
     if (!created) throw new AppError('INTERNAL');
     return toAdminBooking(created.booking, created.roomName, now);
-  }
-  throw new AppError('INTERNAL');
+  });
 }
 
 /** 아트홀 문의 거절: 접수 상태일 때만. 이유는 손님 안내 메일에 들어간다. */

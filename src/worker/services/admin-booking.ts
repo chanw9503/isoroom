@@ -14,7 +14,8 @@ import {
 import { changesOf } from '../repositories/batch-result';
 import { mapDbError } from '../repositories/map-db-error';
 import { findActiveRoom } from '../repositories/rooms';
-import { displayStatus, newBookingCode } from './booking';
+import { displayStatus } from './booking';
+import { saveWithFreshCode } from './booking-code';
 import { assertValidHours, occupiedHours, priceOf } from './policy';
 
 type OwnerActionInput = { studioId: string; bookingId: string; ownerEmail: string };
@@ -102,9 +103,6 @@ export async function listBookings(
 
 export type QuickBookingInput = QuickBookingBody;
 
-/** 예약번호가 겹치면 새 번호로 다시 시도하는 횟수 (웹 신청과 같음) */
-const CODE_ATTEMPTS = 3;
-
 /**
  * 빠른 예약 입력: 네이버·전화로 받은 예약을 같은 장부에 바로 확정으로 넣는다.
  * 영업시간·이어진 시간·최소 시간은 지키고, 웹 마감(1시간 전)·14일 제한은 적용하지 않는다.
@@ -123,10 +121,11 @@ export async function createQuickBooking(
   const now = clock.now();
   const startHour = input.hours[0] as number;
 
-  for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
+  const slots = occupiedHours(input.hours, room.bookingMode);
+  return saveWithFreshCode(async (code) => {
     const booking = {
       id: crypto.randomUUID(),
-      code: newBookingCode(),
+      code,
       studioId,
       roomId: room.id,
       date: input.date,
@@ -140,22 +139,7 @@ export async function createQuickBooking(
       createdAt: now,
       updatedAt: now,
     };
-    try {
-      await db.batch(
-        quickBookingStatements(db, {
-          booking,
-          slots: occupiedHours(input.hours, room.bookingMode),
-          ownerEmail,
-          now,
-        }),
-      );
-      return readBack(db, studioId, booking.id, now);
-    } catch (error) {
-      const mapped = mapDbError(error);
-      if (mapped instanceof AppError) throw mapped;
-      if (mapped.kind !== 'booking-code-taken') throw new AppError('INTERNAL');
-      // 예약번호가 겹침: 새 번호로 다시
-    }
-  }
-  throw new AppError('INTERNAL');
+    await db.batch(quickBookingStatements(db, { booking, slots, ownerEmail, now }));
+    return readBack(db, studioId, booking.id, now);
+  });
 }
