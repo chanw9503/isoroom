@@ -53,7 +53,11 @@ export function handleError(err: unknown, c: Context<AppEnv>): Response {
     requestId: c.get('requestId'),
     code,
     route: c.req.routePath,
-    ...(err instanceof AppError ? {} : { errorName: errorNameOf(err) }),
+    ...(!(err instanceof AppError)
+      ? { errorName: errorNameOf(err) }
+      : code === 'INTERNAL' && err.cause !== undefined
+        ? { errorName: errorNameOf(err.cause) }
+        : {}),
   });
   return problemResponse(c, code, err instanceof AppError ? err.fields : undefined);
 }

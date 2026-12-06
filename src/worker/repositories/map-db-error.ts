@@ -19,24 +19,31 @@ const RULES: [pattern: string, result: AppError | DbConflict][] = [
   ['UNIQUE constraint failed: bookings.code', { kind: 'booking-code-taken' }],
 ];
 
-/** 에러와 그 원인(cause)들의 메시지를 모두 모은다. Drizzle은 D1 에러를 cause에 담는다. */
-function messagesOf(error: unknown): string {
-  const parts: string[] = [];
+/**
+ * 맨 안쪽 원인(cause)의 메시지. Drizzle은 겉 메시지에 쿼리 문장과 매개변수(손님 입력값)를 싣고,
+ * D1의 실제 에러를 cause에 담는다. 입력값이 판단에 끼지 않게 원인만 본다.
+ */
+function rootMessageOf(error: unknown): string | null {
   let current: unknown = error;
-  for (let depth = 0; current instanceof Error && depth < 5; depth += 1) {
-    parts.push(current.message);
+  for (
+    let depth = 0;
+    current instanceof Error && current.cause instanceof Error && depth < 5;
+    depth += 1
+  ) {
     current = current.cause;
   }
-  return parts.join('\n');
+  return current instanceof Error ? current.message : null;
 }
 
-/** DB 에러를 우리 에러 코드나 충돌 신호로 바꾼다. 모르는 에러는 INTERNAL. */
+/** DB 에러를 우리 에러 코드나 충돌 신호로 바꾼다. 모르는 에러는 원래 에러를 cause로 담은 INTERNAL. */
 export function mapDbError(error: unknown): AppError | DbConflict {
   if (error instanceof AppError) return error;
-  const text = messagesOf(error);
-  for (const [pattern, result] of RULES) {
-    if (text.includes(pattern))
-      return result instanceof AppError ? new AppError(result.code) : result;
+  const text = rootMessageOf(error);
+  if (text !== null) {
+    for (const [pattern, result] of RULES) {
+      if (text.includes(pattern))
+        return result instanceof AppError ? new AppError(result.code) : result;
+    }
   }
-  return new AppError('INTERNAL');
+  return new AppError('INTERNAL', undefined, { cause: error });
 }
