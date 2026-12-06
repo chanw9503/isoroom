@@ -1,12 +1,16 @@
 // 아이소룸 전용 린트 규칙 (Oxlint JS 플러그인, ESLint 규칙 API 형식).
 // 규칙 설명: .claude/rules/tooling.md "우리 규칙", 예제: lint-fixtures/
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// 저장소 루트. 실행한 폴더(cwd)가 아니라 이 파일 위치로 정해야 하위 폴더·편집기에서도 같게 동작한다.
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const KST_FILE = 'src/shared/time/kst.ts';
 
 /** 검사 대상 파일의 저장소 기준 경로. lint-fixtures/ 예제는 그 아래를 src/ 경로처럼 본다. */
 function projectPath(context) {
-  const relative = path.relative(context.cwd, context.filename).split(path.sep).join('/');
+  const relative = path.relative(REPO_ROOT, context.filename).split(path.sep).join('/');
   return relative.replace(/^lint-fixtures\//, '');
 }
 

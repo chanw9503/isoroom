@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm lint*)",
+      "Bash(pnpm format*)",
+      "Bash(pnpm typecheck*)",
+      "Bash(pnpm test*)",
+      "Bash(pnpm dev*)",
+      "Bash(pnpm build*)",
+      "Bash(pnpm types*)",
+      "Bash(pnpm exec vitest *)",
+      "Bash(pnpm exec oxlint *)",
+      "Bash(pnpm exec oxfmt *)",
+      "Bash(pnpm exec playwright test*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)"
+    ],
+    "deny": [
+      "Bash(*wrangler deploy*)",
+      "Bash(*wrangler versions deploy*)",
+      "Bash(*wrangler secret*)",
+      "Bash(*--remote*)",
+      "Bash(*time-travel restore*)",
+      "Bash(pnpm run deploy*)",
+      "Bash(pnpm deploy*)",
+      "Bash(*wrangler rollback*)",
+      "Bash(*wrangler delete*)",
+      "Bash(*wrangler versions secret*)",
+      "Bash(*wrangler triggers deploy*)",
+      "Bash(*run deploy*)",
+      "Bash(*run-script deploy*)",
+      "Bash(yarn deploy*)",
+      "Bash(git push * main *)",
+      "Bash(gh pr merge*)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Read(./.dev.vars)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/format-and-lint.mjs\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run-changed-tests.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

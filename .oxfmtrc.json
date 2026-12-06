@@ -10,5 +10,8 @@
     "pnpm-lock.yaml",
     "worker-configuration.d.ts",
     "src/client/components/ui/**"
-  ]
+  ],
+  "sortTailwindcss": {
+    "stylesheet": "src/client/styles/index.css"
+  }
 }

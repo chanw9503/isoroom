@@ -21,14 +21,16 @@ Cloudflare Worker 하나에 화면·API·DB·파일·정기 작업을 올린다.
 
 ## 명령어
 
-M0에서 만든다. 만들기 전에는 존재하지 않으니 실행하지 말 것.
+`db:migrate:local`은 M1에서 만든다. 그 전에는 실행하지 말 것. Node는 `.nvmrc`(26), pnpm은 `packageManager`에 고정.
 
 ```bash
 pnpm dev                 # 로컬 개발 (화면 + Worker)
 pnpm lint                # Oxlint
+pnpm lint:fixtures       # 우리 린트 규칙이 정말 막는지 (lint-fixtures/)
 pnpm format              # Oxfmt
-pnpm typecheck           # tsc --noEmit
-pnpm test                # Vitest (Workers 환경 + 화면)
+pnpm typecheck           # tsc -b (화면·서버·설정 따로)
+pnpm test                # Vitest (Workers 환경 + 화면 + 도구)
+pnpm test:coverage       # 커버리지 (services·shared 90% 기준)
 pnpm test:e2e            # Playwright (모바일·PC)
 pnpm db:migrate:local    # 로컬 D1 마이그레이션
 ```
@@ -52,7 +54,7 @@ tests/        worker(통합), e2e(Playwright)
 4. 에러는 `AppError(code)`로 던지고 `shared/errors/error-codes.ts`에 정의된 코드만 쓴다. 화면에 서버 메시지를 그대로 보여주지 않는다.
 5. **운영에 닿는 일은 사람만 한다**: main 푸시, PR 병합, 배포(`wrangler deploy`), 운영 DB(`--remote`), 비밀값 등록, DB 되돌리기. AI는 브랜치와 PR까지만 만든다 (ADR 0019).
 6. 비밀값은 파일에 쓰지 않는다. `.dev.vars`, `.env`는 읽지도 않는다.
-7. 로그에는 requestId, bookingId, 에러 코드, 경로 틀만 남긴다. 이름·연락처·이메일·입금자명·토큰·요청 본문·헤더는 남기지 않는다.
+7. 로그에는 requestId, bookingId, 에러 코드, 경로 틀만 남긴다 (500 `INTERNAL`일 때만 에러 종류 이름 추가, ADR 0021). 이름·연락처·이메일·입금자명·토큰·요청 본문·헤더·에러 메시지·스택은 남기지 않는다.
 8. 3D는 성능 예산(`docs/architecture/3d.md`)을 넘기지 않는다. 3D가 실패해도 예약은 2D로 끝까지 되어야 한다.
 9. **검사를 속여서 통과시키지 않는다.** 테스트를 지우거나 `skip`하거나 기대값을 결과에 맞춰 고치지 않는다. 린트 끄기(`oxlint-disable`), `as any`, `@ts-expect-error`는 이유 주석과 PR 설명 없이 쓰지 않는다.
 
