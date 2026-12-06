@@ -3,6 +3,7 @@ import { getDb } from '@worker/db/client';
 import { bookingEvents, bookings, messages, slots } from '@worker/db/schema';
 import { expirePendingBookings } from '@worker/jobs/expire-pending-bookings';
 import { confirmBooking } from '@worker/services/admin-booking';
+import { createBooking } from '@worker/services/booking';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,7 +47,7 @@ describe('5분 자동 만료', () => {
     });
 
     // 실행
-    const result = await expirePendingBookings(db, AFTER_DEADLINE);
+    const result = await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
 
     // 확인
     expect(result.expired).toBeGreaterThanOrEqual(1);
@@ -63,10 +64,9 @@ describe('5분 자동 만료', () => {
     expect(after.mails).toEqual(['booking_expired']);
   });
 
-  it('기한 전 입금 대기와 확정 예약은 그대로다', async () => {
+  it('확정 예약은 입금 기한 시각이 지나도 그대로다', async () => {
     // 준비
     const { db, studio, room } = await setup();
-    const pending = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [14] });
     const confirmed = await insertBooking(db, {
       studioId: studio.id,
       roomId: room.id,
@@ -75,13 +75,10 @@ describe('5분 자동 만료', () => {
     });
 
     // 실행
-    await expirePendingBookings(db, BEFORE_DEADLINE);
-    await expirePendingBookings(db, AFTER_DEADLINE);
+    await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
 
     // 확인
-    const p = await stateOf(pending.id);
     const c = await stateOf(confirmed.id);
-    expect(p.status).toBe('expired');
     expect(c).toMatchObject({ status: 'confirmed', events: [], mails: [] });
     expect(c.slots).toHaveLength(1);
   });
@@ -92,7 +89,7 @@ describe('5분 자동 만료', () => {
     const booking = await insertBooking(db, { studioId: studio.id, roomId: room.id });
 
     // 실행
-    await expirePendingBookings(db, BEFORE_DEADLINE);
+    await expirePendingBookings(db, BEFORE_DEADLINE, studio.id);
 
     // 확인
     expect(await stateOf(booking.id)).toMatchObject({
@@ -114,7 +111,7 @@ describe('5분 자동 만료', () => {
         bookingId: booking.id,
         ownerEmail: 'o@example.com',
       }),
-      expirePendingBookings(db, AFTER_DEADLINE),
+      expirePendingBookings(db, AFTER_DEADLINE, studio.id),
     ]);
 
     // 확인
@@ -127,16 +124,15 @@ describe('5분 자동 만료', () => {
   });
 
   it('한 건 저장이 실패해도 나머지는 처리한다', async () => {
-    // 준비: 앞선 테스트가 남긴 기한 지난 대기를 먼저 치워 이 테스트의 두 건만 남긴다
+    // 준비
     const { db, studio, room } = await setup();
-    await expirePendingBookings(db, AFTER_DEADLINE);
     const first = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [14] });
     const second = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [15] });
     vi.spyOn(db, 'batch').mockRejectedValueOnce(new Error('D1_ERROR: busy'));
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     // 실행
-    await expirePendingBookings(db, AFTER_DEADLINE);
+    await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
 
     // 확인: 둘 중 하나는 실패했고 다른 하나는 만료됐다
     const statuses = [(await stateOf(first.id)).status, (await stateOf(second.id)).status].sort();
@@ -152,13 +148,97 @@ describe('5분 자동 만료', () => {
     const booking = await insertBooking(db, { studioId: studio.id, roomId: room.id });
 
     // 실행
-    await expirePendingBookings(db, AFTER_DEADLINE);
-    const second = await expirePendingBookings(db, AFTER_DEADLINE);
+    await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
+    const second = await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
 
     // 확인
     expect(second.expired).toBe(0);
     const after = await stateOf(booking.id);
     expect(after.events).toHaveLength(1);
     expect(after.mails).toEqual(['booking_expired']);
+  });
+
+  it('다른 업체의 기한 지난 입금 대기는 건드리지 않는다', async () => {
+    // 준비
+    const { db, studio } = await setup();
+    const other = await setup();
+    const booking = await insertBooking(db, { studioId: other.studio.id, roomId: other.room.id });
+
+    // 실행
+    await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
+
+    // 확인
+    expect(await stateOf(booking.id)).toMatchObject({ status: 'pending_payment', events: [] });
+  });
+
+  it('한 번에 50건까지만 만료하고, 남은 건은 다음 실행이 처리한다', async () => {
+    // 준비: 같은 방 서로 다른 날 51건
+    const { db, studio, room } = await setup();
+    for (let day = 1; day <= 51; day += 1) {
+      const date = `2027-01-${String(((day - 1) % 31) + 1).padStart(2, '0')}`;
+      const hour = day <= 31 ? 14 : 15;
+      await insertBooking(db, { studioId: studio.id, roomId: room.id, date, hours: [hour] });
+    }
+
+    // 실행
+    const first = await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
+    const second = await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
+
+    // 확인
+    expect([first.expired, second.expired]).toEqual([50, 1]);
+  });
+
+  it('자동 만료와 같은 칸의 새 신청이 겹쳐도 새 신청은 저장되고, 만료 기록과 메일은 한 번만 남는다', async () => {
+    // 준비: 12-07 14시를 잡고 있던 입금 대기의 기한(15:00)이 지났다
+    const { db, studio, room } = await setup();
+    const stale = await insertBooking(db, { studioId: studio.id, roomId: room.id, hours: [14] });
+
+    // 실행
+    const [created] = await Promise.all([
+      createBooking(
+        db,
+        AFTER_DEADLINE,
+        {
+          roomId: room.id,
+          date: '2026-12-07',
+          hours: [14],
+          name: '김철수',
+          phone: '010-7777-0001',
+          email: 'guest@example.com',
+          headcount: 2,
+        },
+        {
+          studioId: studio.id,
+          idempotencyKey: crypto.randomUUID(),
+          tokenSecret: env.BOOKING_TOKEN_SECRET,
+        },
+      ),
+      expirePendingBookings(db, AFTER_DEADLINE, studio.id),
+    ]);
+
+    // 확인
+    expect(created.booking.status).toBe('pending_payment');
+    const after = await stateOf(stale.id);
+    expect(after.status).toBe('expired');
+    expect(after.events).toHaveLength(1);
+    expect(after.mails).toEqual(['booking_expired']);
+  });
+
+  it('만료할 예약을 찾다가 실패하면 로그를 남기고 0건으로 끝난다', async () => {
+    // 준비
+    const { db, studio } = await setup();
+    vi.spyOn(db, 'select').mockImplementationOnce(() => {
+      throw new Error('D1_ERROR: unavailable');
+    });
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // 실행
+    const result = await expirePendingBookings(db, AFTER_DEADLINE, studio.id);
+
+    // 확인
+    expect(result).toEqual({ expired: 0 });
+    expect(errorLog).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'INTERNAL', route: 'cron:expire-pending-bookings' }),
+    );
   });
 });
