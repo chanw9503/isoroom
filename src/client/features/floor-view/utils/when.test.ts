@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fixedClock } from '@shared/time/kst';
 
-import { bookableDates, defaultWhen, isHourPast, parseWhenSearch } from './when';
+import { bookableDates, defaultWhen, isHourPast, isTodayOver, parseWhenSearch } from './when';
 
 describe('처음 고르는 날짜와 시간', () => {
   it('13:20이면 오늘 15시를 고른다 (시작 60분 전 마감)', () => {
@@ -90,5 +90,22 @@ describe('주소의 날짜·시간 읽기', () => {
     ['아무것도 없음', {}],
   ])('%s이면 기본값으로 연다', (_, search) => {
     expect(parseWhenSearch(search, clock)).toEqual({ date: '2026-12-06', hour: 15 });
+  });
+});
+
+describe('오늘 영업이 끝났는지', () => {
+  it('21시 칸 신청 마감(20:00)이 지나면 오늘은 끝났다고 본다', () => {
+    // 준비
+    const clock = fixedClock('2026-12-06 20:01');
+    // 실행
+    const isOver = isTodayOver(clock);
+    // 확인
+    expect(isOver).toBe(true);
+  });
+
+  it('오늘 신청할 수 있는 칸이 하나라도 있으면 끝나지 않았다고 본다', () => {
+    const clock = fixedClock('2026-12-06 19:59');
+    const isOver = isTodayOver(clock);
+    expect(isOver).toBe(false);
   });
 });
