@@ -12,7 +12,7 @@ function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** 추측할 수 없는 새 토큰 (base64url) */
+/** 추측할 수 없는 무작위 토큰 (base64url). 예약 토큰에는 쓰지 않는다 (bookingToken, ADR 0025). 테스트에서 틀린 토큰을 만들 때 쓴다. */
 export function newToken(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)));
 }

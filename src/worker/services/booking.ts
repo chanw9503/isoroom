@@ -59,6 +59,13 @@ type PublicFields = Pick<
   | 'depositDeadlineAt'
 >;
 
+/** 손님에게 보여줄 상태. 기한 지난 입금 대기는 만료 처리 전이어도 만료로 보여준다 (장부는 고치지 않음). */
+function displayStatus(row: Pick<BookingRow, 'status' | 'depositDeadlineAt'>, now: number) {
+  return row.status === 'pending_payment' && isPastDeadline(row.depositDeadlineAt, now)
+    ? 'expired'
+    : row.status;
+}
+
 export function toBookingPublic(row: PublicFields): BookingPublic {
   return {
     code: row.code,
@@ -98,10 +105,11 @@ async function replay(
   input: CreateBookingInput,
   phone: string,
   tokenSecret: string,
+  now: number,
 ): Promise<CreateBookingResult> {
   if (!sameRequest(row, input, phone)) throw new AppError('IDEMPOTENCY_MISMATCH');
   return {
-    booking: toBookingPublic(row),
+    booking: toBookingPublic({ ...row, status: displayStatus(row, now) }),
     token: await bookingToken(tokenSecret, row.id),
     replayed: true,
   };
@@ -127,7 +135,7 @@ export async function createBooking(
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
 
   const existing = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-  if (existing) return replay(existing, input, phone, tokenSecret);
+  if (existing) return replay(existing, input, phone, tokenSecret, clock.now());
 
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
@@ -189,7 +197,7 @@ export async function createBooking(
         // 같은 키의 신청이 거의 동시에 먼저 저장됐을 수 있다. 그때는 SQLite가 키 UNIQUE보다
         // 번호·칸 제약 위반을 먼저 알릴 수 있으므로, 실패 이유와 상관없이 같은 키의 예약부터 찾는다.
         const first = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-        if (first) return replay(first, input, phone, tokenSecret);
+        if (first) return replay(first, input, phone, tokenSecret, clock.now());
         throw mapped instanceof AppError ? mapped : new AppError('INTERNAL');
       }
       // booking-code-taken: 새 번호로 다시
@@ -214,10 +222,7 @@ export async function getBookingForGuest(
     throw new AppError('NOT_FOUND');
   }
   const { booking, roomName } = found;
-  // 기한 지난 입금 대기는 만료 처리 전이어도 만료로 보여준다 (빈 시간 조회와 같은 기준, 장부는 고치지 않음)
-  const lapsed =
-    booking.status === 'pending_payment' && isPastDeadline(booking.depositDeadlineAt, clock.now());
-  const status = lapsed ? 'expired' : booking.status;
+  const status = displayStatus(booking, clock.now());
   return {
     ...toBookingPublic({ ...booking, status }),
     roomName,
