@@ -47,8 +47,8 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['src/client/**/*.test.{ts,tsx}'],
           setupFiles: ['src/client/test/setup.ts'],
-          // 대비 테스트가 tokens.css 원문을 ?raw로 읽는다 (기본값은 CSS를 빈 문자열로 바꿈)
-          css: { include: [/tokens\.css/] },
+          // 토큰 테스트가 tokens.css·index.css 원문을 ?raw로 읽는다 (기본값은 CSS를 빈 문자열로 바꿈)
+          css: { include: [/(tokens|index)\.css/] },
         },
       },
     ],
