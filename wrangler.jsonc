@@ -11,7 +11,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  // 예약 장부. database_id는 사람이 Cloudflare에서 D1을 만든 뒤 넣는다 (그 전에는 로컬·테스트 전용 자리 값)
+  // 예약 장부 (운영 D1). 로컬·테스트는 이 아이디와 상관없이 내 컴퓨터의 DB를 쓴다
   "d1_databases": [
     {
       "binding": "DB",
@@ -26,6 +26,20 @@
   },
   "triggers": {
     "crons": ["*/5 * * * *"],
+  },
+  // PR 미리보기(wrangler preview)는 위 설정을 물려받지 않는다. 운영 DB 대신 미리보기 전용 D1을 쓴다.
+  // 미리보기 DB의 표 만들기: pnpm db:migrate:preview (wrangler.preview-migrations.jsonc와 같은 DB를 가리켜야 한다)
+  "previews": {
+    "vars": {
+      "STUDIO_ID": "sample-studio",
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "isoroom-preview",
+        "database_id": "86ca2e51-e517-4972-b52e-a78defcc1c85",
+      },
+    ],
   },
   "observability": {
     "enabled": true,
