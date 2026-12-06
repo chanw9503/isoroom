@@ -24,23 +24,6 @@ export async function findBookingByIdempotencyKey(db: Db, studioId: string, key:
   return row;
 }
 
-/** 같은 키로 다시 온 신청에 새 토큰을 준다 (원문 토큰은 저장하지 않으므로). 조건부 한 문장. */
-export async function replaceTokenHash(
-  db: Db,
-  {
-    id,
-    idempotencyKey,
-    tokenHash,
-    now,
-  }: { id: string; idempotencyKey: string; tokenHash: string; now: number },
-): Promise<boolean> {
-  const result = await db
-    .update(bookings)
-    .set({ tokenHash, updatedAt: now })
-    .where(and(eq(bookings.id, id), eq(bookings.idempotencyKey, idempotencyKey)));
-  return result.meta.changes === 1;
-}
-
 export type CreateStatementsInput = {
   booking: NewBooking & { id: string; studioId: string; roomId: string; date: string };
   slots: { hour: number; isCleanup: boolean }[];

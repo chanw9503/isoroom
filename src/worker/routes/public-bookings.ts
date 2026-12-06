@@ -47,6 +47,7 @@ export const publicBookings = new Hono<AppEnv>()
     const { booking, token, replayed } = await createBooking(getDb(c.env), systemClock, input, {
       studioId: c.env.STUDIO_ID,
       idempotencyKey,
+      tokenSecret: c.env.BOOKING_TOKEN_SECRET,
     });
     return c.json({ booking, token }, replayed ? 200 : 201);
   });

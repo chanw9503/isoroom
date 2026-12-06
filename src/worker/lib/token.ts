@@ -17,6 +17,26 @@ export function newToken(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)));
 }
 
+/**
+ * 예약의 확인 토큰. 서버 비밀값과 예약 id로 계산해, 같은 예약이면 언제나 같은 값이다 (ADR 0025).
+ * 그래서 같은 중복 방지 키로 다시 온 신청에도 같은 링크를 줄 수 있다. DB에는 여전히 해시만 둔다.
+ */
+export async function bookingToken(secret: string, bookingId: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const mac = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(`booking-token:v1:${bookingId}`),
+  );
+  return toBase64Url(new Uint8Array(mac));
+}
+
 /** 토큰의 SHA-256 해시 (16진수) */
 export async function hashToken(token: string): Promise<string> {
   return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));

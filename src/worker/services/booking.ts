@@ -5,12 +5,11 @@ import { slotStartAt, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
-import { hashToken, newToken, tokenMatches } from '../lib/token';
+import { bookingToken, hashToken, tokenMatches } from '../lib/token';
 import {
   createBookingStatements,
   findBookingByIdempotencyKey,
   findBookingWithRoom,
-  replaceTokenHash,
   type BookingRow,
 } from '../repositories/bookings';
 import { mapDbError } from '../repositories/map-db-error';
@@ -91,28 +90,21 @@ function sameRequest(row: BookingRow, input: CreateBookingInput, phone: string):
 }
 
 /**
- * 같은 키로 다시 온 신청: 원래 예약을 돌려준다. 토큰 원문은 저장하지 않으므로 새 토큰을 발급한다
- * (이전 토큰은 더 이상 열리지 않는다). 내용이 다르면 IDEMPOTENCY_MISMATCH.
+ * 같은 키로 다시 온 신청: 원래 예약과 같은 토큰을 돌려준다 (ADR 0025). 장부는 고치지 않는다.
+ * 내용이 다르면 IDEMPOTENCY_MISMATCH.
  */
 async function replay(
-  db: Db,
-  clock: Clock,
   row: BookingRow,
   input: CreateBookingInput,
   phone: string,
+  tokenSecret: string,
 ): Promise<CreateBookingResult> {
   if (!sameRequest(row, input, phone)) throw new AppError('IDEMPOTENCY_MISMATCH');
-  const token = newToken();
-  const tokenHash = await hashToken(token);
-  if (!row.idempotencyKey) throw new AppError('INTERNAL');
-  const replaced = await replaceTokenHash(db, {
-    id: row.id,
-    idempotencyKey: row.idempotencyKey,
-    tokenHash,
-    now: clock.now(),
-  });
-  if (!replaced) throw new AppError('INTERNAL');
-  return { booking: toBookingPublic(row), token, replayed: true };
+  return {
+    booking: toBookingPublic(row),
+    token: await bookingToken(tokenSecret, row.id),
+    replayed: true,
+  };
 }
 
 /**
@@ -123,13 +115,19 @@ export async function createBooking(
   db: Db,
   clock: Clock,
   input: CreateBookingInput,
-  { studioId, idempotencyKey }: { studioId: string; idempotencyKey: string },
+  {
+    studioId,
+    idempotencyKey,
+    tokenSecret,
+  }: { studioId: string; idempotencyKey: string; tokenSecret: string },
 ): Promise<CreateBookingResult> {
+  // 비밀값이 없으면 설정 실수다. 무작위 토큰으로 대신하지 않는다 (재요청에 같은 링크를 못 줌)
+  if (!tokenSecret) throw new AppError('INTERNAL');
   const phone = normalizePhone(input.phone);
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
 
   const existing = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-  if (existing) return replay(db, clock, existing, input, phone);
+  if (existing) return replay(existing, input, phone, tokenSecret);
 
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
@@ -143,8 +141,6 @@ export async function createBooking(
   if (!studio) throw new AppError('NOT_FOUND');
 
   const now = clock.now();
-  const token = newToken();
-  const tokenHash = await hashToken(token);
   const base = {
     studioId,
     roomId: room.id,
@@ -159,7 +155,6 @@ export async function createBooking(
     headcount: input.headcount,
     amount: priceOf(room.hourlyRate, input.hours.length),
     depositDeadlineAt: paymentDeadlineAt(now, slotStartAt(input.date, startHour)),
-    tokenHash,
     idempotencyKey,
     createdAt: now,
     updatedAt: now,
@@ -167,11 +162,14 @@ export async function createBooking(
 
   for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
     const code = newBookingCode();
+    const id = crypto.randomUUID();
+    const token = await bookingToken(tokenSecret, id);
     const booking = {
       ...base,
-      id: crypto.randomUUID(),
+      id,
       code,
       payerName: payerName(input.name, code),
+      tokenHash: await hashToken(token),
     };
     try {
       await db.batch(
@@ -191,7 +189,7 @@ export async function createBooking(
         // 같은 키의 신청이 거의 동시에 먼저 저장됐을 수 있다. 그때는 SQLite가 키 UNIQUE보다
         // 번호·칸 제약 위반을 먼저 알릴 수 있으므로, 실패 이유와 상관없이 같은 키의 예약부터 찾는다.
         const first = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-        if (first) return replay(db, clock, first, input, phone);
+        if (first) return replay(first, input, phone, tokenSecret);
         throw mapped instanceof AppError ? mapped : new AppError('INTERNAL');
       }
       // booking-code-taken: 새 번호로 다시
