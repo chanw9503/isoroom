@@ -1,0 +1,156 @@
+import { createBaseApp } from '@worker/app';
+import { adminAuth, type AdminEnv } from '@worker/middleware/admin-auth';
+import { env } from 'cloudflare:workers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
+
+/** 인증만 붙인 작은 앱: 통과하면 검증된 사장님 이메일을 돌려준다 */
+const app = createBaseApp<AdminEnv>()
+  .use('/admin/*', adminAuth)
+  .get('/admin/me', (c) => c.json({ email: c.var.ownerEmail }));
+
+const accessEnv = {
+  ...env,
+  ACCESS_TEAM_DOMAIN: TEST_ACCESS.teamDomain,
+  ACCESS_AUD: TEST_ACCESS.aud,
+};
+
+function call(
+  token: string | null,
+  {
+    url = 'https://isoroom.example/admin/me',
+    bindings = accessEnv,
+  }: { url?: string; bindings?: object } = {},
+) {
+  const headers = token === null ? {} : { 'Cf-Access-Jwt-Assertion': token };
+  return app.request(url, { headers }, bindings);
+}
+
+async function expect401(res: Response) {
+  expect(res.status).toBe(401);
+  expect(await res.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+}
+
+describe('관리자 인증', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function withKeys() {
+    const keys = await accessKeys();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(keys.jwks));
+    return { ...keys, fetchSpy };
+  }
+
+  it('올바른 Access 토큰이면 통과하고, 검증된 사장님 이메일을 넘긴다', async () => {
+    // 준비
+    const { token, fetchSpy } = await withKeys();
+
+    // 실행
+    const res = await call(await token());
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ email: 'owner@example.com' });
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+      `https://${TEST_ACCESS.teamDomain}/cdn-cgi/access/certs`,
+    );
+  });
+
+  it('인증 헤더가 없으면 401 UNAUTHENTICATED다', async () => {
+    // 준비
+    await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(null));
+  });
+
+  it('다른 키로 서명한 (위조) 토큰은 401이다', async () => {
+    // 준비
+    await withKeys();
+    const forger = await accessKeys('test-key');
+
+    // 실행 · 확인
+    await expect401(await call(await forger.token()));
+  });
+
+  it('만료된 토큰은 401이다', async () => {
+    // 준비
+    const { token, nowSec } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token({ exp: nowSec - 1 })));
+  });
+
+  it('만료 시각이 없는 토큰은 401이다', async () => {
+    // 준비
+    const { token } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token({ exp: undefined })));
+  });
+
+  it('다른 앱(aud)에 발급된 토큰은 401이다', async () => {
+    // 준비
+    const { token } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token({ aud: 'other-app' })));
+  });
+
+  it('다른 팀(iss)이 발급한 토큰은 401이다', async () => {
+    // 준비
+    const { token } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token({ iss: 'https://evil.cloudflareaccess.com' })));
+  });
+
+  it('이메일이 없는 토큰은 401이다', async () => {
+    // 준비
+    const { token } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token({ email: undefined })));
+  });
+
+  it('공개 키 목록을 받지 못하면 401이다', async () => {
+    // 준비
+    const keys = await accessKeys();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network'));
+
+    // 실행 · 확인
+    await expect401(await call(await keys.token()));
+  });
+
+  it('Access 설정이 없으면 토큰이 있어도 401이다 (기본은 거부)', async () => {
+    // 준비
+    const { token } = await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(await token(), { bindings: env }));
+  });
+
+  it('건너뛰기 설정(local)이 있어도 내 컴퓨터 주소가 아니면 401이다', async () => {
+    // 준비
+    await withKeys();
+
+    // 실행 · 확인
+    await expect401(await call(null, { bindings: { ...accessEnv, ADMIN_AUTH_BYPASS: 'local' } }));
+  });
+
+  it('건너뛰기 설정(local)이고 내 컴퓨터 주소(localhost)면 토큰 없이 통과한다', async () => {
+    // 실행
+    const res = await call(null, {
+      url: 'http://localhost:5173/admin/me',
+      bindings: { ...env, ADMIN_AUTH_BYPASS: 'local' },
+    });
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ email: 'local-owner@localhost' });
+  });
+});
