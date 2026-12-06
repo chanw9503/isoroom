@@ -12,6 +12,7 @@
 | [engineering/test-plans/](engineering/test-plans/) | 기능별 테스트 계획 양식과 예시 |
 | [ai-workflow.md](ai-workflow.md) | AI로 개발하는 방식: 사람과 AI의 역할, 장치, 흐름 |
 | [ai-mistakes.md](ai-mistakes.md) | AI가 틀린 것과 바로잡은 기록 |
+| [handoff.md](handoff.md) | 다음 세션 인수인계: 지금 상태, 다음 할 일, 사람이 할 일, 함정 |
 | [adr/](adr/) | 설계 결정 기록 |
 
 원칙: 같은 내용을 두 곳에 쓰지 않습니다. 다른 문서의 내용이 필요하면 링크로 연결합니다.

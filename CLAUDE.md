@@ -4,6 +4,7 @@
 
 ## 먼저 읽을 것
 
+- **지금 상태와 다음 할 일: `docs/handoff.md`** (세션이 끝날 때마다 고쳐 쓴다)
 - 무엇을 왜: `docs/product/prd.md` · 단계별 할 일: `docs/product/roadmap.md`
 - 구조: `docs/architecture/overview.md` · 데이터: `docs/architecture/data-model.md` · 3D: `docs/architecture/3d.md`
 - 결정과 이유: `docs/adr/README.md`
