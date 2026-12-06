@@ -290,7 +290,7 @@ date는 CHECK 형식 `YYYY-MM-DD` (`2026-12-6`과 `2026-12-06`이 다른 칸이 
 | last_attempt_at · sent_at | INTEGER | NULL | |
 | created_at | INTEGER | NN | |
 
-kind (POC): `booking_received`, `owner_new_booking`, `inquiry_received`, `owner_new_inquiry`, `inquiry_approved`, `inquiry_rejected`, `booking_confirmed`, `booking_expired`
+kind (POC): `booking_received`, `owner_new_booking`, `inquiry_received`, `owner_new_inquiry`, `inquiry_approved`, `inquiry_rejected`, `booking_confirmed`, `booking_cancelled`, `booking_expired`
 
 추가 CHECK: booking_id와 inquiry_id 중 **정확히 하나**만 있음.
 
