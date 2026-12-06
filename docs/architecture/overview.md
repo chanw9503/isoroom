@@ -119,7 +119,7 @@ isoroom/
 │     ├─ features/             # 기능별: components/ hooks/ api/ utils/ constants.ts
 │     │  ├─ floor-view/        # floor-view.tsx → -desktop / -mobile, floor-plan-svg.tsx (2D 첫 화면)
 │     │  ├─ room-view/         # room-view.tsx → -desktop(3단) / -mobile(탭+시트), gallery.tsx
-│     │  ├─ booking/           # booking-form, slot-grid, date-picker(-desktop/-mobile),
+│     │  ├─ booking/           # booking-form, day-timetable, date-picker(-desktop/-mobile),
 │     │  │                     # deposit-guide, booking-lookup, api/(slot-queries, booking-mutations)
 │     │  ├─ inquiry/           # 아트홀 문의
 │     │  └─ admin/             # admin-shell·timetable (-desktop/-mobile), quick-booking-dialog (3D 없음)

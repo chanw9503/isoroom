@@ -12,7 +12,7 @@
 
 디자인 시스템(브랜드 기준표): https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK
 
-기준 문서: [PRD 화면 구성](../product/prd.md), [모바일과 PC 구조](../architecture/overview.md), [컴포넌트 규칙](../../.claude/rules/frontend-components.md), [ADR 22 브랜드](../adr/0022-brand-oak-hall.md)
+기준 문서: [PRD 화면 구성](../product/prd.md), [모바일과 PC 구조](../architecture/overview.md), [컴포넌트 규칙](../../.claude/rules/frontend-components.md), [ADR 23 화면 방향](../adr/0023-quiet-screens-one-3d-room.md)
 
 ## 화면 → 부품
 
@@ -52,7 +52,7 @@
 | 부품 | 쓰는 곳 | 메모 |
 | --- | --- | --- |
 | `button` | 모든 곳 | 종류: 주(피아노 블랙), 보조(테두리), 조용한(글자만), 위험(취소·거절). 크기: 기본 48px, 작은 40px(사장님 화면 밀도), 아이콘 44px |
-| `input`, `textarea`, `label`, `field` | 예약·문의 폼, 설정 | 16px 글자, 입력칸 테두리 `#9A8C7A`, 오류 문구는 칸 아래 |
+| `input`, `textarea`, `label`, `field` | 예약·문의 폼, 설정 | 값은 20px, 테두리 없이 밑줄 하나 `#8F8B85`(포커스 2px 피아노 블랙), 오류 문구는 칸 아래 |
 | `native-select` | 폼의 고르기 (인원, 거절 사유) | 인앱 브라우저에서 휴대폰 자체 선택창이 가장 안정적 |
 | `radio-group`, `checkbox` | 개인정보 동의, 문의 항목 | 누르는 영역 44px |
 | `toggle-group` | 출처 고르기(네이버·전화·DM·현장·기타), 목록/3D 전환 | 하나만 고르기 |
@@ -77,7 +77,7 @@
 | --- | --- | --- |
 | `StatusBadge` | 예약 상태를 글자 + 아이콘 + 색으로 | 가능, 예약 중(손님) / 입금 대기(사장님), 사용 중, 확정, 취소, 기한 지남 |
 | `ResponsiveDialog` | PC는 대화상자, 폰은 하단 시트 | 열림, 닫힘, 저장 중 |
-| `PriceText` | `32,000원`, 숫자 폭 맞춤, 진한 오크 | 기본, 큰(합계) |
+| `PriceText` | `32,000원`, 숫자 폭 맞춤, 피아노 블랙 굵게 | 기본, 큰(합계) |
 | `TimeRangeText` | `12월 7일 (월) 19:00~21:00` | 한 줄, 두 줄 |
 | `CopyField` | 계좌번호·입금자명 복사 | 기본, 복사됨(2초) |
 | `CountdownText` | 입금 기한까지 남은 시간 | 여유, 임박(1시간 이하), 지남 |
@@ -89,8 +89,8 @@
 
 | 기능 | 부품 | 폰/PC |
 | --- | --- | --- |
-| 날짜 고르기 | `DatePicker`: `date-picker-mobile`(가로 날짜 줄) / `date-picker-desktop`(달력 팝오버) | 부품만 나눔 |
-| 예약 | `SlotGrid`, `TimeSlot`, `BookingForm`, `BookingSummaryBar`(합계·신청 고정 바) | CSS로 |
+| 날짜 고르기 | `DatePicker`: `date-picker-mobile`(일주일 날짜 줄, 고른 날은 40px 검은 동그라미, 오늘은 점) / `date-picker-desktop`(달력 팝오버) | 부품만 나눔 |
+| 예약 | `DayTimetable`(하루 시간표, 한 시간 46px), `TimeBlock`(예약됨·예약 중·고른 시간), `BookingForm`, `BookingSummaryBar`(합계·신청 고정 바) | CSS로 |
 | 방 | `RoomInfo`, `RoomListItem`, `RoomGallery` | CSS로 |
 | 아트홀 문의 | `InquiryDone` | CSS로 |
 | 사장님 | `BookingRow`, `SourceToggle`, `DepositConfirmButton` | CSS로 |
@@ -101,7 +101,7 @@
 
 | 화면 조각 | 기능 | 폰 / PC 자리 | 조립 | 상태 |
 | --- | --- | --- | --- | --- |
-| `BookingPanel` 예약 패널 | booking | 하단 시트 / 오른쪽 패널 | `RoomInfo`, `DatePicker`, `SlotGrid`, `BookingForm`, `BookingSummaryBar` | 시간 안 고름, 고름, 정보 입력, 신청 중, `SlotTakenNotice` |
+| `BookingPanel` 예약 패널 | booking | 한 화면에 한 단계(시간 → 예약자 정보) / 오른쪽 패널 | `RoomInfo`, `DatePicker`, `DayTimetable`, `BookingForm`, `BookingSummaryBar` | 시간 안 고름, 고름, 정보 입력, 신청 중, `SlotTakenNotice` |
 | `SlotTakenNotice` 다른 시간 제안 | booking | 예약 패널 안 | 안내, 제안 칩(같은 방 앞뒤, 같은 시간 다른 방) | 제안 있음, 제안 없음 |
 | `InquiryForm` 아트홀 문의 | inquiry | 하단 시트 / 오른쪽 패널 | 희망 날짜·시간, 목적, 인원, 장비, 이름, 연락처 | 입력, 보내는 중, `InquiryDone` |
 | `RoomListPanel` 방 목록 | floor-view | 3D 아래 / 3D 오른쪽 | 날짜·시각 고르기, `RoomListItem` × N | 불러오는 중, 이전 날짜 흐림, 비어 있음, 실패 |
@@ -127,18 +127,18 @@
 | 누름 | 살짝 작아짐(0.97), 120ms | 움직임 줄이기 설정이면 없음 |
 | 키보드 포커스 | 피아노 블랙 2px 테두리, 2px 띄움 | 바로 나타남 |
 | 선택 | 피아노 블랙 채움, 흰 글자 | 시간 칸, 날짜, 토글 |
-| 못 누름 | 빗금 또는 흐림 + 이유 글자 | 색만으로 알리지 않음 |
+| 못 누름 | 옅은 회색 면 + 이유 글자("예약됨") | 색만으로 알리지 않음 |
 | 불러오는 중 | 버튼 안 spinner, 글자 유지 | 두 번 누르기 막음 |
 | 오류 | 칸 아래 오류 색 글자 + 아이콘 | `#B3261E` |
 
 ## 디자인 시스템에 더할 토큰
 
-부품을 만들려면 색과 글자 말고도 다음이 필요합니다. ADR 22 값에 더합니다.
+부품을 만들려면 색과 글자 말고도 다음이 필요합니다. 값은 ADR 23과 `tokens.css`가 원본입니다.
 
 - **간격:** 4의 배수 (4, 8, 12, 16, 20, 24, 32, 40, 48)
 - **누르는 영역:** 최소 44px
-- **높이:** 버튼 48 / 40, 시간 칸 56, 날짜 칸 60, 입력칸 48
-- **그림자:** 하단 시트, 팝오버 2단계만. 카드는 그림자 없이 선으로
+- **높이:** 아래 주 버튼 56, 버튼 48 / 40, 시간표 한 시간 46, 날짜 동그라미 40
+- **그림자:** 하단 시트, 팝오버 2단계만. 화면 안의 묶음은 그림자·테두리 대신 옅은 면(`surface`)
 - **겹침 순서:** 고정 바, 시트, 대화상자, 토스트
 - **움직임:** 120ms(누름), 200ms(시트·팝오버). 움직임 줄이기 설정이면 0
 - **안전 영역:** 아래 고정 바에 `env(safe-area-inset-bottom)`
@@ -155,7 +155,7 @@
 
 shadcn이 만든 원본은 우리 기준과 다른 곳이 있다. 화면을 만들기 전에 맞춘다 (별도 작업).
 
-- `button`: 기본 높이 32px → `h-control`(48px), 작은 크기 `h-control-dense`(40px), 아이콘 `size-touch-min`(44px)
+- `button`: 기본 높이 32px → 아래 주 버튼 `h-cta`(56px), 보통 `h-control`(48px), 작은 크기 `h-control-dense`(40px), 아이콘 `size-touch-min`(44px)
 - `button`: `transition-all`, 누를 때 아래로 1px 이동 → `transform`만 0.97, `--duration-press`, 움직임 줄이기 대응
 - `button`: 못 누름을 흐림(opacity)만으로 표시 → 이유 글자와 함께
 - `button` 보조(outline): 테두리를 `border`(장식 선)가 아니라 `input`(`field-border`)으로
