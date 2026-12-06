@@ -42,6 +42,7 @@ export const publicBookings = new Hono<AppEnv>()
       token: turnstileToken,
       idempotencyKey,
       ip: c.req.header('CF-Connecting-IP') ?? null,
+      hostname: new URL(c.req.url).hostname,
     });
 
     const { booking, token, replayed } = await createBooking(getDb(c.env), systemClock, input, {

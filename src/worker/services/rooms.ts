@@ -30,12 +30,13 @@ export async function listRooms(db: Db, studioId: string): Promise<RoomSummary[]
 }
 
 /**
- * 홈 지도용 층 배치 (크기와 문만). 업체가 없으면 NOT_FOUND.
+ * 홈 지도용 층 배치 (크기와 문만). 업체가 없으면 설정 실수라 INTERNAL.
  * 장부의 값 모양이 틀리면 내용을 내보내지 않고 INTERNAL.
  */
 export async function getFloorLayout(db: Db, studioId: string): Promise<FloorLayout> {
   const studio = await findStudio(db, studioId);
-  if (!studio) throw new AppError('NOT_FOUND');
+  // 이 서버가 맡은 업체가 장부에 없으면 설정 실수다 (손님에게 '없음'이 아니라 서버 오류)
+  if (!studio) throw new AppError('INTERNAL');
   const parsed = floorLayoutSchema.safeParse(studio.floorLayout);
   if (!parsed.success) throw new AppError('INTERNAL', undefined, { cause: parsed.error });
   return parsed.data;

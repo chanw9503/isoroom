@@ -139,7 +139,8 @@ export async function createBooking(
   assertBookingWindow(input.date, startHour, clock);
 
   const studio = await findStudio(db, studioId);
-  if (!studio) throw new AppError('NOT_FOUND');
+  // 이 서버가 맡은 업체가 장부에 없으면 설정 실수다 (손님에게 '없음'이 아니라 서버 오류)
+  if (!studio) throw new AppError('INTERNAL');
 
   const now = clock.now();
   const base = {

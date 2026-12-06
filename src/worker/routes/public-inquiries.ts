@@ -25,6 +25,7 @@ export const publicInquiries = new Hono<AppEnv>().post('/inquiries', async (c) =
     token: turnstileToken,
     idempotencyKey,
     ip: c.req.header('CF-Connecting-IP') ?? null,
+    hostname: new URL(c.req.url).hostname,
   });
   const { inquiryId, replayed } = await createInquiry(getDb(c.env), systemClock, input, {
     studioId: c.env.STUDIO_ID,
