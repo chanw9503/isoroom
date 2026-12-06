@@ -14,10 +14,12 @@ import { formatWon } from '@client/lib/money';
 import { openHoursOf } from '@client/lib/room-day';
 
 import { useRoomDay } from '../hooks/use-room-day';
+import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
 import { meetsMinHours, nextRange } from '../utils/range';
 import { DayError } from './day-error';
 import { HourGrid } from './hour-grid';
+import { SlotTakenNotice } from './slot-taken-notice';
 
 export type TimePickerProps = {
   room: RoomSummary;
@@ -43,6 +45,8 @@ export function TimePicker({
   const clock = useClock();
   const day = useRoomDay(room.id, date);
   const [notice, setNotice] = useState('');
+  const taken = useBookingFlowStore((state) => state.taken);
+  const isTakenHere = taken !== null && taken.roomId === room.id && taken.date === date;
 
   function handleTap(hour: number) {
     if (!day.cells) return;
@@ -56,6 +60,18 @@ export function TimePicker({
   function handleDateChange(next: KstDate) {
     setNotice('');
     onDateChange(next);
+  }
+
+  if (isTakenHere) {
+    return (
+      <SlotTakenNotice
+        room={room}
+        date={date}
+        taken={taken}
+        onPick={onRangeChange}
+        headingLevel={Heading}
+      />
+    );
   }
 
   return (

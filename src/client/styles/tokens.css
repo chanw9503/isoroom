@@ -1,5 +1,6 @@
 /*
  * 디자인 토큰: 조용한 화면 + 3D 방 하나 (docs/adr/0023-quiet-screens-one-3d-room.md).
+ * 예약 카드의 방 그림 색은 docs/adr/0028-booking-card-room-scene.md.
  * 디자인 시스템과 같은 이름·값이다: https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK
  * 화면 코드에 색·글꼴 값을 직접 쓰지 않고 여기 이름으로 쓴다. 값을 바꾸려면 ADR부터.
  * 글자 대비와 이름 겹침은 tokens.test.ts가 확인한다.
@@ -24,6 +25,13 @@
   --color-oak-stripe: #b98f61;
   --color-glow: #f3d9a6;
   --color-floor: #f5f3ef;
+
+  /* 예약 카드의 방 그림: 사진이 없을 때 대신 쓴다. 그림 안에서만 쓴다 (ADR 28) */
+  --color-scene-slat: #cdae80; /* 벽 나무 살 */
+  --color-scene-slat-gap: #bc9c6e; /* 살 사이 줄 */
+  --color-scene-ceiling: #f2efe8;
+  --color-scene-track: #3a3531; /* 조명 레일 */
+  --color-scene-floor: #ede9e1;
 
   /* 예약 상태: 색만으로 구분하지 않고 글자("예약됨", "예약 중")와 아이콘을 함께 쓴다 */
   --color-status-open-ink: #2a7350; /* 가능 (관리자 표 등에서 글자로) */
