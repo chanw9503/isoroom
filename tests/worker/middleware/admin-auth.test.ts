@@ -1,14 +1,14 @@
 import { createBaseApp } from '@worker/app';
-import { adminAuth, type AdminEnv } from '@worker/middleware/admin-auth';
+import { adminAuth, ownerEmailOf } from '@worker/middleware/admin-auth';
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
 
 /** 인증만 붙인 작은 앱: 통과하면 검증된 사장님 이메일을 돌려준다 */
-const app = createBaseApp<AdminEnv>()
+const app = createBaseApp()
   .use('/admin/*', adminAuth)
-  .get('/admin/me', (c) => c.json({ email: c.var.ownerEmail }));
+  .get('/admin/me', (c) => c.json({ email: ownerEmailOf(c) }));
 
 const accessEnv = {
   ...env,
@@ -23,7 +23,8 @@ function call(
     bindings = accessEnv,
   }: { url?: string; bindings?: object } = {},
 ) {
-  const headers = token === null ? {} : { 'Cf-Access-Jwt-Assertion': token };
+  const headers: Record<string, string> =
+    token === null ? {} : { 'Cf-Access-Jwt-Assertion': token };
   return app.request(url, { headers }, bindings);
 }
 

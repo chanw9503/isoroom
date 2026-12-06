@@ -103,7 +103,10 @@ describe('입금 확인', () => {
     expect(taken).toHaveLength(1);
     const [newRow] = await db.select().from(bookings).where(eq(bookings.code, fresh.booking.code));
     expect(taken[0]?.bookingId).toBe(newRow?.id);
-    expect((await bookingOf(old.id)).messages).toEqual([]);
+    // 옛 예약은 새 신청 때 만료됐고(만료 메일 기록), 확정 메일은 없다
+    const oldAfter = await bookingOf(old.id);
+    expect(oldAfter.row?.status).toBe('expired');
+    expect(oldAfter.messages.map((m) => m.kind)).toEqual(['booking_expired']);
   });
 
   it('기한 시각 정각에 확인하면 INVALID_STATE이고, 1분 전이면 확정된다', async () => {
@@ -252,8 +255,29 @@ describe('예약 취소', () => {
     expect((await bookingOf(booking.id)).messages).toEqual([]);
   });
 
-  it('같은 예약에 확인과 취소가 동시에 오면 하나만 성공한다', async () => {
+  it('같은 예약에 입금 확인이 동시에 두 번 오면 하나만 성공하고 기록·메일은 한 번이다', async () => {
     // 준비
+    const { db, studio, room } = await setup();
+    const booking = await insertBooking(db, { studioId: studio.id, roomId: room.id });
+
+    // 실행
+    const results = await Promise.allSettled([
+      confirmBooking(db, clock, args(studio.id, booking.id)),
+      confirmBooking(db, clock, args(studio.id, booking.id)),
+    ]);
+
+    // 확인
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([
+      expect.objectContaining({ reason: expect.objectContaining({ code: 'INVALID_STATE' }) }),
+    ]);
+    const after = await bookingOf(booking.id);
+    expect(after.events).toHaveLength(1);
+    expect(after.messages).toHaveLength(1);
+  });
+
+  it('같은 예약에 확인과 취소가 동시에 와도 끝은 취소이고 시간칸이 남지 않는다', async () => {
+    // 준비: 어느 쪽이 먼저든 (확인→취소 둘 다 성공, 또는 취소→확인 거절) 결과는 같아야 한다
     const { db, studio, room } = await setup();
     const booking = await insertBooking(db, { studioId: studio.id, roomId: room.id });
 
@@ -264,15 +288,11 @@ describe('예약 취소', () => {
     ]);
 
     // 확인
-    const ok = results.filter((r) => r.status === 'fulfilled');
-    const failed = results.filter((r) => r.status === 'rejected');
-    expect(ok).toHaveLength(1);
-    expect(failed).toEqual([
-      expect.objectContaining({ reason: expect.objectContaining({ code: 'INVALID_STATE' }) }),
-    ]);
+    expect(results[1]?.status).toBe('fulfilled');
     const after = await bookingOf(booking.id);
-    expect(after.events).toHaveLength(1);
-    expect(after.messages).toHaveLength(1);
+    expect(after.row?.status).toBe('cancelled');
+    expect(after.slots).toEqual([]);
+    expect(after.events.at(-1)).toMatchObject({ toStatus: 'cancelled' });
   });
 });
 
