@@ -5,7 +5,7 @@
 import type { Db } from '@worker/db/client';
 import { POLICY } from '@shared/constants/policy-defaults';
 import { fixedClock, minutes } from '@shared/time/kst';
-import { bookings, rooms, slots, studios } from '@worker/db/schema';
+import { bookings, inquiries, rooms, slots, studios } from '@worker/db/schema';
 
 type NewBooking = typeof bookings.$inferInsert;
 
@@ -102,5 +102,29 @@ export async function insertBooking(db: Db, input: BookingInput) {
       }),
     ),
   ]);
+  return row;
+}
+
+/** 아트홀 문의 한 줄 (기본: 접수됨, 12-07 14~16시 희망) */
+export async function insertInquiry(
+  db: Db,
+  over: Partial<typeof inquiries.$inferInsert> & { studioId: string; roomId: string },
+) {
+  const n = next();
+  const row = {
+    id: `inquiry-${n}`,
+    desiredDate: '2026-12-07',
+    desiredStartHour: 14,
+    desiredEndHour: 16,
+    purpose: '리허설',
+    headcount: 20,
+    customerName: '홍길동',
+    phoneNormalized: `0108${String(n).padStart(7, '0')}`,
+    email: 'guest@example.com',
+    status: 'open' as const,
+    createdAt: AT,
+    ...over,
+  };
+  await db.insert(inquiries).values(row);
   return row;
 }
