@@ -36,7 +36,7 @@ export function StudioIntro() {
           />
         ))}
       </div>
-      <div className="flex flex-col gap-3 lg:justify-center">
+      <div className="flex flex-col gap-3 lg:flex-1 lg:justify-center">
         <div>
           <h1 className="text-page-title font-bold">{STUDIO_INFO.name}</h1>
           <p className="text-sub text-ink-sub">{STUDIO_INFO.tagline}</p>
