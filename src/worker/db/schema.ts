@@ -4,6 +4,13 @@
  * - 시각 기본값(CURRENT_TIMESTAMP)을 쓰지 않는다. `*_at`은 서버가 kst.ts로 넣는 UTC 밀리초.
  * - 영업시간 같은 정책 값은 CHECK에 넣지 않는다 (SQLite는 CHECK를 바꾸려면 표를 다시 만들어야 함).
  */
+import {
+  ACTORS,
+  BOOKING_MODES,
+  BOOKING_SOURCES,
+  BOOKING_STATUSES,
+  INQUIRY_STATUSES,
+} from '@shared/constants/booking-status';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -21,20 +28,16 @@ const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`
 /** 날짜 형식 YYYY-MM-DD. `2026-12-6`이 다른 칸이 되는 것을 장부가 막는다. */
 const DATE_GLOB = sql.raw(`'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`);
 
-/** DB가 받는 예약 상태: POC 4개 + v1에서 쓸 5개 (미리 열어 두어 표를 다시 만들지 않음) */
+/** DB가 받는 예약 상태: POC 상태 + v1에서 쓸 5개 (미리 열어 두어 표를 다시 만들지 않음) */
 export const DB_BOOKING_STATUSES = [
-  'pending_payment',
-  'confirmed',
-  'expired',
-  'cancelled',
+  ...BOOKING_STATUSES,
   'payment_checking',
   'refund_pending',
   'refunded',
   'completed',
   'no_show',
 ] as const;
-const SOURCES = ['web', 'naver', 'phone', 'dm', 'walk_in', 'other', 'block'] as const;
-const ACTORS = ['guest', 'owner', 'system'] as const;
+const SOURCES = BOOKING_SOURCES;
 
 export const studios = sqliteTable('studios', {
   id: text().primaryKey(),
@@ -62,7 +65,7 @@ export const rooms = sqliteTable(
       .references(() => studios.id),
     name: text().notNull(),
     kind: text({ enum: ['practice', 'hall'] }).notNull(),
-    bookingMode: text({ enum: ['instant', 'inquiry'] }).notNull(),
+    bookingMode: text({ enum: BOOKING_MODES }).notNull(),
     capacity: integer().notNull(),
     hourlyRate: integer().notNull(),
     equipment: text({ mode: 'json' })
@@ -78,7 +81,7 @@ export const rooms = sqliteTable(
   },
   (t) => [
     check('rooms_kind', sql`${t.kind} IN (${inList(['practice', 'hall'])})`),
-    check('rooms_booking_mode', sql`${t.bookingMode} IN (${inList(['instant', 'inquiry'])})`),
+    check('rooms_booking_mode', sql`${t.bookingMode} IN (${inList(BOOKING_MODES)})`),
     check('rooms_capacity', sql`${t.capacity} > 0`),
     check('rooms_hourly_rate', sql`${t.hourlyRate} >= 0`),
   ],
@@ -125,7 +128,7 @@ export const inquiries = sqliteTable(
     customerName: text(),
     phoneNormalized: text(),
     email: text(),
-    status: text({ enum: ['open', 'approved', 'rejected'] }).notNull(),
+    status: text({ enum: INQUIRY_STATUSES }).notNull(),
     rejectReason: text(),
     decidedAt: integer(),
     decidedByEmail: text(),
@@ -133,7 +136,7 @@ export const inquiries = sqliteTable(
     createdAt: integer().notNull(),
   },
   (t) => [
-    check('inquiries_status', sql`${t.status} IN (${inList(['open', 'approved', 'rejected'])})`),
+    check('inquiries_status', sql`${t.status} IN (${inList(INQUIRY_STATUSES)})`),
     check('inquiries_desired_date', sql`${t.desiredDate} GLOB ${DATE_GLOB}`),
     check(
       'inquiries_desired_hours',

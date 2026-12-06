@@ -3,14 +3,16 @@
  * id는 매번 새로 만들어 같은 파일의 다른 테스트와 겹치지 않게 한다.
  */
 import type { Db } from '@worker/db/client';
+import { POLICY } from '@shared/constants/policy-defaults';
+import { fixedClock, minutes } from '@shared/time/kst';
 import { bookings, rooms, slots, studios } from '@worker/db/schema';
 
 type NewBooking = typeof bookings.$inferInsert;
 
 let seq = 0;
 const next = () => (seq += 1);
-/** 고정 시각 (2026-12-06 13:00 KST). 장부의 *_at 칸을 채울 때만 쓴다. */
-const AT = 1_796_529_600_000;
+/** 고정 시각. 장부의 *_at 칸을 채울 때만 쓴다. */
+const AT = fixedClock('2026-12-06 13:00').now();
 
 export async function insertStudio(db: Db, over: Partial<typeof studios.$inferInsert> = {}) {
   const row = {
@@ -76,7 +78,7 @@ export function bookingRow({ hours = [14], ...over }: BookingInput): NewBooking 
     email: 'guest@example.com',
     amount: 8000 * hours.length,
     payerName: '홍길동0000',
-    depositDeadlineAt: AT + 2 * 60 * 60 * 1000,
+    depositDeadlineAt: AT + minutes(POLICY.paymentWindowMinutes),
     tokenHash: 'hash',
     createdAt: AT,
     updatedAt: AT,
