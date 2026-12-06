@@ -1,0 +1,8 @@
+// 업체 정보 (POC 샘플 값). 실제 업체 이름·주소를 쓰지 않는다. v1에서 업체 설정으로 옮긴다.
+export const STUDIO_INFO = {
+  name: '샘플 스튜디오',
+  tagline: '피아노·관현악 연습실과 작은 아트홀',
+  station: '샘플역 도보 3분',
+  address: '샘플시 샘플구 샘플로 12, 지하 1층',
+  wayFromStation: '샘플역 3번 출구에서 걸어서 3분',
+} as const;

@@ -1,20 +1,28 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { Box } from 'lucide-react';
 
-import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
 import type { When } from '../features/floor-view/types';
-import { parseWhenSearch } from '../features/floor-view/utils/when';
+import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when';
+import { Directions } from '../features/studio-intro/components/directions';
+import { HowToBook } from '../features/studio-intro/components/how-to-book';
+import { StudioIntro } from '../features/studio-intro/components/studio-intro';
+import { STUDIO_INFO } from '../features/studio-intro/studio-info';
 import { useClock } from '../hooks/use-clock';
 
 const homeRoute = getRouteApi('/');
 
-/** 손님 첫 화면: 층 보기. 고른 날짜·시간은 주소(`/?date=&hour=`)에 남는다. */
+/**
+ * 손님 첫 화면. 위에서부터 업체 소개 → 날짜·시간과 층 지도 → 이용 방법·찾아오는 길.
+ * 고른 날짜·시간은 주소(`/?date=&hour=`)에 남는다.
+ */
 export function HomePage() {
   const clock = useClock();
   const search = homeRoute.useSearch();
   const navigate = useNavigate();
   const when = parseWhenSearch(search, clock);
+  // 주소에 날짜 없이 들어왔는데 오늘 칸이 다 지나서 내일로 넘어간 경우만 알린다
+  const showClosedNote = search.date === undefined && isTodayOver(clock);
 
   function handleWhenChange(next: When) {
     void navigate({ to: '/', search: { date: next.date, hour: next.hour } });
@@ -25,11 +33,16 @@ export function HomePage() {
       <header className="border-b border-rule">
         <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
           <Box aria-hidden className="size-5 text-oak" />
-          <h1 className="text-section font-bold">{STUDIO_NAME}</h1>
+          <span className="text-section font-bold">{STUDIO_INFO.name}</span>
         </div>
       </header>
-      <main className="mx-auto flex max-w-md flex-col px-4 pt-3 pb-6 lg:max-w-6xl lg:px-10 lg:pt-6">
-        <FloorView when={when} onWhenChange={handleWhenChange} />
+      <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-4 pb-10 lg:max-w-6xl lg:gap-8 lg:px-10 lg:pt-8">
+        <StudioIntro />
+        <FloorView when={when} onWhenChange={handleWhenChange} showClosedNote={showClosedNote} />
+        <div className="-mx-4 flex flex-col gap-8 border-t-8 border-surface px-4 pt-6 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-12 lg:border-t lg:border-rule lg:px-0 lg:pt-8">
+          <HowToBook />
+          <Directions />
+        </div>
       </main>
     </>
   );
