@@ -23,3 +23,6 @@ export type RoomStatus = 'free' | 'held' | 'booked' | 'inquiry';
 
 /** 손님이 고른 날짜와 시작 시간 (주소에 남는다) */
 export type When = { date: KstDate; hour: number };
+
+/** 층 지도 한 번 그리는 데 필요한 것: 방 목록(위치 포함)과 그날 빈 시간표 */
+export type FloorView = { rooms: FloorRoom[]; day: FloorDay };
