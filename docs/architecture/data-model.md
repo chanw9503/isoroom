@@ -218,7 +218,7 @@ erDiagram
 | headcount | INTEGER | NULL | 인원 |
 | amount | INTEGER | NN, CHECK ≥ 0 | 신청 때 고정한 금액(원) |
 | received_amount | INTEGER | NULL | 실제 받은 금액 (v1) |
-| payer_name | TEXT | NULL (웹은 필수) | 입금자명 `홍길동1234` |
+| payer_name | TEXT | NULL (웹은 필수) | 입금자명 `홍길동1234` (이름 앞 3자 + 번호 뒤 4자리, ADR 0027) |
 | deposit_deadline_at | INTEGER | NULL (입금 대기는 필수) | 입금 기한 |
 | token_hash | TEXT | NULL (웹은 필수) | 확인 토큰의 해시 (토큰 원문은 저장 안 함) |
 | idempotency_key | TEXT | NULL, UK | 두 번 눌러도 1건 |
