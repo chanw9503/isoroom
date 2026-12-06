@@ -1,5 +1,7 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { Box } from 'lucide-react';
 
+import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
 import type { When } from '../features/floor-view/types';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
@@ -19,11 +21,16 @@ export function HomePage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-10 lg:max-w-6xl lg:px-10 lg:pt-8">
-      <header className="flex h-touch-min items-center justify-between">
-        <h1 className="text-section font-bold">아이소룸</h1>
+    <>
+      <header className="border-b border-rule">
+        <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
+          <Box aria-hidden className="size-5 text-oak" />
+          <h1 className="text-section font-bold">{STUDIO_NAME}</h1>
+        </div>
       </header>
-      <FloorView when={when} onWhenChange={handleWhenChange} />
-    </main>
+      <main className="mx-auto flex max-w-md flex-col px-4 pt-3 pb-6 lg:max-w-6xl lg:px-10 lg:pt-6">
+        <FloorView when={when} onWhenChange={handleWhenChange} />
+      </main>
+    </>
   );
 }

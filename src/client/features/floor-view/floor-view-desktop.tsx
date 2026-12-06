@@ -11,7 +11,9 @@ export function FloorViewDesktop({ whenButton, summary, map }: FloorViewDesktopP
         <div className="flex-1">{summary}</div>
       </div>
       {map}
-      <p className="text-caption text-ink-muted">방을 누르면 사진과 빈 시간을 볼 수 있어요</p>
+      <p className="text-center text-small text-ink-sub">
+        방을 누르면 사진과 빈 시간을 볼 수 있어요
+      </p>
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapPro
 
   return (
     <div
-      className="relative w-full rounded-xl border-2 border-ink bg-floor"
+      className="relative w-full overflow-hidden rounded-md bg-rule"
       style={{ aspectRatio: aspect }}
       aria-busy={isStale}
     >
@@ -32,14 +32,15 @@ export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapPro
         const rect = rects.find((r) => r.id === room.id);
         if (!rect) return null;
         const status = roomStatusAt(room, day, when.hour);
+        // 칸을 사방 1px씩 넓혀 이웃 방의 벽(2px)이 두 겹이 아니라 한 겹으로 겹치게 한다
         const style = {
-          left: `${rect.left}%`,
-          top: `${rect.top}%`,
-          width: `${rect.width}%`,
-          height: `${rect.height}%`,
+          left: `calc(${rect.left}% - 1px)`,
+          top: `calc(${rect.top}% - 1px)`,
+          width: `calc(${rect.width}% + 2px)`,
+          height: `calc(${rect.height}% + 2px)`,
         };
         const className = cn(
-          'absolute flex flex-col items-start gap-1 overflow-hidden border border-ink/40 p-1.5 text-left lg:gap-1.5 lg:p-3',
+          'absolute flex flex-col items-start gap-1 overflow-hidden border-2 border-ink/85 p-2 text-left lg:gap-1.5 lg:p-3.5',
           CELL_STYLE[status],
         );
         const label = roomLabel(room, status);
@@ -68,7 +69,7 @@ export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapPro
             aria-label={label}
             className={cn(
               className,
-              'focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ink',
+              'focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink',
             )}
             style={style}
           >
@@ -76,38 +77,58 @@ export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapPro
           </Link>
         );
       })}
+      {/* 바깥 벽은 칸 위에 한 겹 더 그린다. 둥근 모서리 밖으로 칸이 나가지 않게 지도는 잘라낸다 */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-20 rounded-md border-4 border-ink/85"
+      />
     </div>
   );
 }
 
 function RoomCellBody({ room, status }: { room: FloorRoom; status: RoomStatus }) {
+  const isBooked = status === 'booked';
   return (
     <>
-      <span className="flex w-full flex-wrap items-center justify-between gap-1">
-        <span
-          className={cn(
-            'text-small font-bold whitespace-nowrap',
-            status === 'booked' && 'text-ink-muted',
-          )}
-        >
-          {room.name}
-        </span>
-        <StatusBadge status={status} className="h-5 gap-0.5 px-1.5 text-[11px] [&_svg]:size-3" />
+      <span
+        className={cn(
+          'text-sub leading-tight font-bold lg:text-figure',
+          isBooked && 'text-ink-muted',
+        )}
+      >
+        {room.name}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span
+        className={cn(
+          'flex flex-wrap items-center gap-x-1.5 gap-y-1',
+          isBooked ? 'text-ink-muted' : 'text-ink-sub',
+        )}
+      >
         <EquipmentIcons equipment={room.equipment} />
-        <span className="text-caption text-ink-muted">{room.capacity}명</span>
+        <span className="text-caption">{room.capacity}명</span>
       </span>
+      <span className="mt-auto">
+        <StatusBadge
+          status={status}
+          className="lg:h-6.5 lg:px-2 lg:text-caption lg:[&_svg]:size-3.5"
+        />
+      </span>
+      {status === 'inquiry' && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-1.5 border-[1.5px] border-dashed border-field-border"
+        />
+      )}
     </>
   );
 }
 
 const CELL_STYLE: Record<RoomStatus, string> = {
   free: 'bg-card',
-  held: 'bg-card',
+  held: 'bg-status-held-bg',
   // 예약된 방은 바닥에 빗금
   booked:
-    'bg-surface bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--color-rule)_6px_8px)]',
+    'bg-surface bg-[repeating-linear-gradient(135deg,var(--color-status-busy-bg)_0_6px,var(--color-rule)_6px_12px)]',
   inquiry: 'bg-card',
 };
 

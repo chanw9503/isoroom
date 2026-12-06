@@ -9,7 +9,7 @@ export type MapOrientation = 'landscape' | 'portrait';
 export type MapRect = { id: string; left: number; top: number; width: number; height: number };
 
 /**
- * 방 위치(미터)를 지도 칸으로 바꾼다. PC는 위에서 본 그대로(가로), 폰은 시계 방향으로 90도 돌려
+ * 방 위치(미터)를 지도 칸으로 바꾼다. PC는 위에서 본 그대로(가로), 폰은 가로·세로를 바꿔
  * 세로로 길게 놓는다. `aspect`는 지도의 너비 ÷ 높이.
  */
 export function toMapRects(
@@ -32,12 +32,12 @@ export function toMapRects(
     };
   }
 
-  // 시계 방향 90도: 위쪽(z=0)이 오른쪽으로, 왼쪽(x=0)이 위로 간다
+  // 세로: 가로·세로를 맞바꾼다(x → 위아래, z → 왼쪽오른쪽). 시안처럼 큰 방이 위, 작은 방이 아래로 간다
   return {
     aspect: floorDepth / floorWidth,
     rects: rooms.map(({ id, layout3d: l }) => ({
       id,
-      left: pct(floorDepth - l.z - l.depth, floorDepth),
+      left: pct(l.z, floorDepth),
       top: pct(l.x, floorWidth),
       width: pct(l.depth, floorDepth),
       height: pct(l.width, floorWidth),

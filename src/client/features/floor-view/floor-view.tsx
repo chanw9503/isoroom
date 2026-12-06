@@ -31,9 +31,9 @@ export function FloorView({ when, onWhenChange }: FloorViewProps) {
     const instantCount = rooms.filter((r) => r.bookingMode === 'instant').length;
     summary = (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-section">
+        <p className="text-sub">
           <strong className="font-bold">빈 방 {countFreeRooms(rooms, day, when.hour)}개</strong>
-          <span className="text-ink-muted"> / {instantCount}개</span>
+          <span className="font-medium text-ink-sub"> / {instantCount}개</span>
         </p>
         <MapLegend />
       </div>

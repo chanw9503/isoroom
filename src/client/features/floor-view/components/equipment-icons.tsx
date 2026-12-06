@@ -9,12 +9,12 @@ export function EquipmentIcons({ equipment }: EquipmentIconsProps) {
   const icons = equipmentIcons(equipment);
   if (icons.length === 0) return null;
   return (
-    <span aria-hidden className="flex flex-wrap items-center gap-1.5 text-ink-sub">
+    <span aria-hidden className="flex flex-wrap items-center gap-1.5">
       {icons.map(({ kind, count }) => {
         const Icon = ICONS[kind];
         return (
           <span key={kind} className="inline-flex items-center gap-0.5">
-            <Icon className="size-4" />
+            <Icon className="size-4 lg:size-5" />
             {count > 1 && <span className="text-caption">×{count}</span>}
           </span>
         );
