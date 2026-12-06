@@ -118,6 +118,23 @@ describe('에러 응답', () => {
       expect(JSON.stringify(errorLog.mock.calls)).not.toContain('010-1234-5678');
     });
 
+    it('원인(cause)이 있는 INTERNAL AppError는 원인의 에러 종류 이름을 남긴다', async () => {
+      // 준비
+      const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const cause = new RangeError('secret-detail');
+      const testApp = appThatThrows(new AppError('INTERNAL', undefined, { cause }));
+
+      // 실행
+      await testApp.request('/api/broken/1');
+
+      // 확인
+      expect(errorLog.mock.calls[0]?.[0]).toMatchObject({
+        code: 'INTERNAL',
+        errorName: 'RangeError',
+      });
+      expect(JSON.stringify(errorLog.mock.calls)).not.toContain('secret-detail');
+    });
+
     it('Error가 아닌 값을 던지면 NonError로 남긴다', async () => {
       // 준비
       const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});

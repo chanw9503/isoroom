@@ -32,6 +32,29 @@ describe('DB 에러 변환', () => {
     );
   });
 
+  it('쿼리 문장(겉 메시지)에 제약 문구가 있어도 원인 메시지만 보고 판단한다', () => {
+    // 준비 (손님이 입력한 값이 쿼리 매개변수로 겉 메시지에 실릴 수 있다)
+    const error = new Error(
+      'Failed query: insert into bookings ... params: UNIQUE constraint failed: slots.room_id, slots.date, slots.hour',
+      { cause: new Error('D1_ERROR: CHECK constraint failed: bookings_hours: SQLITE_CONSTRAINT') },
+    );
+
+    // 실행 · 확인
+    expect(mapDbError(error)).toEqual(new AppError('INTERNAL'));
+  });
+
+  it('모르는 DB 에러는 INTERNAL이고, 로그의 에러 종류 이름을 위해 원래 에러를 cause로 남긴다', () => {
+    // 준비
+    const error = d1Error('CHECK constraint failed: slots_date_format');
+
+    // 실행
+    const mapped = mapDbError(error);
+
+    // 확인
+    expect(mapped).toBeInstanceOf(AppError);
+    expect((mapped as AppError).cause).toBe(error);
+  });
+
   it('에러가 아닌 값도 INTERNAL이다', () => {
     // 실행 · 확인
     expect(mapDbError('문자열')).toEqual(new AppError('INTERNAL'));
