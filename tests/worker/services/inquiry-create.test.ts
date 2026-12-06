@@ -22,6 +22,12 @@ async function setup(mode: 'inquiry' | 'instant' = 'inquiry') {
   return { db, studio, room };
 }
 
+/** 문의 한 번마다 새 중복 방지 키 */
+const ctx = (studioId: string, idempotencyKey: string = crypto.randomUUID()) => ({
+  studioId,
+  idempotencyKey,
+});
+
 function input(roomId: string, over: Partial<CreateInquiryInput> = {}): CreateInquiryInput {
   return {
     roomId,
@@ -47,7 +53,7 @@ describe('아트홀 문의 접수', () => {
     const { db, studio, room } = await setup();
 
     // 실행
-    const { inquiryId } = await createInquiry(db, clock, input(room.id), { studioId: studio.id });
+    const { inquiryId } = await createInquiry(db, clock, input(room.id), ctx(studio.id));
 
     // 확인
     const [row] = await db.select().from(inquiries).where(eq(inquiries.id, inquiryId));
@@ -67,12 +73,60 @@ describe('아트홀 문의 접수', () => {
     expect(await db.select().from(slots).where(eq(slots.roomId, room.id))).toEqual([]);
   });
 
+  it('같은 중복 방지 키로 다시 보내면 문의·메일이 늘지 않고 처음 문의를 돌려준다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const key = crypto.randomUUID();
+    const body = input(room.id);
+
+    // 실행
+    const first = await createInquiry(db, clock, body, ctx(studio.id, key));
+    const again = await createInquiry(db, clock, body, ctx(studio.id, key));
+
+    // 확인
+    expect(first.replayed).toBe(false);
+    expect(again).toEqual({ inquiryId: first.inquiryId, replayed: true });
+    expect(await db.select().from(inquiries).where(eq(inquiries.roomId, room.id))).toHaveLength(1);
+    expect(
+      await db.select().from(messages).where(eq(messages.inquiryId, first.inquiryId)),
+    ).toHaveLength(2);
+  });
+
+  it('같은 키로 다른 내용을 보내면 IDEMPOTENCY_MISMATCH다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const key = crypto.randomUUID();
+    await createInquiry(db, clock, input(room.id), ctx(studio.id, key));
+
+    // 실행 · 확인
+    await expect(
+      createInquiry(db, clock, input(room.id, { headcount: 30 }), ctx(studio.id, key)),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' });
+  });
+
+  it('같은 키의 문의가 동시에 두 번 오면 문의는 하나만 생긴다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const key = crypto.randomUUID();
+    const body = input(room.id);
+
+    // 실행
+    const results = await Promise.all([
+      createInquiry(db, clock, body, ctx(studio.id, key)),
+      createInquiry(db, clock, body, ctx(studio.id, key)),
+    ]);
+
+    // 확인
+    expect(new Set(results.map((r) => r.inquiryId)).size).toBe(1);
+    expect(await db.select().from(inquiries).where(eq(inquiries.roomId, room.id))).toHaveLength(1);
+  });
+
   it('연습실(바로 예약 방식)로 문의하면 VALIDATION이다', async () => {
     // 준비
     const { db, studio, room } = await setup('instant');
 
     // 실행
-    const result = createInquiry(db, clock, input(room.id), { studioId: studio.id });
+    const result = createInquiry(db, clock, input(room.id), ctx(studio.id));
 
     // 확인
     await expect(result).rejects.toMatchObject({ code: 'VALIDATION' });
@@ -83,9 +137,7 @@ describe('아트홀 문의 접수', () => {
     const { db, studio, room } = await setup();
 
     // 실행
-    const result = createInquiry(db, clock, input(room.id, { hours: [14] }), {
-      studioId: studio.id,
-    });
+    const result = createInquiry(db, clock, input(room.id, { hours: [14] }), ctx(studio.id));
 
     // 확인
     await expect(result).rejects.toMatchObject({ code: 'VALIDATION' });
@@ -96,9 +148,7 @@ describe('아트홀 문의 접수', () => {
     const { db, studio, room } = await setup();
 
     // 실행
-    const result = createInquiry(db, clock, input(room.id, { date: '2026-12-20' }), {
-      studioId: studio.id,
-    });
+    const result = createInquiry(db, clock, input(room.id, { date: '2026-12-20' }), ctx(studio.id));
 
     // 확인
     await expect(result).rejects.toMatchObject({ code: 'BOOKING_CLOSED' });
@@ -109,9 +159,7 @@ describe('아트홀 문의 접수', () => {
     const { db, studio, room } = await setup();
 
     // 실행
-    const result = createInquiry(db, clock, input(room.id, { phone: '1234' }), {
-      studioId: studio.id,
-    });
+    const result = createInquiry(db, clock, input(room.id, { phone: '1234' }), ctx(studio.id));
 
     // 확인
     await expect(result).rejects.toMatchObject({ fields: { phone: 'VALIDATION' } });
@@ -136,7 +184,7 @@ describe('아트홀 문의 접수', () => {
         '/api/inquiries',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({
             ...input(room.id, { date }),
             turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',

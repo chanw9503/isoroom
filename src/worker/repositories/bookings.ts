@@ -343,3 +343,48 @@ export function quickBookingStatements(
     }),
   ] as const;
 }
+
+/** 이 업체의 기한이 지난 입금 대기 id (오래된 기한부터, 한 번에 limit건까지) */
+export async function findStalePendingIds(
+  db: Db,
+  { studioId, now, limit }: { studioId: string; now: number; limit: number },
+) {
+  const rows = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.studioId, studioId),
+        eq(bookings.status, 'pending_payment'),
+        lte(bookings.depositDeadlineAt, now),
+      ),
+    )
+    .orderBy(asc(bookings.depositDeadlineAt), asc(bookings.id))
+    .limit(limit);
+  return rows.map((r) => r.id);
+}
+
+/**
+ * 자동 만료 한 건: 아직 입금 대기이고 기한이 지났을 때만 (`deposit_deadline_at <= now`).
+ * 기록 → 만료 메일 → 시간칸 풀기 → 상태 변경 (모두 같은 조건). 그 사이 사장님이 확인했으면 아무것도 바뀌지 않는다.
+ * 마지막 UPDATE가 바꾼 줄 수가 실제 만료 건수다.
+ */
+export function expireOneStatements(
+  db: Db,
+  { studioId, bookingId, now }: { studioId: string; bookingId: string; now: number },
+) {
+  const target = and(
+    eq(bookings.studioId, studioId),
+    eq(bookings.id, bookingId),
+    eq(bookings.status, 'pending_payment'),
+    lte(bookings.depositDeadlineAt, now),
+  );
+  return [
+    eventsFor(db, target, { from: 'pending_payment', to: 'expired', actor: 'system', now }),
+    guestMailsFor(db, target, 'booking_expired', now),
+    db
+      .delete(slots)
+      .where(inArray(slots.bookingId, db.select({ id: bookings.id }).from(bookings).where(target))),
+    db.update(bookings).set({ status: 'expired', updatedAt: now }).where(target),
+  ] as const;
+}

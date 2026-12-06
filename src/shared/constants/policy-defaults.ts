@@ -19,6 +19,6 @@ export const POLICY = {
   minHours: { instant: 1, inquiry: 2 },
   /** 아트홀 정리 시간: 끝난 뒤 1시간 (ADR 0018) */
   hallCleanupHours: 1,
-  /** 아트홀 승인 마감: 시작 30분 전부터 승인 불가 (ADR 0018) */
-  hallApprovalCutoffMinutes: 30,
+  /** 아트홀 승인 마감: 시작 1시간 전부터 승인 불가 (ADR 0027). 입금할 시간이 30분 이상 남는다 */
+  hallApprovalCutoffMinutes: 60,
 } as const;

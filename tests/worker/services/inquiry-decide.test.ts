@@ -126,7 +126,7 @@ describe('아트홀 문의 승인', () => {
     expect(soon.depositDeadlineAt).toBe(fixedClock('2026-12-06 14:30').now());
   });
 
-  it('오늘 15시 시작을 31분 전(14:29)에 승인하면 된다', async () => {
+  it('오늘 15시 시작을 61분 전(13:59)에 승인하면 되고, 입금 기한까지 31분이 남는다', async () => {
     // 준비
     const { db, studio, hall } = await setup();
     const inquiry = await insertInquiry(db, {
@@ -138,17 +138,20 @@ describe('아트홀 문의 승인', () => {
     // 실행
     const result = approveInquiry(
       db,
-      fixedClock('2026-12-06 14:29'),
+      fixedClock('2026-12-06 13:59'),
       approve(studio.id, inquiry.id, { date: '2026-12-06', hours: [15, 16] }),
     );
 
     // 확인
-    await expect(result).resolves.toMatchObject({ status: 'pending_payment' });
+    await expect(result).resolves.toMatchObject({
+      status: 'pending_payment',
+      depositDeadlineAt: fixedClock('2026-12-06 14:30').now(),
+    });
   });
 
   it.each([
-    ['30분 전', '2026-12-06 14:30'],
-    ['29분 전', '2026-12-06 14:31'],
+    ['60분 전', '2026-12-06 14:00'],
+    ['59분 전', '2026-12-06 14:01'],
   ])(
     '오늘 15시 시작을 %s에 승인하면 BOOKING_CLOSED이고 문의는 접수 상태 그대로다',
     async (_label, at) => {

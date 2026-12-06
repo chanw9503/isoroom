@@ -7,6 +7,8 @@ export type FailureLogEntry = {
   route: string;
   /** INTERNAL일 때만: 에러 종류 이름 (ADR 0021). errorNameOf()로 만든다 */
   errorName?: string;
+  /** 정기 작업처럼 예약 한 건을 다루다 실패했을 때 그 예약 id */
+  bookingId?: string;
 };
 
 const SAFE_ERROR_NAME = /^[A-Za-z][\w.]{0,63}$/;
@@ -22,7 +24,13 @@ export function errorNameOf(thrown: unknown): string {
  * 이름·연락처·토큰·요청 본문·에러 메시지는 받지도 않는다 (CLAUDE.md 절대 규칙 7, ADR 0021).
  */
 export function logFailure(entry: FailureLogEntry): void {
-  const { requestId, code, route, errorName } = entry;
+  const { requestId, code, route, errorName, bookingId } = entry;
   const log = statusOf(code) >= 500 ? console.error : console.warn;
-  log(errorName === undefined ? { requestId, code, route } : { requestId, code, route, errorName });
+  log({
+    requestId,
+    code,
+    route,
+    ...(errorName === undefined ? {} : { errorName }),
+    ...(bookingId === undefined ? {} : { bookingId }),
+  });
 }

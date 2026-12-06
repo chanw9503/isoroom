@@ -135,8 +135,11 @@ export const inquiries = sqliteTable(
     decidedByEmail: text(),
     piiDeletedAt: integer(),
     createdAt: integer().notNull(),
+    /** 손님 화면이 문의 한 번마다 만드는 중복 방지 키 (두 번 눌러도 문의 하나). 0001에서 추가 */
+    idempotencyKey: text(),
   },
   (t) => [
+    uniqueIndex('inquiries_idempotency_key').on(t.idempotencyKey),
     check('inquiries_status', sql`${t.status} IN (${inList(INQUIRY_STATUSES)})`),
     check('inquiries_desired_date', sql`${t.desiredDate} GLOB ${DATE_GLOB}`),
     check(

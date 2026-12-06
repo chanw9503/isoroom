@@ -5,7 +5,9 @@ export type DbConflict =
   /** 같은 중복 방지 키: 원래 예약을 돌려준다 */
   | { kind: 'idempotency-replay' }
   /** 예약번호가 겹침: 새 번호로 다시 시도한다 */
-  | { kind: 'booking-code-taken' };
+  | { kind: 'booking-code-taken' }
+  /** 같은 문의 중복 방지 키: 원래 문의를 돌려준다 */
+  | { kind: 'inquiry-idempotency-replay' };
 
 /** 제약 위반 메시지 → 결과. 순서대로 찾는다 (database.md 표). */
 const RULES: [pattern: string, result: AppError | DbConflict][] = [
@@ -17,6 +19,7 @@ const RULES: [pattern: string, result: AppError | DbConflict][] = [
   ['UNIQUE constraint failed: bookings.inquiry_id', new AppError('INVALID_STATE')],
   ['UNIQUE constraint failed: bookings.idempotency_key', { kind: 'idempotency-replay' }],
   ['UNIQUE constraint failed: bookings.code', { kind: 'booking-code-taken' }],
+  ['UNIQUE constraint failed: inquiries.idempotency_key', { kind: 'inquiry-idempotency-replay' }],
 ];
 
 /**

@@ -7,7 +7,7 @@ import { tokenMatches } from '@worker/lib/token';
 import { createBooking, type CreateBookingInput } from '@worker/services/booking';
 import { env } from 'cloudflare:workers';
 import { and, eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { insertBooking, insertRoom, insertStudio } from '../../support/builders';
 
@@ -556,10 +556,70 @@ describe('예약 신청', () => {
     });
   });
 
+  describe('예약번호가 이미 쓰인 번호와 겹치면', () => {
+    const TAKEN = '00000000';
+
+    /** 예약번호용 무작위 4바이트를 처음 몇 번만 0으로 만든다 (번호 00000000) */
+    function forceTakenCode(times: number) {
+      const original = crypto.getRandomValues.bind(crypto);
+      let left = times;
+      return vi
+        .spyOn(crypto, 'getRandomValues')
+        .mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+          if (array instanceof Uint8Array && array.length === 4 && left > 0) {
+            left -= 1;
+            array.fill(0);
+            return array;
+          }
+          return original(array as never) as T;
+        });
+    }
+
+    async function takenCodeSetup() {
+      const { db, studio, room } = await setup();
+      const [existing] = await db.select().from(bookings).where(eq(bookings.code, TAKEN));
+      if (!existing) {
+        const other = await insertRoom(db, { studioId: studio.id });
+        await insertBooking(db, { studioId: studio.id, roomId: other.id, code: TAKEN });
+      }
+      return { studio, room };
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('한 번 겹치면 새 번호로 다시 저장한다', async () => {
+      // 준비
+      const { studio, room } = await takenCodeSetup();
+      forceTakenCode(1);
+
+      // 실행
+      const result = await create(studio.id, input(room.id));
+
+      // 확인
+      expect(result.booking.code).not.toBe(TAKEN);
+      expect((await rowsOf(room.id)).bookings).toHaveLength(1);
+    });
+
+    it('세 번 연달아 겹치면 INTERNAL이고 아무것도 저장되지 않는다', async () => {
+      // 준비
+      const { studio, room } = await takenCodeSetup();
+      forceTakenCode(3);
+
+      // 실행
+      const result = create(studio.id, input(room.id));
+
+      // 확인
+      await expect(result).rejects.toMatchObject({ code: 'INTERNAL' });
+      expect(await rowsOf(room.id)).toEqual({ bookings: [], slots: [] });
+    });
+  });
+
   describe('봇 검사 설정', () => {
     it('봇 검사 비밀값이 없으면 검사를 건너뛰지 않고 INTERNAL이다', async () => {
       // 실행
-      const result = assertHuman(undefined, { token: 'x', ip: null });
+      const result = assertHuman(undefined, { token: 'x', ip: null, hostname: 'isoroom.example' });
 
       // 확인
       await expect(result).rejects.toBeInstanceOf(AppError);

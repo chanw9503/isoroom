@@ -21,7 +21,7 @@
 | [015](0015-procedural-3d.md) | 3D 공간은 데이터(JSON)로 코드가 대략 생성 | 채택 |
 | [016](0016-responsive-frames.md) | 모바일·PC는 틀만 나누기 | 채택 |
 | [017](0017-claude-code-setup.md) | AI 에이전트는 Claude Code 전용, CLAUDE.md 한 곳 | 채택 |
-| [018](0018-hall-cleanup-buffer.md) | 아트홀은 끝난 뒤 1시간만 비우고, 시작 30분 전부터 승인하지 않는다 | 채택 |
+| [018](0018-hall-cleanup-buffer.md) | 아트홀은 끝난 뒤 1시간만 비우고, 시작 30분 전부터 승인하지 않는다 | 채택 (승인 마감은 → 027) |
 | [019](0019-human-merges-and-deploys.md) | 코드는 PR로만 올리고, 병합·배포·운영 DB 변경은 사람이 한다 | 채택 |
 | [020](0020-tdd-strategy.md) | 테스트 목록부터 쓰고, 통합 테스트 중심으로 TDD 한다 | 채택 |
 | [021](0021-internal-error-name-in-logs.md) | 500 에러 로그에는 에러 종류 이름도 남긴다 | 채택 |
@@ -30,3 +30,4 @@
 | [024](0024-guest-login-later.md) | 손님 회원가입은 POC에서 하지 않고, v1에서 선택 로그인으로 붙인다 | 채택 |
 | [025](0025-floor-map-home.md) | 손님 첫 화면은 2D 층 지도, 3D는 방 보기에서만 | 채택 |
 | [026](0026-booking-token-from-secret.md) | 확인 링크 토큰은 서버 비밀값으로 계산한다 (두 번 눌러도 같은 링크) | 채택 |
+| [027](0027-hall-cutoff-and-payer-name.md) | 아트홀 승인은 시작 1시간 전까지, 입금자명은 이름 3자 + 번호 4자리 | 채택 |

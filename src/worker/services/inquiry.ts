@@ -12,6 +12,7 @@ import {
   approveInquiryStatements,
   createInquiryStatements,
   findInquiry,
+  findInquiryByIdempotencyKey,
   rejectInquiryStatements,
 } from '../repositories/inquiries';
 import { mapDbError } from '../repositories/map-db-error';
@@ -39,18 +40,45 @@ export type CreateInquiryInput = {
   email: string;
 };
 
+type InquiryRow = NonNullable<Awaited<ReturnType<typeof findInquiryByIdempotencyKey>>>;
+
+/** 같은 키의 처음 문의와 내용이 같은지 (방·희망 시간·목적·인원·장비·연락처) */
+function sameInquiry(row: InquiryRow, input: CreateInquiryInput, phone: string): boolean {
+  return (
+    row.roomId === input.roomId &&
+    row.desiredDate === input.date &&
+    row.desiredStartHour === input.hours[0] &&
+    row.desiredEndHour === (input.hours.at(-1) ?? -1) + 1 &&
+    row.purpose === input.purpose &&
+    row.headcount === input.headcount &&
+    row.equipmentNote === (input.equipmentNote ?? null) &&
+    row.customerName === input.name &&
+    row.phoneNormalized === phone &&
+    row.email === input.email
+  );
+}
+
+function replayInquiry(row: InquiryRow, input: CreateInquiryInput, phone: string) {
+  if (!sameInquiry(row, input, phone)) throw new AppError('IDEMPOTENCY_MISMATCH');
+  return { inquiryId: row.id, replayed: true };
+}
+
 /**
  * 아트홀 문의 접수. 문의(open)와 대기 메일만 저장하고 시간은 잡지 않는다.
- * 시간은 사장님이 승인할 때 예약을 만들며 잡는다 (작업 11).
+ * 시간은 사장님이 승인할 때 예약을 만들며 잡는다.
+ * 같은 중복 방지 키가 다시 오면 처음 문의를 돌려준다 (문의·메일이 늘지 않음). 내용이 다르면 IDEMPOTENCY_MISMATCH.
  */
 export async function createInquiry(
   db: Db,
   clock: Clock,
   input: CreateInquiryInput,
-  { studioId }: { studioId: string },
-): Promise<{ inquiryId: string }> {
+  { studioId, idempotencyKey }: { studioId: string; idempotencyKey: string },
+): Promise<{ inquiryId: string; replayed: boolean }> {
   const phone = normalizePhone(input.phone);
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
+
+  const existing = await findInquiryByIdempotencyKey(db, studioId, idempotencyKey);
+  if (existing) return replayInquiry(existing, input, phone);
 
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
@@ -60,7 +88,8 @@ export async function createInquiry(
   assertBookingWindow(input.date, startHour, clock);
 
   const studio = await findStudio(db, studioId);
-  if (!studio) throw new AppError('NOT_FOUND');
+  // 이 서버가 맡은 업체가 장부에 없으면 설정 실수다
+  if (!studio) throw new AppError('INTERNAL');
 
   const now = clock.now();
   const inquiryId = crypto.randomUUID();
@@ -81,6 +110,7 @@ export async function createInquiry(
           phoneNormalized: phone,
           email: input.email,
           status: 'open',
+          idempotencyKey,
           createdAt: now,
         },
         ownerEmail: studio.ownerEmail,
@@ -89,9 +119,14 @@ export async function createInquiry(
     );
   } catch (error) {
     const mapped = mapDbError(error);
+    if (!(mapped instanceof AppError) && mapped.kind === 'inquiry-idempotency-replay') {
+      // 같은 키의 문의가 거의 동시에 먼저 저장됐다
+      const first = await findInquiryByIdempotencyKey(db, studioId, idempotencyKey);
+      if (first) return replayInquiry(first, input, phone);
+    }
     throw mapped instanceof AppError ? mapped : new AppError('INTERNAL');
   }
-  return { inquiryId };
+  return { inquiryId, replayed: false };
 }
 
 export type ApproveInquiryInput = {
@@ -107,7 +142,7 @@ export type ApproveInquiryInput = {
 
 /**
  * 아트홀 문의 승인: 접수 상태의 문의를 승인하고 입금 대기 예약(정리 칸 포함)을 만든다.
- * 입금 기한은 승인 시각 기준 (min(승인 + 2시간, 시작 − 30분)). 시작 30분 전부터는 BOOKING_CLOSED.
+ * 입금 기한은 승인 시각 기준 (min(승인 + 2시간, 시작 − 30분)). 시작 1시간 전부터는 BOOKING_CLOSED (ADR 0027).
  * 문의가 이미 승인·거절됐으면 INVALID_STATE이고 예약·시간칸은 하나도 남지 않는다.
  */
 export async function approveInquiry(

@@ -86,7 +86,7 @@ describe('장부 저장이 알 수 없는 이유로 실패하면', () => {
           phone: '010-3333-9999',
           email: 'g@example.com',
         },
-        { studioId: studio.id },
+        { studioId: studio.id, idempotencyKey: crypto.randomUUID() },
       ),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
