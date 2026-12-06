@@ -28,10 +28,13 @@ function call(
   return app.request(url, { headers }, bindings);
 }
 
-async function expect401(res: Response) {
-  expect(res.status).toBe(401);
-  expect(await res.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+/** 응답의 상태와 에러 코드 */
+async function outcome(res: Response) {
+  const body = (await res.json()) as { code?: string };
+  return { status: res.status, code: body.code };
 }
+
+const DENIED = { status: 401, code: 'UNAUTHENTICATED' };
 
 describe('관리자 인증', () => {
   afterEach(() => {
@@ -66,7 +69,7 @@ describe('관리자 인증', () => {
     await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(null));
+    expect(await outcome(await call(null))).toEqual(DENIED);
   });
 
   it('다른 키로 서명한 (위조) 토큰은 401이다', async () => {
@@ -75,7 +78,7 @@ describe('관리자 인증', () => {
     const forger = await accessKeys('test-key');
 
     // 실행 · 확인
-    await expect401(await call(await forger.token()));
+    expect(await outcome(await call(await forger.token()))).toEqual(DENIED);
   });
 
   it('만료된 토큰은 401이다', async () => {
@@ -83,7 +86,7 @@ describe('관리자 인증', () => {
     const { token, nowSec } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token({ exp: nowSec - 1 })));
+    expect(await outcome(await call(await token({ exp: nowSec - 1 })))).toEqual(DENIED);
   });
 
   it('만료 시각이 없는 토큰은 401이다', async () => {
@@ -91,7 +94,7 @@ describe('관리자 인증', () => {
     const { token } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token({ exp: undefined })));
+    expect(await outcome(await call(await token({ exp: undefined })))).toEqual(DENIED);
   });
 
   it('다른 앱(aud)에 발급된 토큰은 401이다', async () => {
@@ -99,7 +102,7 @@ describe('관리자 인증', () => {
     const { token } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token({ aud: 'other-app' })));
+    expect(await outcome(await call(await token({ aud: 'other-app' })))).toEqual(DENIED);
   });
 
   it('다른 팀(iss)이 발급한 토큰은 401이다', async () => {
@@ -107,7 +110,9 @@ describe('관리자 인증', () => {
     const { token } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token({ iss: 'https://evil.cloudflareaccess.com' })));
+    expect(
+      await outcome(await call(await token({ iss: 'https://evil.cloudflareaccess.com' }))),
+    ).toEqual(DENIED);
   });
 
   it('이메일이 없는 토큰은 401이다', async () => {
@@ -115,7 +120,7 @@ describe('관리자 인증', () => {
     const { token } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token({ email: undefined })));
+    expect(await outcome(await call(await token({ email: undefined })))).toEqual(DENIED);
   });
 
   it('공개 키 목록을 받지 못하면 401이다', async () => {
@@ -124,7 +129,7 @@ describe('관리자 인증', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network'));
 
     // 실행 · 확인
-    await expect401(await call(await keys.token()));
+    expect(await outcome(await call(await keys.token()))).toEqual(DENIED);
   });
 
   it('Access 설정이 없으면 토큰이 있어도 401이다 (기본은 거부)', async () => {
@@ -132,7 +137,7 @@ describe('관리자 인증', () => {
     const { token } = await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(await token(), { bindings: env }));
+    expect(await outcome(await call(await token(), { bindings: env }))).toEqual(DENIED);
   });
 
   it('건너뛰기 설정(local)이 있어도 내 컴퓨터 주소가 아니면 401이다', async () => {
@@ -140,7 +145,9 @@ describe('관리자 인증', () => {
     await withKeys();
 
     // 실행 · 확인
-    await expect401(await call(null, { bindings: { ...accessEnv, ADMIN_AUTH_BYPASS: 'local' } }));
+    expect(
+      await outcome(await call(null, { bindings: { ...accessEnv, ADMIN_AUTH_BYPASS: 'local' } })),
+    ).toEqual(DENIED);
   });
 
   it('건너뛰기 설정(local)이고 내 컴퓨터 주소(localhost)면 토큰 없이 통과한다', async () => {
