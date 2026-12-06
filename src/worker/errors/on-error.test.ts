@@ -83,10 +83,10 @@ describe('에러 응답', () => {
       expect(problemDetailsSchema.parse(JSON.parse(text)).code).toBe('INTERNAL');
     });
 
-    it('로그에는 requestId, code, route만 남는다', async () => {
+    it('로그에는 requestId, code, route, 에러 종류 이름만 남고 메시지는 없다', async () => {
       // 준비
       const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const testApp = appThatThrows(new Error('secret-detail'));
+      const testApp = appThatThrows(new TypeError('secret-detail'));
 
       // 실행
       const res = await testApp.request('/api/broken/1');
@@ -98,8 +98,55 @@ describe('에러 응답', () => {
         requestId: res.headers.get('x-request-id'),
         code: 'INTERNAL',
         route: '/api/broken/:id',
+        errorName: 'TypeError',
       });
       expect(JSON.stringify(errorLog.mock.calls)).not.toContain('secret-detail');
+    });
+
+    it('에러 이름이 짧은 식별자가 아니면 UnknownError로 남긴다', async () => {
+      // 준비
+      const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('x');
+      error.name = '홍길동 010-1234-5678';
+      const testApp = appThatThrows(error);
+
+      // 실행
+      await testApp.request('/api/broken/1');
+
+      // 확인
+      expect(errorLog.mock.calls[0]?.[0]).toMatchObject({ errorName: 'UnknownError' });
+      expect(JSON.stringify(errorLog.mock.calls)).not.toContain('010-1234-5678');
+    });
+
+    it('Error가 아닌 값을 던지면 NonError로 남긴다', async () => {
+      // 준비
+      const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const testApp = appThatThrows('secret-string');
+
+      // 실행
+      await testApp.request('/api/broken/1');
+
+      // 확인
+      expect(errorLog.mock.calls[0]?.[0]).toMatchObject({ errorName: 'NonError' });
+      expect(JSON.stringify(errorLog.mock.calls)).not.toContain('secret-string');
+    });
+  });
+
+  describe('예상한 실패(4xx)는', () => {
+    it('로그에 에러 종류 이름을 남기지 않는다', async () => {
+      // 준비
+      const warnLog = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const testApp = appThatThrows(new AppError('SLOT_TAKEN'));
+
+      // 실행
+      await testApp.request('/api/broken/1');
+
+      // 확인
+      expect(Object.keys(warnLog.mock.calls[0]?.[0] ?? {}).sort()).toEqual([
+        'code',
+        'requestId',
+        'route',
+      ]);
     });
   });
 
