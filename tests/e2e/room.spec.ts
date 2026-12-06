@@ -26,10 +26,10 @@ test.describe('방 보기와 시간 고르기', () => {
       await page.getByRole('link', { name: '시간 고르기' }).click();
     }
     const grid = page.getByRole('group', { name: '시간칸' });
-    const first = grid.getByRole('button', { name: /^고른 시간/ });
+    const first = grid.getByRole('button', { pressed: true });
     await expect(first).toBeVisible();
     const from = Number(/from=(\d+)/.exec(page.url())?.[1]);
-    await grid.getByRole('button', { name: `${from + 1}:00 예약 가능` }).click();
+    await grid.getByRole('button', { name: `${from + 1}:00`, exact: true }).click();
 
     // 확인
     await expect(page).toHaveURL(

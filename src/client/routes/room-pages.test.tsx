@@ -132,7 +132,7 @@ describe('시간 고르기', () => {
     renderAt('/rooms/p1/time?date=2026-12-07&from=17');
     const grid = await hourGrid();
     // 실행
-    await userEvent.click(within(grid).getByRole('button', { name: '19:00 예약 가능' }));
+    await userEvent.click(within(grid).getByRole('button', { name: '19:00' }));
     // 확인
     expect(screen.getByRole('button', { name: '3시간 예약하기' })).toBeEnabled();
     expect(screen.getByText('24,000원')).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe('시간 고르기', () => {
   it('사이에 찬 칸이 있으면 늘어나지 않고 이유를 알린다', async () => {
     renderAt('/rooms/p1/time?date=2026-12-07&from=19');
     const grid = await hourGrid();
-    await userEvent.click(within(grid).getByRole('button', { name: '21:00 예약 가능' }));
+    await userEvent.click(within(grid).getByRole('button', { name: '21:00' }));
     expect(screen.getByRole('status')).toHaveTextContent('중간에 예약된 시간이 있어요');
     expect(screen.getByRole('button', { name: '1시간 예약하기' })).toBeEnabled();
   });
@@ -149,12 +149,21 @@ describe('시간 고르기', () => {
   it('찬 칸과 지난 칸은 누를 수 없고 "예약됨"·"예약 중" 글자가 보인다', async () => {
     renderAt('/rooms/p1/time?date=2026-12-06');
     const grid = await hourGrid();
-    expect(within(grid).queryByRole('button', { name: /^14:00/ })).not.toBeInTheDocument();
-    expect(within(grid).queryByRole('button', { name: /^16:00/ })).not.toBeInTheDocument();
-    expect(within(grid).queryByRole('button', { name: /^17:00/ })).not.toBeInTheDocument();
+    expect(within(grid).getByRole('button', { name: '14:00 지난 시간' })).toBeDisabled();
+    expect(within(grid).getByRole('button', { name: '16:00 예약 중' })).toBeDisabled();
+    expect(within(grid).getByRole('button', { name: '17:00 예약됨' })).toBeDisabled();
     expect(within(grid).getByText('예약 중')).toBeInTheDocument();
     expect(within(grid).getByText('예약됨')).toBeInTheDocument();
-    expect(within(grid).getByRole('button', { name: '18:00 예약 가능' })).toBeEnabled();
+    expect(within(grid).getByRole('button', { name: '18:00' })).toBeEnabled();
+  });
+
+  it('고른 시간 칩은 눌린 상태로 보인다', async () => {
+    renderAt('/rooms/p1/time?date=2026-12-07&from=17&to=19');
+    const grid = await hourGrid();
+    const pressed = within(grid)
+      .getAllByRole('button', { pressed: true })
+      .map((b) => b.getAttribute('aria-label'));
+    expect(pressed).toEqual(['17:00', '18:00']);
   });
 
   it('아무것도 고르지 않으면 다음 버튼이 막혀 있다', async () => {
