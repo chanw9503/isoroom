@@ -121,7 +121,7 @@ describe('사장님 문의 API', () => {
       '/api/inquiries',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
           roomId: 'x',
           date: '2099-01-01',
