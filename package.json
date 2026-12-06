@@ -10,6 +10,7 @@
     "types": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply isoroom --local",
+    "db:seed:local": "node scripts/seed-local.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",

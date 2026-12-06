@@ -1,0 +1,82 @@
+{
+  "studio": {
+    "id": "sample-studio",
+    "name": "샘플 스튜디오",
+    "address": "서울특별시 샘플구 샘플로 1, 지하 1층",
+    "bankName": "샘플은행",
+    "bankAccount": "000-0000-0000-00",
+    "bankHolder": "샘플 스튜디오",
+    "doorGuide": "입구 도어락 비밀번호는 0000# 입니다 (샘플 값).",
+    "ownerPhone": "01000000000",
+    "ownerEmail": "owner@example.com",
+    "floorLayout": { "width": 20, "depth": 12, "walls": [], "doors": [], "windows": [] }
+  },
+  "rooms": [
+    {
+      "id": "sample-studio_hall",
+      "name": "아트홀",
+      "kind": "hall",
+      "bookingMode": "inquiry",
+      "capacity": 40,
+      "hourlyRate": 50000,
+      "equipment": ["그랜드 피아노", "음향 콘솔", "보면대 20개", "의자 40개"],
+      "layout3d": { "x": 0, "z": 0, "width": 10, "depth": 12 },
+      "sortOrder": 1
+    },
+    {
+      "id": "sample-studio_orchestra-a",
+      "name": "관현악 A",
+      "kind": "practice",
+      "bookingMode": "instant",
+      "capacity": 6,
+      "hourlyRate": 12000,
+      "equipment": ["업라이트 피아노", "보면대 6개"],
+      "layout3d": { "x": 10, "z": 0, "width": 5, "depth": 4 },
+      "sortOrder": 2
+    },
+    {
+      "id": "sample-studio_orchestra-b",
+      "name": "관현악 B",
+      "kind": "practice",
+      "bookingMode": "instant",
+      "capacity": 6,
+      "hourlyRate": 12000,
+      "equipment": ["업라이트 피아노", "보면대 6개"],
+      "layout3d": { "x": 15, "z": 0, "width": 5, "depth": 4 },
+      "sortOrder": 3
+    },
+    {
+      "id": "sample-studio_piano-1",
+      "name": "피아노 1",
+      "kind": "practice",
+      "bookingMode": "instant",
+      "capacity": 2,
+      "hourlyRate": 8000,
+      "equipment": ["업라이트 피아노"],
+      "layout3d": { "x": 10, "z": 4, "width": 3, "depth": 3 },
+      "sortOrder": 4
+    },
+    {
+      "id": "sample-studio_piano-2",
+      "name": "피아노 2",
+      "kind": "practice",
+      "bookingMode": "instant",
+      "capacity": 2,
+      "hourlyRate": 8000,
+      "equipment": ["업라이트 피아노"],
+      "layout3d": { "x": 13, "z": 4, "width": 3, "depth": 3 },
+      "sortOrder": 5
+    },
+    {
+      "id": "sample-studio_grand",
+      "name": "그랜드룸",
+      "kind": "practice",
+      "bookingMode": "instant",
+      "capacity": 4,
+      "hourlyRate": 15000,
+      "equipment": ["그랜드 피아노", "보면대 2개"],
+      "layout3d": { "x": 16, "z": 4, "width": 4, "depth": 4 },
+      "sortOrder": 6
+    }
+  ]
+}
