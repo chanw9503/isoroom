@@ -500,17 +500,20 @@ describe('내 예약 확인', () => {
     expect(seen[0]?.url).not.toContain('tok');
   });
 
-  it('남은 시간은 1분마다 줄고, 기한이 지나면 "기한이 지났어요"로 바뀌고 상태를 다시 묻는다', async () => {
-    // 준비
+  it('남은 시간은 1분마다 줄고, 기한이 지나면 "기한이 지났어요"로 바뀐 뒤 상태를 다시 물어 취소 화면으로 바뀐다', async () => {
+    // 준비: 기한(15:00)이 지난 뒤에 물으면 서버는 기한 지남으로 답한다
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const deadline = TEST_BOOKING_VIEW.depositDeadlineAt ?? 0;
     let now = fixedClock('2026-12-06 13:20').now();
     const clock: Clock = { now: () => now };
-    let asked = 0;
     server.use(
-      http.get('/api/bookings/:code', () => {
-        asked += 1;
-        return HttpResponse.json(TEST_BOOKING_VIEW);
-      }),
+      http.get('/api/bookings/:code', () =>
+        HttpResponse.json(
+          now > deadline
+            ? { ...TEST_BOOKING_VIEW, status: 'expired', payment: null, depositDeadlineAt: null }
+            : TEST_BOOKING_VIEW,
+        ),
+      ),
     );
     renderAt(BOOKING_URL, clock);
     await screen.findByText('오늘 15:00까지 · 1시간 40분 남음');
@@ -524,7 +527,9 @@ describe('내 예약 확인', () => {
     act(() => vi.advanceTimersByTime(minutes(1)));
     // 확인
     expect(screen.getByText('기한이 지났어요')).toBeInTheDocument();
-    await waitFor(() => expect(asked).toBe(2));
+    expect(
+      await screen.findByRole('heading', { name: '입금 기한이 지나 예약이 취소됐어요' }),
+    ).toBeInTheDocument();
     vi.useRealTimers();
   });
 
