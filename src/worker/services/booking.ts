@@ -15,6 +15,7 @@ import {
 import { mapDbError } from '../repositories/map-db-error';
 import { findActiveRoom } from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
+import { CODE_ATTEMPTS, newBookingCode } from './booking-code';
 import {
   assertBookingWindow,
   assertValidHours,
@@ -37,14 +38,6 @@ export type CreateBookingInput = {
 
 export type CreateBookingResult = { booking: BookingPublic; token: string; replayed: boolean };
 
-/** 예약번호가 겹치면 새 번호로 다시 시도하는 횟수 (계획: 최대 3번) */
-const CODE_ATTEMPTS = 3;
-
-function newBookingCode(): string {
-  const [n] = crypto.getRandomValues(new Uint32Array(1));
-  return String((n ?? 0) % 100_000_000).padStart(8, '0');
-}
-
 type PublicFields = Pick<
   BookingRow,
   | 'code'
@@ -60,7 +53,7 @@ type PublicFields = Pick<
 >;
 
 /** 손님에게 보여줄 상태. 기한 지난 입금 대기는 만료 처리 전이어도 만료로 보여준다 (장부는 고치지 않음). */
-function displayStatus(row: Pick<BookingRow, 'status' | 'depositDeadlineAt'>, now: number) {
+export function displayStatus(row: Pick<BookingRow, 'status' | 'depositDeadlineAt'>, now: number) {
   return row.status === 'pending_payment' && isPastDeadline(row.depositDeadlineAt, now)
     ? 'expired'
     : row.status;

@@ -57,6 +57,13 @@ export function assertBookingWindow(date: KstDate, startHour: number, clock: Clo
   }
 }
 
+/** 아트홀 승인 마감: 시작 30분 전부터는 승인할 수 없다 (ADR 0018). 어기면 BOOKING_CLOSED (없는 날짜는 VALIDATION). */
+export function assertApprovalWindow(date: KstDate, startHour: number, clock: Clock): void {
+  if (!isValidKstDate(date)) throw new AppError('VALIDATION', { date: 'VALIDATION' });
+  const closesAt = slotStartAt(date, startHour) - minutes(POLICY.hallApprovalCutoffMinutes);
+  if (clock.now() >= closesAt) throw new AppError('BOOKING_CLOSED');
+}
+
 export type OccupiedHour = { hour: number; isCleanup: boolean };
 
 /** 예약이 잡는 시간칸. 아트홀은 끝난 뒤 정리 칸을 더하되, 영업시간 밖이면 잡지 않는다. */

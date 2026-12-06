@@ -8,3 +8,7 @@ TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # 손님 확인 링크 토큰을 계산하는 비밀값 (ADR 0026). 로컬은 아무 긴 문자열이나 쓴다.
 # 운영·미리보기 값은 사람이 따로 만들어 등록한다 (예: openssl rand -base64 32).
 BOOKING_TOKEN_SECRET=local-only-change-me
+
+# 사장님 API(/api/admin/*) 인증 건너뛰기. 로컬 개발 전용이고, 주소가 localhost일 때만 켜진다.
+# 운영·미리보기에는 넣지 않는다. 운영은 Cloudflare Access(ACCESS_TEAM_DOMAIN, ACCESS_AUD)로 인증한다 (M4).
+ADMIN_AUTH_BYPASS=local

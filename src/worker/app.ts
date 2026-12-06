@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 
 import type { AppEnv } from './env';
 import { handleError, handleNotFound, wrapNonErrors } from './errors/on-error';
+import { adminAuth } from './middleware/admin-auth';
 import { requestId } from './middleware/request-id';
+import { adminBookings } from './routes/admin-bookings';
+import { adminInquiries } from './routes/admin-inquiries';
 import { publicAvailability } from './routes/public-availability';
 import { publicBookings } from './routes/public-bookings';
 import { publicInquiries } from './routes/public-inquiries';
@@ -24,6 +27,10 @@ export const app = createBaseApp()
   .route('/', publicRooms)
   .route('/', publicAvailability)
   .route('/', publicBookings)
-  .route('/', publicInquiries);
+  .route('/', publicInquiries)
+  // 사장님 API: 인증을 먼저 통과해야 한다 (기본은 거부)
+  .use('/admin/*', adminAuth)
+  .route('/', adminBookings)
+  .route('/', adminInquiries);
 
 export type AppType = typeof app;
