@@ -77,7 +77,9 @@ describe('빠른 예약 입력', () => {
     ).rejects.toMatchObject({
       code: 'SLOT_TAKEN',
     });
-    expect(await db.select().from(bookings).where(eq(bookings.source, 'phone'))).toEqual([]);
+    expect(
+      (await db.select().from(bookings).where(eq(bookings.roomId, room.id))).map((b) => b.source),
+    ).toEqual(['web']);
   });
 
   it('기한 지난 웹 입금 대기의 칸이면 옛 예약을 만료시키고(만료 메일 기록) 저장한다', async () => {
@@ -187,17 +189,16 @@ describe('빠른 예약 입력', () => {
     // 준비
     const { db, studio, room } = await setup({ bookingMode: 'inquiry', kind: 'hall' });
 
-    // 실행
-    const short = createQuickBooking(db, clock, quick(room.id, { hours: [14] }), ctx(studio.id));
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(db, clock, quick(room.id, { hours: [14] }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'VALIDATION' });
     const ok = await createQuickBooking(
       db,
       clock,
       quick(room.id, { hours: [14, 15] }),
       ctx(studio.id),
     );
-
-    // 확인
-    await expect(short).rejects.toMatchObject({ code: 'VALIDATION' });
     const taken = await db.select().from(slots).where(eq(slots.bookingId, ok.id));
     expect(taken.map((s) => [s.hour, s.isCleanup])).toEqual([
       [14, false],
