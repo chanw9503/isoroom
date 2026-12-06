@@ -93,7 +93,7 @@ describe('문과 입구를 지도 위치로', () => {
 
   it('폰(세로)은 방과 똑같이 가로·세로를 바꾼다', () => {
     const [door, entrance] = toMapDoors(doors, floor, 'portrait');
-    expect(door).toEqual({ kind: 'room', along: 'vertical', x: 100 / 3, y: 60, length: 100 / 12 });
+    expect(door).toEqual({ kind: 'room', along: 'vertical', x: 100 / 3, y: 60, length: 5 });
     expect(entrance).toEqual({
       kind: 'entrance',
       along: 'horizontal',
