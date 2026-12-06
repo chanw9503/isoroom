@@ -142,7 +142,7 @@ export type ApproveInquiryInput = {
 
 /**
  * 아트홀 문의 승인: 접수 상태의 문의를 승인하고 입금 대기 예약(정리 칸 포함)을 만든다.
- * 입금 기한은 승인 시각 기준 (min(승인 + 2시간, 시작 − 30분)). 시작 30분 전부터는 BOOKING_CLOSED.
+ * 입금 기한은 승인 시각 기준 (min(승인 + 2시간, 시작 − 30분)). 시작 1시간 전부터는 BOOKING_CLOSED (ADR 0027).
  * 문의가 이미 승인·거절됐으면 INVALID_STATE이고 예약·시간칸은 하나도 남지 않는다.
  */
 export async function approveInquiry(
