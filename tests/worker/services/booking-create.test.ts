@@ -559,7 +559,7 @@ describe('예약 신청', () => {
   describe('봇 검사 설정', () => {
     it('봇 검사 비밀값이 없으면 검사를 건너뛰지 않고 INTERNAL이다', async () => {
       // 실행
-      const result = assertHuman(undefined, { token: 'x', ip: null });
+      const result = assertHuman(undefined, { token: 'x', ip: null, hostname: 'isoroom.example' });
 
       // 확인
       await expect(result).rejects.toBeInstanceOf(AppError);
