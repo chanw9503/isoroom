@@ -97,19 +97,24 @@ export type CreateStatementsInput = {
 };
 
 /**
- * 웹 신청 하나를 저장하는 batch 문장들. 순서가 중요하다 (worker.md "상태 전환", "만료").
- *
- * 1~4. 기한 지난 입금 대기 중 (신청 칸을 잡고 있거나 같은 번호인) 것을 만료시킨다.
- *      batch 안에서는 앞 문장 결과로 분기할 수 없어, 대상 조건을 각 문장의 WHERE에 넣는다.
- *      기록 → 만료 메일 → 상태 변경 → 칸 풀기 순서. 상태를 바꾼 뒤에는 "기한 지난 입금 대기"로 찾을 수 없으므로
- *      칸 풀기는 "만료됐는데 칸을 가진 예약"으로 찾는다 (만료 예약은 칸을 갖지 않는다는 규칙).
- *      만료 메일(booking_expired)은 5분 자동 만료와 같은 종류이고, 같은 메일 두 번 기록은 UNIQUE가 막는다.
- * 5~8. 새 예약, 시간칸, 상태 기록, 대기 메일 2건.
- * 한 칸이라도 겹치면 slots PK가 막고 batch 전체가 되돌려진다.
+ * 기한 지난 입금 대기 중 새 예약과 부딪치는 것(요청 칸을 잡고 있거나, phone이 있으면 같은 번호)을 만료시키는 batch 문장들.
+ * batch 안에서는 앞 문장 결과로 분기할 수 없어, 대상 조건을 각 문장의 WHERE에 넣는다.
+ * 기록 → 만료 메일 → 상태 변경 → 칸 풀기 순서. 상태를 바꾼 뒤에는 "기한 지난 입금 대기"로 찾을 수 없으므로
+ * 칸 풀기는 "만료됐는데 칸을 가진 예약"으로 찾는다 (만료 예약은 칸을 갖지 않는다는 규칙).
+ * 만료 메일(booking_expired)은 5분 자동 만료와 같은 종류이고, 같은 메일 두 번 기록은 UNIQUE가 막는다.
  */
-export function createBookingStatements(db: Db, input: CreateStatementsInput) {
-  const { booking, now } = input;
-  // 신청 칸을 잡고 있거나 같은 번호인 이 업체의 예약 (상태 조건은 문장마다 붙인다)
+export function expireStaleStatements(
+  db: Db,
+  input: {
+    studioId: string;
+    roomId: string;
+    date: string;
+    hours: number[];
+    phone: string | null;
+    now: number;
+  },
+) {
+  const { now } = input;
   const holdsRequestedSlot = inArray(
     bookings.id,
     db
@@ -117,25 +122,23 @@ export function createBookingStatements(db: Db, input: CreateStatementsInput) {
       .from(slots)
       .where(
         and(
-          eq(slots.roomId, booking.roomId),
-          eq(slots.date, booking.date),
-          inArray(
-            slots.hour,
-            input.slots.map((s) => s.hour),
-          ),
+          eq(slots.roomId, input.roomId),
+          eq(slots.date, input.date),
+          inArray(slots.hour, input.hours),
         ),
       ),
   );
   const conflicting = and(
-    eq(bookings.studioId, booking.studioId),
-    or(eq(bookings.phoneNormalized, input.phoneNormalized), holdsRequestedSlot),
+    eq(bookings.studioId, input.studioId),
+    input.phone === null
+      ? holdsRequestedSlot
+      : or(eq(bookings.phoneNormalized, input.phone), holdsRequestedSlot),
   );
   const stalePending = and(
     eq(bookings.status, 'pending_payment'),
     lte(bookings.depositDeadlineAt, now),
     conflicting,
   );
-
   return [
     eventsFor(db, stalePending, { from: 'pending_payment', to: 'expired', actor: 'system', now }),
     guestMailsFor(db, stalePending, 'booking_expired', now),
@@ -150,6 +153,26 @@ export function createBookingStatements(db: Db, input: CreateStatementsInput) {
           .where(and(eq(bookings.status, 'expired'), conflicting)),
       ),
     ),
+  ] as const;
+}
+
+/**
+ * 웹 신청 하나를 저장하는 batch 문장들 (worker.md "상태 전환", "만료").
+ * 1~4. 부딪치는 기한 지난 입금 대기 만료 (expireStaleStatements).
+ * 5~8. 새 예약, 시간칸, 상태 기록, 대기 메일 2건.
+ * 한 칸이라도 겹치면 slots PK가 막고 batch 전체가 되돌려진다.
+ */
+export function createBookingStatements(db: Db, input: CreateStatementsInput) {
+  const { booking, now } = input;
+  return [
+    ...expireStaleStatements(db, {
+      studioId: booking.studioId,
+      roomId: booking.roomId,
+      date: booking.date,
+      hours: input.slots.map((s) => s.hour),
+      phone: input.phoneNormalized,
+      now,
+    }),
     db.insert(bookings).values(booking),
     db.insert(slots).values(
       input.slots.map((s) => ({
@@ -265,5 +288,51 @@ export function cancelStatements(db: Db, { studioId, bookingId, ownerEmail, now 
       .delete(slots)
       .where(inArray(slots.bookingId, db.select({ id: bookings.id }).from(bookings).where(target))),
     db.update(bookings).set({ status: 'cancelled', updatedAt: now }).where(target),
+  ] as const;
+}
+
+/**
+ * 사장님 빠른 입력 (네이버·전화 등): 바로 확정. 부딪치는 기한 지난 입금 대기는 만료시키고,
+ * 예약·시간칸·상태 기록을 저장한다. 메일 기록은 없다. 겹침은 slots PK가 막는다.
+ */
+export function quickBookingStatements(
+  db: Db,
+  input: {
+    booking: NewBooking & { id: string; studioId: string; roomId: string; date: string };
+    slots: { hour: number; isCleanup: boolean }[];
+    ownerEmail: string;
+    now: number;
+  },
+) {
+  const { booking, now } = input;
+  return [
+    ...expireStaleStatements(db, {
+      studioId: booking.studioId,
+      roomId: booking.roomId,
+      date: booking.date,
+      hours: input.slots.map((s) => s.hour),
+      phone: null,
+      now,
+    }),
+    db.insert(bookings).values(booking),
+    db.insert(slots).values(
+      input.slots.map((s) => ({
+        studioId: booking.studioId,
+        roomId: booking.roomId,
+        date: booking.date,
+        hour: s.hour,
+        bookingId: booking.id,
+        isCleanup: s.isCleanup,
+      })),
+    ),
+    db.insert(bookingEvents).values({
+      studioId: booking.studioId,
+      bookingId: booking.id,
+      fromStatus: null,
+      toStatus: 'confirmed',
+      actor: 'owner',
+      actorEmail: input.ownerEmail,
+      createdAt: now,
+    }),
   ] as const;
 }

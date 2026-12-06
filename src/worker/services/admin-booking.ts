@@ -1,4 +1,4 @@
-import type { AdminBooking } from '@shared/schemas/admin';
+import type { AdminBooking, QuickBookingBody } from '@shared/schemas/admin';
 import { isValidKstDate, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
@@ -8,11 +8,14 @@ import {
   confirmStatements,
   findBookingByIdWithRoom,
   findBookingsOfDate,
+  quickBookingStatements,
   type BookingRow,
 } from '../repositories/bookings';
 import { changesOf } from '../repositories/batch-result';
 import { mapDbError } from '../repositories/map-db-error';
-import { displayStatus } from './booking';
+import { findActiveRoom } from '../repositories/rooms';
+import { displayStatus, newBookingCode } from './booking';
+import { assertValidHours, occupiedHours, priceOf } from './policy';
 
 type OwnerActionInput = { studioId: string; bookingId: string; ownerEmail: string };
 
@@ -95,4 +98,64 @@ export async function listBookings(
     .filter((b) => b.status === 'pending_payment')
     .sort((a, b) => (a.depositDeadlineAt ?? 0) - (b.depositDeadlineAt ?? 0));
   return [...pending, ...rows.filter((b) => b.status !== 'pending_payment')];
+}
+
+export type QuickBookingInput = QuickBookingBody;
+
+/** 예약번호가 겹치면 새 번호로 다시 시도하는 횟수 (웹 신청과 같음) */
+const CODE_ATTEMPTS = 3;
+
+/**
+ * 빠른 예약 입력: 네이버·전화로 받은 예약을 같은 장부에 바로 확정으로 넣는다.
+ * 영업시간·이어진 시간·최소 시간은 지키고, 웹 마감(1시간 전)·14일 제한은 적용하지 않는다.
+ * 금액은 서버가 방 요금 × 시간으로 정한다. 메일 기록은 없다.
+ */
+export async function createQuickBooking(
+  db: Db,
+  clock: Clock,
+  input: QuickBookingInput,
+  { studioId, ownerEmail }: { studioId: string; ownerEmail: string },
+): Promise<AdminBooking> {
+  if (!isValidKstDate(input.date)) throw new AppError('VALIDATION', { date: 'VALIDATION' });
+  const room = await findActiveRoom(db, studioId, input.roomId);
+  if (!room) throw new AppError('NOT_FOUND');
+  assertValidHours(input.hours, room.bookingMode);
+  const now = clock.now();
+  const startHour = input.hours[0] as number;
+
+  for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
+    const booking = {
+      id: crypto.randomUUID(),
+      code: newBookingCode(),
+      studioId,
+      roomId: room.id,
+      date: input.date,
+      startHour,
+      endHour: (input.hours.at(-1) as number) + 1,
+      status: 'confirmed' as const,
+      source: input.source,
+      customerName: input.name ?? null,
+      amount: priceOf(room.hourlyRate, input.hours.length),
+      memo: input.memo ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    try {
+      await db.batch(
+        quickBookingStatements(db, {
+          booking,
+          slots: occupiedHours(input.hours, room.bookingMode),
+          ownerEmail,
+          now,
+        }),
+      );
+      return readBack(db, studioId, booking.id, now);
+    } catch (error) {
+      const mapped = mapDbError(error);
+      if (mapped instanceof AppError) throw mapped;
+      if (mapped.kind !== 'booking-code-taken') throw new AppError('INTERNAL');
+      // 예약번호가 겹침: 새 번호로 다시
+    }
+  }
+  throw new AppError('INTERNAL');
 }

@@ -1,12 +1,18 @@
-import { adminBookingListQuerySchema } from '@shared/schemas/admin';
+import { adminBookingListQuerySchema, quickBookingBodySchema } from '@shared/schemas/admin';
 import { systemClock } from '@shared/time/kst';
 import { Hono } from 'hono';
 
 import { getDb } from '../db/client';
 import type { AppEnv } from '../env';
+import { AppError } from '../errors/app-error';
 import { parseInput } from '../lib/parse-input';
 import { ownerEmailOf } from '../middleware/admin-auth';
-import { cancelBooking, confirmBooking, listBookings } from '../services/admin-booking';
+import {
+  cancelBooking,
+  confirmBooking,
+  createQuickBooking,
+  listBookings,
+} from '../services/admin-booking';
 
 /** 사장님 예약 관리. 인증은 app.ts에서 /admin/* 전체에 붙인다 (admin-auth). */
 export const adminBookings = new Hono<AppEnv>()
@@ -17,6 +23,17 @@ export const adminBookings = new Hono<AppEnv>()
       date,
     });
     return c.json({ bookings });
+  })
+  .post('/admin/bookings', async (c) => {
+    const raw: unknown = await c.req.json().catch(() => {
+      throw new AppError('VALIDATION');
+    });
+    const input = parseInput(quickBookingBodySchema, raw);
+    const booking = await createQuickBooking(getDb(c.env), systemClock, input, {
+      studioId: c.env.STUDIO_ID,
+      ownerEmail: ownerEmailOf(c),
+    });
+    return c.json(booking, 201);
   })
   .post('/admin/bookings/:id/confirm', async (c) => {
     const booking = await confirmBooking(getDb(c.env), systemClock, {
