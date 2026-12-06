@@ -4,7 +4,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Availability, SlotState } from '@shared/schemas/availability';
 import { fixedClock, type KstDate } from '@shared/time/kst';
@@ -54,13 +54,13 @@ function serveAvailability(respond: (date: KstDate) => Promise<Response> | Respo
   );
 }
 
-function renderHome(url = '/') {
+function renderHome(url = '/', now = '2026-12-06 13:20') {
   const queryClient = createQueryClient();
   const router = createAppRouter(queryClient, {
     history: createMemoryHistory({ initialEntries: [url] }),
   });
   render(
-    <ClockContext value={fixedClock('2026-12-06 13:20')}>
+    <ClockContext value={fixedClock(now)}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
@@ -239,6 +239,103 @@ describe('홈 (층 지도)', () => {
       await userEvent.click(await screen.findByRole('button', { name: '다시 시도' }));
       // 확인
       expect(await screen.findByRole('link', { name: /^관현악 A/ })).toBeVisible();
+    });
+  });
+
+  describe('업체 소개', () => {
+    it('업체 이름과 한 줄 소개가 보인다', async () => {
+      // 실행
+      renderHome();
+      // 확인
+      expect(await screen.findByRole('heading', { level: 1, name: '샘플 스튜디오' })).toBeVisible();
+      expect(screen.getByText('피아노·관현악 연습실과 작은 아트홀')).toBeVisible();
+    });
+
+    it('영업시간이 "10:00~22:00"으로 보인다', async () => {
+      renderHome();
+      expect(await screen.findByText('10:00~22:00')).toBeVisible();
+    });
+
+    it('방 목록을 받으면 "1시간 8,000원부터"가 보인다', async () => {
+      renderHome();
+      expect(await screen.findByText('1시간 8,000원부터')).toBeVisible();
+    });
+
+    it('방 목록을 못 받아도 소개 글은 보이고 최저 가격 줄만 빠진다', async () => {
+      // 준비
+      server.use(http.get('/api/rooms', () => problem(404, 'NOT_FOUND')));
+      // 실행
+      renderHome();
+      // 확인
+      await screen.findByRole('button', { name: '다시 시도' });
+      expect(screen.getByText('피아노·관현악 연습실과 작은 아트홀')).toBeVisible();
+      expect(screen.queryByText(/원부터/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('영업이 끝난 뒤', () => {
+    const CLOSED_NOTE = '오늘 예약은 마감돼서 내일 기준으로 보여 드려요';
+
+    it('밤에 날짜 없이 들어오면 "내일 기준" 안내가 보이고 날짜 버튼은 내일 10:00이다', async () => {
+      // 실행
+      renderHome('/', '2026-12-06 21:30');
+      // 확인
+      expect(
+        await screen.findByRole('button', { name: '12월 7일 (월) · 10:00, 날짜와 시간 바꾸기' }),
+      ).toBeVisible();
+      expect(screen.getByText(CLOSED_NOTE)).toBeVisible();
+    });
+
+    it('밤이라도 주소에 날짜가 있으면 안내가 보이지 않는다', async () => {
+      renderHome('/?date=2026-12-08&hour=19', '2026-12-06 21:30');
+      await screen.findByRole('button', { name: '12월 8일 (화) · 19:00, 날짜와 시간 바꾸기' });
+      expect(screen.queryByText(CLOSED_NOTE)).not.toBeInTheDocument();
+    });
+
+    it('낮에 들어오면 안내가 보이지 않는다', async () => {
+      renderHome();
+      await screen.findByRole('button', { name: /날짜와 시간 바꾸기/ });
+      expect(screen.queryByText(CLOSED_NOTE)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('지도 아래 정보', () => {
+    it('이렇게 예약해요 3단계가 순서대로 읽힌다', async () => {
+      // 실행
+      renderHome();
+      // 확인
+      const section = await screen.findByRole('region', { name: '이렇게 예약해요' });
+      const steps = within(section).getAllByRole('listitem');
+      expect(steps.map((step) => within(step).getByRole('heading').textContent)).toEqual([
+        '방 고르기',
+        '시간 고르고 신청',
+        '계좌로 입금',
+      ]);
+    });
+
+    it('주소 복사를 누르면 주소가 복사되고 "주소를 복사했어요"가 보인다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderHome();
+      // 실행
+      await user.click(await screen.findByRole('button', { name: '주소 복사' }));
+      // 확인
+      expect(await navigator.clipboard.readText()).toBe('샘플시 샘플구 샘플로 12, 지하 1층');
+      expect(await screen.findByText('주소를 복사했어요')).toBeVisible();
+    });
+
+    it('복사가 막히면 주소를 길게 눌러 복사하라고 알린다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderHome();
+      const copyButton = await screen.findByRole('button', { name: '주소 복사' });
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('막힘'));
+      // 실행
+      await user.click(copyButton);
+      // 확인
+      expect(
+        await screen.findByText('복사하지 못했어요. 주소를 길게 눌러 복사해 주세요'),
+      ).toBeVisible();
     });
   });
 });

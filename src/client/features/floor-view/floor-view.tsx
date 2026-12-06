@@ -1,3 +1,5 @@
+import { Moon } from 'lucide-react';
+
 import { useIsDesktop } from '@client/hooks/use-is-desktop';
 
 import { FloorMap } from './components/floor-map';
@@ -14,15 +16,27 @@ import { countFreeRooms } from './utils/room-status';
 export type FloorViewProps = {
   when: When;
   onWhenChange: (when: When) => void;
+  /** 오늘 영업이 끝나 기본값이 내일로 넘어갔을 때 이유 한 줄을 보여준다 */
+  showClosedNote?: boolean;
 };
 
 /** 층 보기: 날짜·시간 버튼과 2D 층 지도 (ADR 25). 데이터와 계산은 여기, 배치는 틀 파일. */
-export function FloorView({ when, onWhenChange }: FloorViewProps) {
+export function FloorView({ when, onWhenChange, showClosedNote = false }: FloorViewProps) {
   const isDesktop = useIsDesktop();
   const orientation = isDesktop ? 'landscape' : 'portrait';
   const floor = useFloorView(when.date);
 
-  const whenButton = <WhenSheet when={when} onChange={onWhenChange} isDesktop={isDesktop} />;
+  const whenButton = (
+    <div className="flex flex-col gap-2">
+      <WhenSheet when={when} onChange={onWhenChange} isDesktop={isDesktop} />
+      {showClosedNote && (
+        <p className="flex items-center gap-1.5 text-caption text-ink-muted">
+          <Moon aria-hidden className="size-3.5" />
+          오늘 예약은 마감돼서 내일 기준으로 보여 드려요
+        </p>
+      )}
+    </div>
+  );
 
   let summary = null;
   let map;

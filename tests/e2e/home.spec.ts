@@ -37,6 +37,27 @@ test.describe('첫 화면', () => {
     await expect(page.getByRole('heading', { name: '아트홀' })).toBeVisible();
   });
 
+  test('업체 소개, 날짜·시간 버튼, 층 지도, 이렇게 예약해요가 위에서부터 이 순서로 보인다', async ({
+    page,
+  }) => {
+    // 실행
+    await page.goto('/');
+
+    // 확인
+    const parts = [
+      page.getByRole('heading', { level: 1, name: '샘플 스튜디오' }),
+      page.getByRole('button', { name: /날짜와 시간 바꾸기/ }),
+      page.getByRole('link', { name: /^아트홀/ }),
+      page.getByRole('heading', { name: '이렇게 예약해요' }),
+    ];
+    const tops: number[] = [];
+    for (const part of parts) {
+      await expect(part).toBeVisible();
+      tops.push((await part.boundingBox())?.y ?? Number.NaN);
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  });
+
   test('없는 화면 주소를 직접 열면 앱이 뜨고 "페이지를 찾을 수 없어요"를 보여준다', async ({
     page,
   }) => {
