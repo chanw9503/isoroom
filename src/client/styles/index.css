@@ -8,5 +8,7 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* 시간·금액의 숫자 폭을 맞춘다 */
+    font-variant-numeric: tabular-nums;
   }
 }

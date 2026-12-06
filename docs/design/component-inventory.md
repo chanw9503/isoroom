@@ -10,6 +10,8 @@
 - **끝나면:** 디자인 시스템(브랜드 기준표)에 이 부품들이 미리보기로 들어가고, 화면을 만들 때 여기서 고릅니다.
 - **확인:** 아래 "화면 → 부품" 표에서 빠진 화면이 없는지.
 
+디자인 시스템(브랜드 기준표): https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK
+
 기준 문서: [PRD 화면 구성](../product/prd.md), [모바일과 PC 구조](../architecture/overview.md), [컴포넌트 규칙](../../.claude/rules/frontend-components.md), [ADR 22 브랜드](../adr/0022-brand-oak-hall.md)
 
 ## 화면 → 부품
@@ -114,3 +116,14 @@
 2. **사진 넘겨보기:** CSS 스크롤 스냅으로 직접 만든다. `carousel`은 쓰지 않는다.
 3. **달력:** shadcn `calendar`를 PC와 사장님 화면에만 쓴다. 달력과 날짜를 주고받는 변환은 `kst.ts`에만 둔다(달력 안의 `Date`는 표시용). 폰 손님 화면은 가로 날짜 줄.
 4. **오류 색:** `#B3261E` (바탕 위 6.2:1, 흰 글자 6.5:1). 입력 오류와 위험 버튼에만.
+
+## 다음 할 일: 기본 부품을 디자인 시스템에 맞추기
+
+shadcn이 만든 원본은 우리 기준과 다른 곳이 있다. 화면을 만들기 전에 맞춘다 (별도 작업).
+
+- `button`: 기본 높이 32px → `h-control`(48px), 작은 크기 `h-control-dense`(40px), 아이콘 `size-touch-min`(44px)
+- `button`: `transition-all`, 누를 때 아래로 1px 이동 → `transform`만 0.97, `--duration-press`, 움직임 줄이기 대응
+- `button`: 못 누름을 흐림(opacity)만으로 표시 → 이유 글자와 함께
+- `button` 보조(outline): 테두리를 `border`(장식 선)가 아니라 `input`(`field-border`)으로
+- `button` 위험: 옅은 빨강 바탕 → `danger` 테두리 + 글자
+- 포커스: shadcn의 흐린 링 → `ink` 2px 테두리, 2px 띄움

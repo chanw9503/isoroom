@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import css from './tokens.css?raw';
+
 // 브랜드 결정: docs/adr/0022-brand-oak-hall.md. 누가 색을 바꿔 대비가 떨어지면 여기서 실패한다.
-const css = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8');
 
 /** tokens.css에서 `--color-<name>: #rrggbb;` 값을 읽는다. */
 function color(name: string): string {
