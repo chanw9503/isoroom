@@ -3,62 +3,28 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { RouterProvider } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { delay, http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { Availability, SlotState } from '@shared/schemas/availability';
 import { fixedClock, type KstDate } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
-import { fetchSampleFloorView } from '../features/floor-view/api/sample-floor-data';
-import type { FloorDay, FloorRoom, FloorView, HourState } from '../features/floor-view/types';
 import { ClockContext } from '../hooks/use-clock';
 import { createAppRouter } from '../router';
+import { problem, TEST_ROOMS } from '../test/msw/handlers';
+import { server } from '../test/msw/server';
 
-// 실제 빈 시간 API가 붙기 전까지 화면은 샘플 데이터를 받는다. 테스트는 그 자리를 바꿔 끼운다.
-vi.mock('../features/floor-view/api/sample-floor-data', () => ({
-  fetchSampleFloorView: vi.fn<(date: KstDate) => Promise<FloorView>>(),
-}));
-const fetchFloorView = vi.mocked(fetchSampleFloorView);
-
-function makeRoom(id: string, overrides: Partial<FloorRoom>): FloorRoom {
-  return {
-    id,
-    name: id,
-    kind: 'practice',
-    bookingMode: 'instant',
-    capacity: 2,
-    hourlyRate: 8000,
-    equipment: [],
-    layout3d: { x: 0, z: 0, width: 3, depth: 3 },
-    ...overrides,
-  };
-}
-
-const ROOMS: FloorRoom[] = [
-  makeRoom('hall', {
-    name: '아트홀',
-    kind: 'hall',
-    bookingMode: 'inquiry',
-    capacity: 40,
-    layout3d: { x: 0, z: 0, width: 10, depth: 12 },
-  }),
-  makeRoom('a', {
-    name: '관현악 A',
-    capacity: 6,
-    equipment: ['업라이트 피아노', '보면대 6개'],
-    layout3d: { x: 10, z: 0, width: 5, depth: 4 },
-  }),
-  makeRoom('p1', {
-    name: '피아노 1',
-    equipment: ['업라이트 피아노'],
-    layout3d: { x: 10, z: 4, width: 3, depth: 3 },
-  }),
-];
+// 방 목록은 기본 응답(TEST_ROOMS: 아트홀, 관현악 A, 피아노 1)을 쓰고, 빈 시간표만 날짜마다 정한다.
 
 /** 적지 않은 칸은 모두 빈 칸 */
-function makeDay(date: KstDate, states: Record<string, Record<number, HourState>> = {}): FloorDay {
+function makeDay(
+  date: KstDate,
+  states: Record<string, Record<number, SlotState>> = {},
+): Availability {
   return {
     date,
-    rooms: ROOMS.map((room) => ({
+    rooms: TEST_ROOMS.map((room) => ({
       roomId: room.id,
       hours: Array.from({ length: 12 }, (_, i) => {
         const hour = 10 + i;
@@ -70,13 +36,22 @@ function makeDay(date: KstDate, states: Record<string, Record<number, HourState>
 
 // 12/6: 16시 관현악 A는 입금 대기, 17시는 두 방 모두 차서 마감
 // 12/7: 10시 마감
-const DAYS: Record<KstDate, FloorDay> = {
+const DAYS: Record<KstDate, Availability> = {
   '2026-12-06': makeDay('2026-12-06', { a: { 16: 'pending', 17: 'booked' }, p1: { 17: 'booked' } }),
   '2026-12-07': makeDay('2026-12-07', { a: { 10: 'booked' }, p1: { 10: 'booked' } }),
 };
 
-function viewOf(date: KstDate): FloorView {
-  return { rooms: ROOMS, day: DAYS[date] ?? makeDay(date) };
+function dayOf(date: KstDate): Availability {
+  return DAYS[date] ?? makeDay(date);
+}
+
+/** GET /api/availability?date= 응답을 날짜별로 정한다 */
+function serveAvailability(respond: (date: KstDate) => Promise<Response> | Response) {
+  server.use(
+    http.get('/api/availability', ({ request }) =>
+      respond(new URL(request.url).searchParams.get('date') ?? ''),
+    ),
+  );
 }
 
 function renderHome(url = '/') {
@@ -100,8 +75,7 @@ async function openWhenSheet() {
 }
 
 beforeEach(() => {
-  fetchFloorView.mockReset();
-  fetchFloorView.mockImplementation((date) => Promise.resolve(viewOf(date)));
+  serveAvailability((date) => HttpResponse.json(dayOf(date)));
 });
 
 describe('홈 (층 지도)', () => {
@@ -232,9 +206,10 @@ describe('홈 (층 지도)', () => {
       // 준비: 12/8은 아직 응답이 오지 않는다
       const { router } = renderHome();
       await screen.findByRole('link', { name: /^관현악 A/ });
-      fetchFloorView.mockImplementation((date) =>
-        date === '2026-12-08' ? new Promise(() => {}) : Promise.resolve(viewOf(date)),
-      );
+      serveAvailability(async (date) => {
+        if (date === '2026-12-08') await delay('infinite');
+        return HttpResponse.json(dayOf(date));
+      });
       // 실행
       await router.navigate({ to: '/', search: { date: '2026-12-08', hour: 19 } });
       // 확인
@@ -248,14 +223,17 @@ describe('홈 (층 지도)', () => {
 
   describe('불러오기', () => {
     it('불러오는 중에는 자리 모양을 보여준다', async () => {
-      fetchFloorView.mockImplementation(() => new Promise(() => {}));
+      serveAvailability(async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      });
       renderHome();
       expect(await screen.findByRole('status', { name: '층 지도를 불러오는 중' })).toBeVisible();
     });
 
     it('못 불러오면 "다시 시도"가 보이고, 누르면 다시 불러온다', async () => {
       // 준비
-      fetchFloorView.mockRejectedValueOnce(new Error('연결 끊김'));
+      server.use(http.get('/api/availability', () => problem(404, 'NOT_FOUND'), { once: true }));
       renderHome();
       // 실행
       await userEvent.click(await screen.findByRole('button', { name: '다시 시도' }));

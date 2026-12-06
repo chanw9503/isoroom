@@ -1,0 +1,74 @@
+import { http, HttpResponse } from 'msw';
+
+import type { ErrorCode } from '@shared/errors/error-codes';
+import type { ProblemDetails } from '@shared/errors/problem-details';
+import type { Availability } from '@shared/schemas/availability';
+import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
+
+// 화면 테스트의 기본 서버 응답 (.claude/rules/testing.md). 운영 코드에서 가져오지 않는다.
+// 테스트마다 다른 응답이 필요하면 그 테스트 안에서 server.use(...)로 바꾼다.
+
+export const TEST_ROOMS: RoomSummary[] = [
+  {
+    id: 'hall',
+    name: '아트홀',
+    kind: 'hall',
+    bookingMode: 'inquiry',
+    capacity: 40,
+    hourlyRate: 50000,
+    equipment: [],
+    layout3d: { x: 0, z: 0, width: 10, depth: 12 },
+  },
+  {
+    id: 'a',
+    name: '관현악 A',
+    kind: 'practice',
+    bookingMode: 'instant',
+    capacity: 6,
+    hourlyRate: 12000,
+    equipment: ['업라이트 피아노', '보면대 6개'],
+    layout3d: { x: 10, z: 0, width: 5, depth: 4 },
+  },
+  {
+    id: 'p1',
+    name: '피아노 1',
+    kind: 'practice',
+    bookingMode: 'instant',
+    capacity: 2,
+    hourlyRate: 8000,
+    equipment: ['업라이트 피아노'],
+    layout3d: { x: 10, z: 4, width: 3, depth: 3 },
+  },
+];
+
+export const TEST_FLOOR: FloorLayout = {
+  width: 20,
+  depth: 12,
+  doors: [{ x: 20, z: 8, length: 3, axis: 'z', kind: 'entrance' }],
+};
+
+/** 그날 모든 칸이 비어 있는 시간표 */
+export function freeDay(date: string): Availability {
+  return {
+    date,
+    rooms: TEST_ROOMS.map((room) => ({
+      roomId: room.id,
+      hours: Array.from({ length: 12 }, (_, i) => ({ hour: 10 + i, state: 'free' as const })),
+    })),
+  };
+}
+
+export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDetails> {
+  return HttpResponse.json(
+    { type: 'about:blank', title: code, status, code, requestId: 'req-test' },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+export const handlers = [
+  http.get('/api/rooms', () => HttpResponse.json({ rooms: TEST_ROOMS, floorLayout: TEST_FLOOR })),
+  http.get('/api/availability', ({ request }) => {
+    const date = new URL(request.url).searchParams.get('date') ?? '';
+    return HttpResponse.json(freeDay(date));
+  }),
+];

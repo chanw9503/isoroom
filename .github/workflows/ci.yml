@@ -51,6 +51,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 브라우저 설치
         run: pnpm exec playwright install --with-deps chromium webkit
+      - name: 로컬 DB 준비 (표 만들기 + 샘플 스튜디오)
+        run: pnpm db:migrate:local && pnpm db:seed:local
       - name: 폰(iPhone)·PC 화면 흐름
         run: pnpm test:e2e --project=mobile-safari --project=desktop
       - name: 실패하면 기록 올리기

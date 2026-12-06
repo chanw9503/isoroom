@@ -12,8 +12,8 @@ import { EquipmentIcons } from './equipment-icons';
 export type FloorMapProps = {
   rooms: FloorRoom[];
   day: FloorDay;
-  /** 층 크기와 문. 없으면 방만 그린다 */
-  layout?: FloorLayout;
+  /** 층 크기와 문 */
+  layout: FloorLayout;
   when: When;
   orientation: MapOrientation;
   /** 새 날짜를 불러오는 중이라 보이는 상태가 이전 날짜 것일 때 */
@@ -23,7 +23,7 @@ export type FloorMapProps = {
 /** 위에서 본 층 지도. 방을 누르면 방 보기로 간다. */
 export function FloorMap({ rooms, day, layout, when, orientation, isStale }: FloorMapProps) {
   const { rects, aspect } = toMapRects(rooms, orientation);
-  const doors = layout ? toMapDoors(layout.doors, layout, orientation) : [];
+  const doors = toMapDoors(layout.doors, layout, orientation);
 
   return (
     <div

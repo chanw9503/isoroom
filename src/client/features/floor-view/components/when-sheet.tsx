@@ -1,5 +1,4 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronDown, ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 
@@ -10,7 +9,7 @@ import { useClock } from '@client/hooks/use-clock';
 import { cn } from '@client/lib/cn';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 
-import { floorViewQueries } from '../api/floor-view-queries';
+import { useFloorView } from '../hooks/use-floor-view';
 import type { When } from '../types';
 import { isHourFull } from '../utils/room-status';
 import { bookableDates, isHourPast, OPEN_HOURS } from '../utils/when';
@@ -70,12 +69,15 @@ function WhenSheetBody({ when, onSelect }: { when: When; onSelect: (when: When) 
   const dates = bookableDates(clock);
   const [draftDate, setDraftDate] = useState<KstDate>(when.date);
   const [view, setView] = useState<'week' | 'calendar'>('week');
-  const draft = useQuery(floorViewQueries.byDate(draftDate));
+  const draft = useFloorView(draftDate);
+  // 다른 날을 불러오는 동안에는 이전 날의 "마감"을 믿지 않고 모두 막는다
+  const isDraftLoading = !draft.data || draft.isPlaceholderData;
 
   const chips = OPEN_HOURS.map((hour) => ({
     hour,
     isPast: isHourPast(clock, { date: draftDate, hour }),
-    isFull: draft.data ? isHourFull(draft.data.rooms, draft.data.day, hour) : false,
+    isFull:
+      draft.data && !isDraftLoading ? isHourFull(draft.data.rooms, draft.data.day, hour) : false,
   }));
 
   function handleCalendarSelect(date: KstDate) {
@@ -123,7 +125,7 @@ function WhenSheetBody({ when, onSelect }: { when: When; onSelect: (when: When) 
           <HourChips
             chips={chips}
             selected={draftDate === when.date ? when.hour : undefined}
-            isLoading={!draft.data}
+            isLoading={isDraftLoading}
             onSelect={(hour) => onSelect({ date: draftDate, hour })}
           />
           <p className="mt-3 text-caption text-ink-muted">
