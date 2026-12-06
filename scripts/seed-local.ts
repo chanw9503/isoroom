@@ -16,6 +16,22 @@ const layout3dSchema = z.object({
   depth: z.number().positive(),
 });
 
+// src/shared/schemas/room.ts의 floorDoorSchema와 같은 모양
+const floorDoorSchema = z.object({
+  x: z.number(),
+  z: z.number(),
+  length: z.number().positive(),
+  axis: z.enum(['x', 'z']),
+  kind: z.enum(['room', 'entrance']),
+});
+
+// 손님 화면에 나가는 width·depth·doors는 검사하고, 벽·창문 같은 나머지는 그대로 둔다
+const floorLayoutSchema = z.looseObject({
+  width: z.number().positive(),
+  depth: z.number().positive(),
+  doors: z.array(floorDoorSchema),
+});
+
 const roomSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+_[a-z0-9-]+$/),
   name: z.string().min(1),
@@ -40,7 +56,7 @@ export const seedSchema = z
       doorGuide: z.string().min(1),
       ownerPhone: z.string().regex(/^01\d{8,9}$/),
       ownerEmail: z.email(),
-      floorLayout: z.record(z.string(), z.unknown()),
+      floorLayout: floorLayoutSchema,
     }),
     rooms: z.array(roomSchema).min(1),
   })
