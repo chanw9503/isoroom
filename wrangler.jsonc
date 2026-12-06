@@ -20,6 +20,10 @@
       "migrations_dir": "migrations",
     },
   ],
+  "vars": {
+    // 이 서버가 맡은 업체. POC는 샘플 스튜디오 하나
+    "STUDIO_ID": "sample-studio",
+  },
   "triggers": {
     "crons": ["*/5 * * * *"],
   },
