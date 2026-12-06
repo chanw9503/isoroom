@@ -17,7 +17,6 @@ import { useRoom } from '../features/room-view/hooks/use-room';
 import { RoomViewDesktop } from '../features/room-view/room-view-desktop';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
-import { hourLabel } from '../lib/kst-format';
 import { RoomPageSkeleton } from './room-page-skeleton';
 
 const timeRoute = getRouteApi('/rooms/$roomId/time');
@@ -103,10 +102,7 @@ export function RoomTimePage() {
         >
           <ChevronLeft aria-hidden className="size-5.5" />
         </Link>
-        <span className="text-sub font-medium text-ink-sub">
-          {room.name}
-          {range ? ` · ${hourLabel(range.from)}` : ''}
-        </span>
+        <span className="text-sub font-medium text-ink-sub">{room.name}</span>
       </div>
       <main className="flex flex-1 flex-col px-5 pt-2">{picker}</main>
     </div>

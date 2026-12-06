@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Clock3, Plus } from 'lucide-react';
 
 import { cn } from '@client/lib/cn';
@@ -37,6 +37,12 @@ export function HourGrid({ cells, range, isStale, onTap }: HourGridProps) {
   const first = cells[0]?.hour ?? 0;
   const rowOf = (hour: number) => hour - first + 1;
   const blocks = toBlocks(cells, range);
+  const selectedRef = useRef<HTMLButtonElement>(null);
+
+  // 처음 열 때 고른 시간이 화면 밖이면 보이게 한다 (폰에서 저녁 시간을 고르고 들어온 경우)
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView?.({ block: 'center' });
+  }, []);
 
   return (
     <fieldset
@@ -61,7 +67,7 @@ export function HourGrid({ cells, range, isStale, onTap }: HourGridProps) {
           className="col-start-2 py-0.75"
           style={{ gridRow: `${rowOf(block.from)} / ${rowOf(block.to)}` }}
         >
-          <BlockCell block={block} isStale={isStale} onTap={onTap} />
+          <BlockCell block={block} isStale={isStale} onTap={onTap} selectedRef={selectedRef} />
         </div>
       ))}
     </fieldset>
@@ -75,10 +81,12 @@ function BlockCell({
   block,
   isStale,
   onTap,
+  selectedRef,
 }: {
   block: Block;
   isStale: boolean;
   onTap: (hour: number) => void;
+  selectedRef: RefObject<HTMLButtonElement | null>;
 }) {
   const hours = block.to - block.from;
   switch (block.kind) {
@@ -101,6 +109,7 @@ function BlockCell({
     case 'selected':
       return (
         <button
+          ref={selectedRef}
           type="button"
           disabled={isStale}
           aria-label={`고른 시간 ${hourLabel(block.from)}~${hourLabel(block.to)}, 누르면 다시 고르기`}

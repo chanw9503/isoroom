@@ -61,7 +61,9 @@ export function TimePicker({
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div>
-        <Heading className="text-page-title font-bold">언제 연습할까요?</Heading>
+        <Heading className="text-page-title font-bold">
+          {room.bookingMode === 'inquiry' ? '언제 쓰실 건가요?' : '언제 연습할까요?'}
+        </Heading>
         <p className="mt-1.5 text-sub text-ink-sub">시작 시간과 끝 시간을 차례로 눌러요.</p>
       </div>
       <div className="border-b border-rule pb-3">
@@ -121,7 +123,7 @@ function NextBar({
         )}
       </div>
       {!isLongEnough && (
-        <p className="text-small text-danger">
+        <p className="text-small text-ink-sub">
           {room.kind === 'hall' ? '아트홀은' : '이 방은'} {POLICY.minHours[room.bookingMode]}시간
           이상 빌릴 수 있어요
         </p>

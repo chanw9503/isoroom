@@ -22,7 +22,7 @@ export function RoomViewDesktop({ header, back, photo, facts, panel }: RoomViewD
         </main>
         <aside
           aria-label="예약"
-          className="sticky top-0 flex h-dvh w-[480px] shrink-0 flex-col border-l border-rule px-8 pt-5 pb-7"
+          className="sticky top-0 flex h-[calc(100dvh-4rem)] w-[480px] shrink-0 flex-col overflow-y-auto border-l border-rule px-8 pt-5 pb-7 [--spacing-time-row:36px]"
         >
           {panel}
         </aside>
