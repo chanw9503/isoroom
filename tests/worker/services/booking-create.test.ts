@@ -453,6 +453,21 @@ describe('예약 신청', () => {
       expect((await rowsOf(room.id)).bookings).toHaveLength(1);
     });
 
+    it('그사이 입금 기한이 지났으면 확인 화면과 같이 만료로 보여준다', async () => {
+      // 준비
+      const { studio, room } = await setup();
+      const body = input(room.id);
+      const key = crypto.randomUUID();
+      const first = await create(studio.id, body, { key });
+
+      // 실행 (기한 = 12/06 15:00)
+      const later = await create(studio.id, body, { key, at: fixedClock('2026-12-06 15:00') });
+
+      // 확인
+      expect(first.booking.status).toBe('pending_payment');
+      expect(later.booking.status).toBe('expired');
+    });
+
     it('키는 같은데 내용이 다르면 IDEMPOTENCY_MISMATCH다', async () => {
       // 준비
       const { studio, room } = await setup();
@@ -549,6 +564,24 @@ describe('예약 신청', () => {
       // 확인
       await expect(result).rejects.toBeInstanceOf(AppError);
       await expect(result).rejects.toMatchObject({ code: 'INTERNAL' });
+    });
+  });
+
+  describe('확인 토큰 설정', () => {
+    it('토큰 비밀값이 비어 있으면 INTERNAL이고 아무것도 저장하지 않는다', async () => {
+      // 준비
+      const { studio, room } = await setup();
+
+      // 실행
+      const result = createBooking(getDb(env), clock, input(room.id), {
+        studioId: studio.id,
+        idempotencyKey: crypto.randomUUID(),
+        tokenSecret: '',
+      });
+
+      // 확인
+      await expect(result).rejects.toMatchObject({ code: 'INTERNAL' });
+      expect((await rowsOf(room.id)).bookings).toEqual([]);
     });
   });
 
