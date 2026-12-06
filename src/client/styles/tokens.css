@@ -1,51 +1,117 @@
 /*
- * 디자인 토큰. 화면 코드에 색·글꼴 값을 직접 쓰지 않고 여기 이름으로 쓴다.
- * 규칙: .claude/rules/frontend-components.md
+ * 디자인 토큰: 조용한 화면 + 3D 방 하나 (docs/adr/0023-quiet-screens-one-3d-room.md).
+ * 디자인 시스템과 같은 이름·값이다: https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK
+ * 화면 코드에 색·글꼴 값을 직접 쓰지 않고 여기 이름으로 쓴다. 값을 바꾸려면 ADR부터.
+ * 글자 대비와 이름 겹침은 tokens.test.ts가 확인한다.
  */
 
 @theme {
-  /* 공간의 재료: 월넛 나무, 아이보리 벽, 피아노 블랙 */
-  --color-walnut: #6b4a33;
-  --color-ivory: #f7f2e8;
-  --color-piano-black: #141414;
-  /* 눈에 띄어야 하는 곳 (선택한 방, 주요 안내). shadcn의 accent(옅은 강조)와 이름이 겹치지 않게 highlight */
-  --color-highlight: #d9822b;
+  /* 화면: 흰 바탕에 중립 회색. 따뜻한 색은 3D 방 안에만 쓴다 */
+  --color-paper: #ffffff; /* 바탕 */
+  --color-surface: #f6f5f3; /* 옅은 면: 요약, 입금 안내처럼 묶어 보여줄 때만 */
+  --color-card: #ffffff; /* 떠 있는 칸, 아래 고정 바 */
+  --color-ink: #161412; /* 글자, 주 버튼, 고른 시간 (피아노 블랙) */
+  --color-on-ink: #ffffff; /* ink 위의 글자 */
+  --color-ink-sub: #5c5a57; /* 설명 문장 */
+  --color-ink-muted: #6e6b66; /* 라벨, 시간 눈금 */
+  --color-rule: #ecebe8; /* 구분선 */
+  --color-control-border: #e3e2df; /* 글자가 있는 알약 버튼의 테두리 (장식) */
+  --color-field-border: #8f8b85; /* 입력칸 밑줄 (바탕 위 3:1 이상) */
+  --color-danger: #b3261e; /* 입력 오류, 위험 버튼만 */
 
-  /* 예약 상태 색: 평면도·3D·시간표가 같이 쓴다 */
-  --color-status-available: #2f9e6b;
-  --color-status-pending: #d49a00;
-  --color-status-in-use: #c2410c;
+  /* 재료: 3D 방, 심볼. 글자로 쓰지 않는다 */
+  --color-oak: #c69c6d;
+  --color-oak-stripe: #b98f61;
+  --color-glow: #f3d9a6;
+  --color-floor: #f5f3ef;
 
+  /* 예약 상태: 색만으로 구분하지 않고 글자("예약됨", "예약 중")와 아이콘을 함께 쓴다 */
+  --color-status-open-ink: #2a7350; /* 가능 (관리자 표 등에서 글자로) */
+  --color-status-held-ink: #8c580d; /* 예약 중 / 입금 대기 */
+  --color-status-held-bg: #fbf3e4;
+  --color-status-busy-ink: #66635e; /* 예약됨 */
+  --color-status-busy-bg: #f2f1ef;
+
+  /* 글자: Pretendard 하나. 큰 글자일수록 자간을 조금 좁힌다 */
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, sans-serif;
+  --text-page-title: 24px;
+  --text-page-title--line-height: 32px;
+  --text-page-title--letter-spacing: -0.6px;
+  --text-section: 17px;
+  --text-section--line-height: 24px;
+  --text-section--letter-spacing: -0.3px;
+  --text-figure: 20px;
+  --text-figure--line-height: 28px;
+  --text-figure--letter-spacing: -0.4px;
+  --text-field: 20px; /* 입력칸에 적은 값 */
+  --text-field--line-height: 28px;
+  --text-field--letter-spacing: -0.4px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-sub: 15px;
+  --text-sub--line-height: 22px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+
+  /* 크기: h-cta, h-time-row 처럼 쓴다. 간격은 Tailwind 기본 4px 단위 그대로 */
+  --spacing-touch-min: 44px;
+  --spacing-cta: 56px; /* 화면 아래 주 버튼 */
+  --spacing-control: 48px;
+  --spacing-control-dense: 40px;
+  --spacing-time-row: 46px; /* 하루 시간표 한 시간 */
+  --spacing-day: 40px; /* 주간 날짜 동그라미 */
+
+  /* 모서리: 역할마다 다르다 */
+  --radius-sm: 8px; /* 작은 배지 */
+  --radius-md: 10px; /* 시간 블록, 작은 버튼 */
+  --radius-lg: 14px; /* 주 버튼 */
+  --radius-xl: 16px; /* 옅은 면 묶음 */
+  --radius-2xl: 20px; /* 아래에서 올라오는 창 */
+
+  /* 그림자는 두 가지뿐. 화면 안 묶음은 그림자 대신 옅은 면 */
+  --shadow-sheet: 0 -8px 24px rgb(22 20 18 / 0.12);
+  --shadow-pop: 0 8px 24px rgb(22 20 18 / 0.14);
 }
 
-/* shadcn 부품이 쓰는 의미 토큰을 우리 색에 연결한다 */
 :root {
-  --radius: 0.625rem;
-  --background: var(--color-ivory);
-  --foreground: var(--color-piano-black);
-  --card: #fffdf8;
-  --card-foreground: var(--color-piano-black);
-  --popover: #fffdf8;
-  --popover-foreground: var(--color-piano-black);
-  --primary: var(--color-walnut);
-  --primary-foreground: var(--color-ivory);
-  --secondary: #ece4d6;
-  --secondary-foreground: var(--color-piano-black);
-  --muted: #ece4d6;
-  --muted-foreground: #5c5349;
-  --accent: #ece4d6;
-  --accent-foreground: var(--color-piano-black);
-  --destructive: #b42318;
-  --border: #ddd3c3;
-  --input: #ddd3c3;
-  --ring: var(--color-walnut);
+  /* 겹침 순서 */
+  --z-bar: 10;
+  --z-sheet: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  /* 움직임 (prefers-reduced-motion이면 쓰지 않는다) */
+  --duration-press: 120ms;
+  --duration-panel: 200ms;
+
+  /* shadcn 부품이 쓰는 의미 토큰을 브랜드 색에 연결한다 */
+  --radius: 14px;
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-card);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-card);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-on-ink);
+  --secondary: var(--color-surface);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-surface);
+  --muted-foreground: var(--color-ink-muted);
+  --accent: var(--color-surface);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-danger);
+  --border: var(--color-rule);
+  --input: var(--color-field-border);
+  --ring: var(--color-ink);
 }
 
+/* card는 브랜드 토큰(--color-card)과 이름이 같아 여기서 다시 잇지 않는다 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -61,8 +127,4 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
 }

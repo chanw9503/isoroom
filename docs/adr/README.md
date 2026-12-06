@@ -25,3 +25,5 @@
 | [019](0019-human-merges-and-deploys.md) | 코드는 PR로만 올리고, 병합·배포·운영 DB 변경은 사람이 한다 | 채택 |
 | [020](0020-tdd-strategy.md) | 테스트 목록부터 쓰고, 통합 테스트 중심으로 TDD 한다 | 채택 |
 | [021](0021-internal-error-name-in-logs.md) | 500 에러 로그에는 에러 종류 이름도 남긴다 | 채택 |
+| [022](0022-brand-oak-hall.md) | 브랜드는 실제 방의 재료에서 뽑은 "오크 홀"로 한다 | 대체됨 (→ 023) |
+| [023](0023-quiet-screens-one-3d-room.md) | 화면은 조용하게, 눈에 띄는 건 3D 방 하나로 한다 | 채택 |
