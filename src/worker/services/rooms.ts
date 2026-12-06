@@ -15,6 +15,7 @@ function toSummary(room: RoomRow): RoomSummary {
     capacity: room.capacity,
     hourlyRate: room.hourlyRate,
     equipment: room.equipment,
+    layout3d: room.layout3d,
   };
 }
 
@@ -26,5 +27,5 @@ export async function listRooms(db: Db, studioId: string): Promise<RoomSummary[]
 export async function getRoom(db: Db, studioId: string, roomId: string): Promise<RoomDetail> {
   const room = await findActiveRoom(db, studioId, roomId);
   if (!room) throw new AppError('NOT_FOUND');
-  return { ...toSummary(room), layout3d: room.layout3d, gltfUrl: room.gltfUrl };
+  return { ...toSummary(room), gltfUrl: room.gltfUrl };
 }

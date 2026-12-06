@@ -181,7 +181,7 @@ erDiagram
 | capacity | INTEGER | NN, CHECK > 0 | 정원 |
 | hourly_rate | INTEGER | NN, CHECK ≥ 0 | 시간당 요금(원) |
 | equipment | TEXT(JSON) | NN, 기본 `'[]'` | 장비 목록 |
-| layout_3d | TEXT(JSON) | NN | 3D 배치·치수 |
+| layout_3d | TEXT(JSON) | NN | 층 평면의 자리 `{x, z, width, depth}`(미터). 방 목록 API가 그대로 주고, 홈 지도와 3D가 같이 쓴다 |
 | gltf_url | TEXT | NULL | 3D 모델 파일이 있으면 |
 | sort_order | INTEGER | NN | 목록 순서 |
 | is_active | INTEGER(boolean) | NN, 기본 1 | 예약 받는 방인지 |

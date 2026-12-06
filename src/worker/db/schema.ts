@@ -4,6 +4,7 @@
  * - 시각 기본값(CURRENT_TIMESTAMP)을 쓰지 않는다. `*_at`은 서버가 kst.ts로 넣는 UTC 밀리초.
  * - 영업시간 같은 정책 값은 CHECK에 넣지 않는다 (SQLite는 CHECK를 바꾸려면 표를 다시 만들어야 함).
  */
+import type { Layout3d } from '@shared/schemas/room';
 import {
   ACTORS,
   BOOKING_MODES,
@@ -72,7 +73,7 @@ export const rooms = sqliteTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
-    layout3d: text('layout_3d', { mode: 'json' }).notNull(),
+    layout3d: text('layout_3d', { mode: 'json' }).$type<Layout3d>().notNull(),
     gltfUrl: text(),
     sortOrder: integer().notNull(),
     isActive: integer({ mode: 'boolean' }).notNull().default(true),

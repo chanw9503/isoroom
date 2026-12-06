@@ -45,7 +45,7 @@ export async function insertRoom(
     bookingMode: 'instant' as const,
     capacity: 4,
     hourlyRate: 8000,
-    layout3d: {},
+    layout3d: { x: 0, z: 0, width: 3, depth: 3 },
     sortOrder: 0,
     createdAt: AT,
     updatedAt: AT,

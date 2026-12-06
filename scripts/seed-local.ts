@@ -8,6 +8,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 
+// src/shared/schemas/room.ts의 layout3dSchema와 같은 모양 (scripts는 src를 import하지 않는다)
+const layout3dSchema = z.object({
+  x: z.number(),
+  z: z.number(),
+  width: z.number().positive(),
+  depth: z.number().positive(),
+});
+
 const roomSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+_[a-z0-9-]+$/),
   name: z.string().min(1),
@@ -16,7 +24,7 @@ const roomSchema = z.object({
   capacity: z.number().int().positive(),
   hourlyRate: z.number().int().nonnegative(),
   equipment: z.array(z.string()),
-  layout3d: z.record(z.string(), z.unknown()),
+  layout3d: layout3dSchema,
   sortOrder: z.number().int(),
 });
 
