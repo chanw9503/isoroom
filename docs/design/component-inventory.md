@@ -151,13 +151,10 @@
 3. **달력:** shadcn `calendar`를 PC와 사장님 화면에만 쓴다. 달력과 날짜를 주고받는 변환은 `kst.ts`에만 둔다(달력 안의 `Date`는 표시용). 폰 손님 화면은 가로 날짜 줄.
 4. **오류 색:** `#B3261E` (바탕 위 6.2:1, 흰 글자 6.5:1). 입력 오류와 위험 버튼에만.
 
-## 다음 할 일: 기본 부품을 디자인 시스템에 맞추기
+## 기본 부품을 디자인 시스템에 맞추기
 
-shadcn이 만든 원본은 우리 기준과 다른 곳이 있다. 화면을 만들기 전에 맞춘다 (별도 작업).
+shadcn이 만든 원본은 우리 기준과 다른 곳이 있어서, 넣을 때 맞춘다. 클래스 합치기는 `cn`이 아니라 `@client/lib/cn`을 쓴다 (우리 글자 크기 이름을 알아야 `text-danger` 같은 색을 지우지 않는다).
 
-- `button`: 기본 높이 32px → 아래 주 버튼 `h-cta`(56px), 보통 `h-control`(48px), 작은 크기 `h-control-dense`(40px), 아이콘 `size-touch-min`(44px)
-- `button`: `transition-all`, 누를 때 아래로 1px 이동 → `transform`만 0.97, `--duration-press`, 움직임 줄이기 대응
-- `button`: 못 누름을 흐림(opacity)만으로 표시 → 이유 글자와 함께
-- `button` 보조(outline): 테두리를 `border`(장식 선)가 아니라 `input`(`field-border`)으로
-- `button` 위험: 옅은 빨강 바탕 → `danger` 테두리 + 글자
-- 포커스: shadcn의 흐린 링 → `ink` 2px 테두리, 2px 띄움
+- `button` (#29에서 맞춤): 크기 `default` 48 / `cta` 56(화면 아래, 폭 전체) / `sm`·`pill`·`icon` 44. 종류 `default`(주) / `secondary`(옅은 면) / `outline`(알약 테두리) / `ghost`(글자) / `destructive`(오류 색 테두리와 글자) / `link`. 못 누름은 옅은 면 + 이유 글자, 누름은 0.98, 포커스는 `ink` 2px.
+- 사장님 PC 화면처럼 마우스로만 쓰는 곳에서 더 촘촘해야 하면 `lg:h-control-dense`(40)를 더한다. 폰에서는 44px 아래로 내리지 않는다.
+- 아직 넣지 않은 부품(`input`, `field`, `drawer`, `dialog`, `tabs`, `toggle-group` 등)은 M2에서 처음 쓸 때 같은 기준으로 맞춘다. 입력칸은 상자 대신 밑줄 하나(`field-border` 1px, 포커스 `ink` 2px, 오류 `danger` 2px), 값은 `text-field` 20px.
