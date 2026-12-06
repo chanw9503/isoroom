@@ -1,6 +1,6 @@
 import type { KstDate } from '@shared/time/kst';
 
-import type { FloorDay, FloorRoom, FloorView, HourState } from '../types';
+import type { FloorDay, FloorLayout, FloorRoom, FloorView, HourState } from '../types';
 
 /**
  * 샘플 데이터. M1의 방 목록·빈 시간 API(이슈 #35)가 병합되면 이 파일을 지우고
@@ -69,6 +69,24 @@ const SAMPLE_ROOMS: FloorRoom[] = [
   },
 ];
 
+/**
+ * 층 크기와 문. 시안과 같은 자리다. 샘플 배치에서 관현악 A·B는 복도에 닿지 않아 문이 옆 방 쪽으로 나 있다.
+ * 실제 업체 배치(`floorLayout.doors`)가 들어오면 바뀐다.
+ */
+const SAMPLE_FLOOR: FloorLayout = {
+  width: 20,
+  depth: 12,
+  doors: [
+    { x: 10, z: 8.75, length: 0.9, axis: 'z', kind: 'room' },
+    { x: 12.05, z: 4, length: 0.9, axis: 'x', kind: 'room' },
+    { x: 17.05, z: 4, length: 0.9, axis: 'x', kind: 'room' },
+    { x: 11.05, z: 7, length: 0.9, axis: 'x', kind: 'room' },
+    { x: 14.05, z: 7, length: 0.9, axis: 'x', kind: 'room' },
+    { x: 17.55, z: 8, length: 0.9, axis: 'x', kind: 'room' },
+    { x: 20, z: 8.5, length: 3, axis: 'z', kind: 'entrance' },
+  ],
+};
+
 /** 날짜·방·시간마다 늘 같은 상태가 나오는 가짜 시간표 (저녁일수록 많이 찬다) */
 function sampleState(date: KstDate, roomId: string, hour: number): HourState {
   let hash = 0;
@@ -91,5 +109,5 @@ export function fetchSampleFloorView(date: KstDate): Promise<FloorView> {
       })),
     })),
   };
-  return Promise.resolve({ rooms: SAMPLE_ROOMS, day });
+  return Promise.resolve({ rooms: SAMPLE_ROOMS, day, floor: SAMPLE_FLOOR });
 }

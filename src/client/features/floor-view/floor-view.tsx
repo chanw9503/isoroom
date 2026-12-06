@@ -27,7 +27,7 @@ export function FloorView({ when, onWhenChange }: FloorViewProps) {
   let summary = null;
   let map;
   if (floor.data) {
-    const { rooms, day } = floor.data;
+    const { rooms, day, floor: layout } = floor.data;
     const instantCount = rooms.filter((r) => r.bookingMode === 'instant').length;
     summary = (
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -42,6 +42,7 @@ export function FloorView({ when, onWhenChange }: FloorViewProps) {
       <FloorMap
         rooms={rooms}
         day={day}
+        layout={layout}
         when={when}
         orientation={orientation}
         isStale={floor.isPlaceholderData}

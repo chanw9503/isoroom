@@ -3,15 +3,17 @@ import { Link } from '@tanstack/react-router';
 import { STATUS_LABEL, StatusBadge } from '@client/components/common/status-badge';
 import { cn } from '@client/lib/cn';
 
-import type { FloorDay, FloorRoom, RoomStatus, When } from '../types';
+import type { FloorDay, FloorLayout, FloorRoom, RoomStatus, When } from '../types';
 import { equipmentIcons } from '../utils/equipment';
-import { toMapRects, type MapOrientation } from '../utils/map-rects';
+import { toMapDoors, toMapRects, type MapDoor, type MapOrientation } from '../utils/map-rects';
 import { roomStatusAt } from '../utils/room-status';
 import { EquipmentIcons } from './equipment-icons';
 
 export type FloorMapProps = {
   rooms: FloorRoom[];
   day: FloorDay;
+  /** 층 크기와 문. 없으면 방만 그린다 */
+  layout?: FloorLayout;
   when: When;
   orientation: MapOrientation;
   /** 새 날짜를 불러오는 중이라 보이는 상태가 이전 날짜 것일 때 */
@@ -19,8 +21,9 @@ export type FloorMapProps = {
 };
 
 /** 위에서 본 층 지도. 방을 누르면 방 보기로 간다. */
-export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapProps) {
+export function FloorMap({ rooms, day, layout, when, orientation, isStale }: FloorMapProps) {
   const { rects, aspect } = toMapRects(rooms, orientation);
+  const doors = layout ? toMapDoors(layout.doors, layout, orientation) : [];
 
   return (
     <div
@@ -77,11 +80,19 @@ export function FloorMap({ rooms, day, when, orientation, isStale }: FloorMapPro
           </Link>
         );
       })}
+      {doors.map((door) => (
+        <DoorGap key={`${door.kind}-${door.x}-${door.y}`} door={door} />
+      ))}
       {/* 바깥 벽은 칸 위에 한 겹 더 그린다. 둥근 모서리 밖으로 칸이 나가지 않게 지도는 잘라낸다 */}
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 z-20 rounded-md border-4 border-ink/85"
       />
+      {doors
+        .filter((door) => door.kind === 'entrance')
+        .map((door) => (
+          <EntranceMark key={`mark-${door.x}-${door.y}`} door={door} />
+        ))}
     </div>
   );
 }
@@ -120,6 +131,59 @@ function RoomCellBody({ room, status }: { room: FloorRoom; status: RoomStatus })
         />
       )}
     </>
+  );
+}
+
+/** 벽에 난 문: 벽 위에 바닥색(입구는 바깥 흰색)을 덮어 틈을 낸다 */
+function DoorGap({ door }: { door: MapDoor }) {
+  const isEntrance = door.kind === 'entrance';
+  const half = isEntrance ? 6 : 3;
+  const style =
+    door.along === 'horizontal'
+      ? {
+          left: `${door.x}%`,
+          width: `${door.length}%`,
+          top: `calc(${door.y}% - ${half}px)`,
+          height: half * 2,
+        }
+      : {
+          top: `${door.y}%`,
+          height: `${door.length}%`,
+          left: `calc(${door.x}% - ${half}px)`,
+          width: half * 2,
+        };
+  return (
+    <span
+      aria-hidden
+      className={cn('pointer-events-none absolute', isEntrance ? 'z-30 bg-paper' : 'z-10 bg-rule')}
+      style={style}
+    />
+  );
+}
+
+/** 입구 표시: 빨간 점과 "입구" 글자를 입구 안쪽에 */
+function EntranceMark({ door }: { door: MapDoor }) {
+  const center = door.length / 2;
+  const style =
+    door.along === 'horizontal'
+      ? {
+          left: `${door.x + center}%`,
+          ...(door.y > 50 ? { bottom: 10 } : { top: 10 }),
+          transform: 'translateX(-50%)',
+        }
+      : {
+          top: `${door.y + center}%`,
+          ...(door.x > 50 ? { right: 12 } : { left: 12 }),
+          transform: 'translateY(-50%)',
+        };
+  return (
+    <span
+      className="pointer-events-none absolute z-30 flex items-center gap-1 text-caption font-semibold"
+      style={style}
+    >
+      <span aria-hidden className="size-2 rounded-full bg-danger" />
+      입구
+    </span>
   );
 }
 

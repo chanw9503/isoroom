@@ -25,7 +25,7 @@ export type RoomStatus = 'free' | 'held' | 'booked' | 'inquiry';
 export type When = { date: KstDate; hour: number };
 
 /** 층 지도 한 번 그리는 데 필요한 것: 방 목록(위치 포함)과 그날 빈 시간표 */
-export type FloorView = { rooms: FloorRoom[]; day: FloorDay };
+export type FloorView = { rooms: FloorRoom[]; day: FloorDay; floor?: FloorLayout };
 
 /**
  * 벽에 난 문 한 개 (미터, 위에서 본 가로 지도 기준). `axis: 'x'`는 z 위치의 가로 벽에서 x부터 length만큼,
