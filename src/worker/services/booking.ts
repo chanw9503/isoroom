@@ -19,6 +19,7 @@ import { findStudio } from '../repositories/studios';
 import {
   assertBookingWindow,
   assertValidHours,
+  isPastDeadline,
   occupiedHours,
   paymentDeadlineAt,
   priceOf,
@@ -205,6 +206,7 @@ export async function createBooking(
  */
 export async function getBookingForGuest(
   db: Db,
+  clock: Clock,
   { studioId, code, token }: { studioId: string; code: string; token: string | undefined },
 ): Promise<BookingView> {
   const found = await findBookingWithRoom(db, studioId, code);
@@ -214,17 +216,21 @@ export async function getBookingForGuest(
     throw new AppError('NOT_FOUND');
   }
   const { booking, roomName } = found;
+  // 기한 지난 입금 대기는 만료 처리 전이어도 만료로 보여준다 (빈 시간 조회와 같은 기준, 장부는 고치지 않음)
+  const lapsed =
+    booking.status === 'pending_payment' && isPastDeadline(booking.depositDeadlineAt, clock.now());
+  const status = lapsed ? 'expired' : booking.status;
   return {
-    ...toBookingPublic(booking),
+    ...toBookingPublic({ ...booking, status }),
     roomName,
     payment:
-      booking.status === 'pending_payment'
+      status === 'pending_payment'
         ? {
             bankName: studio.bankName,
             bankAccount: studio.bankAccount,
             bankHolder: studio.bankHolder,
           }
         : null,
-    doorGuide: booking.status === 'confirmed' ? studio.doorGuide : null,
+    doorGuide: status === 'confirmed' ? studio.doorGuide : null,
   };
 }

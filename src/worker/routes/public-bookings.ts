@@ -23,7 +23,7 @@ const privatePage = createMiddleware<AppEnv>(async (c, next) => {
 /** 손님 예약 신청과 확인 */
 export const publicBookings = new Hono<AppEnv>()
   .get('/bookings/:code', privatePage, async (c) => {
-    const view = await getBookingForGuest(getDb(c.env), {
+    const view = await getBookingForGuest(getDb(c.env), systemClock, {
       studioId: c.env.STUDIO_ID,
       code: c.req.param('code'),
       token: c.req.header('X-Booking-Token'),

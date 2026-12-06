@@ -6,13 +6,14 @@ import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
 import { findActiveRooms } from '../repositories/rooms';
 import { findSlotsOfDate } from '../repositories/slots';
+import { isPastDeadline } from './policy';
 
 type SlotRow = Awaited<ReturnType<typeof findSlotsOfDate>>[number];
 
 /** 칸 하나의 상태. 기한 지난 입금 대기는 빈칸으로 본다 (조회는 장부를 고치지 않는다, worker.md). */
 function stateOf(slot: SlotRow, now: UtcMs): SlotState {
   if (slot.status === 'pending_payment') {
-    if (slot.depositDeadlineAt !== null && slot.depositDeadlineAt <= now) return 'free';
+    if (isPastDeadline(slot.depositDeadlineAt, now)) return 'free';
     return slot.isCleanup ? 'booked' : 'pending';
   }
   return 'booked';

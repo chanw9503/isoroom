@@ -13,7 +13,7 @@ export async function assertHuman(
   { token, idempotencyKey, ip }: { token: string; idempotencyKey?: string; ip: string | null },
 ): Promise<void> {
   // 비밀값이 없으면 설정 실수다. 검사를 건너뛰지 않는다 (기본은 거부).
-  if (!secret) throw new Error('TURNSTILE_SECRET is not set');
+  if (!secret) throw new AppError('INTERNAL');
   const form = new FormData();
   form.append('secret', secret);
   form.append('response', token);
