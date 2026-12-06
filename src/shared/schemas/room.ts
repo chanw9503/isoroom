@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** 층 평면에서 방의 자리 (미터, 왼쪽 위가 0). 홈 지도와 3D가 같이 쓴다. */
+/** 층 평면에서 방의 자리 (x·z는 위치, width·depth는 크기. 단위는 미터로 본다). 홈 지도와 3D가 같이 쓴다. */
 export const layout3dSchema = z.object({
   x: z.number(),
   z: z.number(),
