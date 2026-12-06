@@ -166,7 +166,7 @@ erDiagram
 | door_guide | TEXT | NN | 출입 안내 (도어락 비밀번호 포함, **확정 상태에서만 내보냄**) |
 | owner_phone | TEXT | NN | 사장님 연락처 (만료 안내 문구에 들어감) |
 | owner_email | TEXT | NN | 사장님에게 갈 메일 주소 |
-| floor_layout | TEXT(JSON) | NN | 층 배치 (2D 평면도·3D 원본) |
+| floor_layout | TEXT(JSON) | NN | 층 배치 (2D 평면도·3D 원본). `width`·`depth`(미터)와 `doors`(문: `x`·`z`·`length`·`axis` x 또는 z·`kind` room 또는 entrance)는 형식이 정해져 있고 손님 방 목록 API로 나간다. 벽·창문은 손님에게 내보내지 않는다 |
 | created_at · updated_at | INTEGER | NN | UTC 밀리초 |
 
 #### rooms (방)
@@ -181,7 +181,7 @@ erDiagram
 | capacity | INTEGER | NN, CHECK > 0 | 정원 |
 | hourly_rate | INTEGER | NN, CHECK ≥ 0 | 시간당 요금(원) |
 | equipment | TEXT(JSON) | NN, 기본 `'[]'` | 장비 목록 |
-| layout_3d | TEXT(JSON) | NN | 3D 배치·치수 |
+| layout_3d | TEXT(JSON) | NN | 층 평면의 자리 `{x, z, width, depth}`(미터). 방 목록 API가 그대로 주고, 홈 지도와 3D가 같이 쓴다 |
 | gltf_url | TEXT | NULL | 3D 모델 파일이 있으면 |
 | sort_order | INTEGER | NN | 목록 순서 |
 | is_active | INTEGER(boolean) | NN, 기본 1 | 예약 받는 방인지 |

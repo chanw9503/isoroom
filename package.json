@@ -20,7 +20,7 @@
     "lint:fixtures": "node scripts/check-lint-fixtures.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "prepare": "lefthook install",
+    "prepare": "lefthook install && node scripts/build-on-workers-ci.mjs",
     "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage"
   },

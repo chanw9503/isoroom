@@ -62,7 +62,7 @@ paths:
 - 금지: `wrangler deploy`·`versions deploy`·`rollback`·`delete`·`triggers deploy`, `deploy` 스크립트 실행(`pnpm`·`npm`·`yarn`), `--remote`가 들어간 명령, `wrangler secret`·`versions secret`, `d1 time-travel restore`, `gh pr merge`, main 브랜치 푸시, `.dev.vars`·`.env` 읽기. main을 실제로 지키는 것은 GitHub 브랜치 보호다 (명령 규칙은 문자열 비교라 빈틈이 있을 수 있다)
 - main 브랜치 보호: PR 필수, CI 통과 필수 (GitHub 설정, 사람이 켬)
 - 훅: 파일을 고치면 `.claude/hooks/format-and-lint.mjs`(형식·린트, 남은 오류는 Claude에게 돌려줌), 일을 마칠 때 `run-changed-tests.mjs`(바뀐 부분 테스트). 훅을 고치면 `format-and-lint.test.ts`도 고친다.
-- `.dev.vars.example`은 읽어도 된다 (값 없는 예시). 셸로 비밀 파일을 여는 것도 하지 않는다 — 권한 설정은 `Read` 도구만 막는다.
+- `.dev.vars.example`은 읽어도 된다 (공개 테스트 키와 로컬 전용 자리표시 값만 있는 예시). 셸로 비밀 파일을 여는 것도 하지 않는다 — 권한 설정은 `Read` 도구만 막는다.
 
 ## 의존성
 

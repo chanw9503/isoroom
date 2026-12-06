@@ -24,6 +24,10 @@
     // 이 서버가 맡은 업체. POC는 샘플 스튜디오 하나
     "STUDIO_ID": "sample-studio",
   },
+  // 비밀값은 이름만 적는다. 값은 사람이 Cloudflare에 등록한다 (ADR 0019). 없으면 배포가 멈춘다.
+  "secrets": {
+    "required": ["TURNSTILE_SECRET", "BOOKING_TOKEN_SECRET"],
+  },
   "triggers": {
     "crons": ["*/5 * * * *"],
   },

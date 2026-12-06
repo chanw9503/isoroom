@@ -219,7 +219,7 @@ tests/worker/**/*.test.ts               서버 규칙·API 통합 테스트
 **Interfaces (Produces):**
 - `createBooking(db, clock, input: CreateBookingInput, opts: { idempotencyKey: string }): Promise<{ booking: BookingPublic; token: string; replayed: boolean }>`
 - `CreateBookingInput = { roomId; date; hours: number[]; name; phone; email; headcount }` (금액·기한 없음)
-- token.ts: `newToken(): string`(128비트 이상), `hashToken(t): Promise<string>`, `tokenMatches(t, hash): Promise<boolean>`(상수 시간)
+- token.ts: `bookingToken(secret, bookingId): Promise<string>`(HMAC-SHA256, ADR 0025로 바뀜. 처음 계획은 무작위 `newToken`), `hashToken(t): Promise<string>`, `tokenMatches(t, hash): Promise<boolean>`(상수 시간)
 - batch 순서: (기한 지난 대기 예약이 그 칸을 잡고 있으면) 조건부 만료 UPDATE + 그 slots 삭제 + 만료 기록 → bookings INSERT → slots INSERT N개 → booking_events INSERT → messages INSERT(손님·사장님 "대기" 2건)
 
 **테스트 목록** ([예시 테스트 계획](../../engineering/test-plans/example-m1-booking-create.md)을 옮겨 다듬음)

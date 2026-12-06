@@ -21,6 +21,14 @@ export function paymentDeadlineAt(basedAt: UtcMs, startAt: UtcMs): UtcMs {
   );
 }
 
+/**
+ * 입금 기한이 지났는지. 기한 시각부터 지난 것으로 본다 (조회는 빈칸, 신청은 만료 대상, 입금 확인은 거절).
+ * 장부 문장(만료 UPDATE)도 같은 경계 `deposit_deadline_at <= now`를 쓴다.
+ */
+export function isPastDeadline(depositDeadlineAt: UtcMs | null, now: UtcMs): boolean {
+  return depositDeadlineAt !== null && depositDeadlineAt <= now;
+}
+
 /** 금액(원) = 시간당 요금 × 시간 */
 export function priceOf(hourlyRate: number, hours: number): number {
   return hourlyRate * hours;

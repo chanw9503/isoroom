@@ -9,7 +9,21 @@
     "doorGuide": "입구 도어락 비밀번호는 0000# 입니다 (샘플 값).",
     "ownerPhone": "01000000000",
     "ownerEmail": "owner@example.com",
-    "floorLayout": { "width": 20, "depth": 12, "walls": [], "doors": [], "windows": [] }
+    "floorLayout": {
+      "width": 20,
+      "depth": 12,
+      "walls": [],
+      "doors": [
+        { "x": 10, "z": 8.75, "length": 0.9, "axis": "z", "kind": "room" },
+        { "x": 12.05, "z": 4, "length": 0.9, "axis": "x", "kind": "room" },
+        { "x": 17.05, "z": 4, "length": 0.9, "axis": "x", "kind": "room" },
+        { "x": 11.05, "z": 7, "length": 0.9, "axis": "x", "kind": "room" },
+        { "x": 14.05, "z": 7, "length": 0.9, "axis": "x", "kind": "room" },
+        { "x": 17.55, "z": 8, "length": 0.9, "axis": "x", "kind": "room" },
+        { "x": 20, "z": 8.5, "length": 3, "axis": "z", "kind": "entrance" }
+      ],
+      "windows": []
+    }
   },
   "rooms": [
     {
