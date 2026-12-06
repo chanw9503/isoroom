@@ -30,9 +30,11 @@ test.describe('첫 화면', () => {
     await expect(sheet).toBeHidden();
     await page.getByRole('link', { name: /^아트홀, 문의 후 예약/ }).click();
 
-    // 확인
-    await expect(page).toHaveURL(/\/rooms\/[^/?]+\?date=\d{4}-\d{2}-\d{2}&hour=\d+/);
-    await expect(page.getByRole('heading', { name: '방 보기는 준비 중이에요' })).toBeVisible();
+    // 확인: 폰은 방 보기, PC는 방 보기와 시간 고르기가 한 화면인 주소로 간다
+    await expect(page).toHaveURL(
+      /\/rooms\/[^/?]+(\/time)?\?date=\d{4}-\d{2}-\d{2}&(hour|from)=\d+/,
+    );
+    await expect(page.getByRole('heading', { name: '아트홀' })).toBeVisible();
   });
 
   test('없는 화면 주소를 직접 열면 앱이 뜨고 "페이지를 찾을 수 없어요"를 보여준다', async ({
