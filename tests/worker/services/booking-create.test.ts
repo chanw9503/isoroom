@@ -1,6 +1,7 @@
 import { fixedClock, minutes, type Clock } from '@shared/time/kst';
 import { getDb } from '@worker/db/client';
 import { bookingEvents, bookings, messages, rooms, slots } from '@worker/db/schema';
+import { assertHuman } from '@worker/middleware/turnstile';
 import { AppError } from '@worker/errors/app-error';
 import { tokenMatches } from '@worker/lib/token';
 import { createBooking, type CreateBookingInput } from '@worker/services/booking';
@@ -226,6 +227,81 @@ describe('예약 신청', () => {
       expect(booking.status).toBe('pending_payment');
     });
 
+    it('입금 기한이 바로 지금인 대기의 칸도 만료시키고 새 예약을 저장한다', async () => {
+      // 준비
+      const { db, studio, room } = await setup();
+      const old = await insertBooking(db, {
+        studioId: studio.id,
+        roomId: room.id,
+        date: DATE,
+        hours: [14],
+        depositDeadlineAt: clock.now(),
+      });
+
+      // 실행
+      const { booking } = await create(studio.id, input(room.id, { hours: [14] }));
+
+      // 확인
+      expect(booking.status).toBe('pending_payment');
+      const [oldRow] = await db.select().from(bookings).where(eq(bookings.id, old.id));
+      expect(oldRow?.status).toBe('expired');
+    });
+
+    it('옛 예약을 만료시키면 손님에게 보낼 만료 메일이 한 건 기록된다', async () => {
+      // 준비
+      const { db, studio, room } = await setup();
+      const old = await insertBooking(db, {
+        studioId: studio.id,
+        roomId: room.id,
+        date: DATE,
+        hours: [14],
+        email: 'old@example.com',
+        depositDeadlineAt: clock.now() - minutes(1),
+      });
+
+      // 실행
+      await create(studio.id, input(room.id, { hours: [14] }));
+
+      // 확인
+      const mails = await db.select().from(messages).where(eq(messages.bookingId, old.id));
+      expect(mails).toMatchObject([
+        {
+          recipientRole: 'guest',
+          recipient: 'old@example.com',
+          kind: 'booking_expired',
+          status: 'queued',
+        },
+      ]);
+    });
+
+    it('기한 지난 예약의 칸을 두 신청이 동시에 노리면 하나만 성공하고, 만료 기록과 메일은 한 건씩이다', async () => {
+      // 준비
+      const { db, studio, room } = await setup();
+      const old = await insertBooking(db, {
+        studioId: studio.id,
+        roomId: room.id,
+        date: DATE,
+        hours: [14],
+        depositDeadlineAt: clock.now() - minutes(1),
+      });
+
+      // 실행
+      const results = await Promise.allSettled([
+        create(studio.id, input(room.id, { hours: [14] })),
+        create(studio.id, input(room.id, { hours: [14] })),
+      ]);
+
+      // 확인
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const events = await db
+        .select()
+        .from(bookingEvents)
+        .where(eq(bookingEvents.bookingId, old.id));
+      expect(events.filter((e) => e.toStatus === 'expired')).toHaveLength(1);
+      const mails = await db.select().from(messages).where(eq(messages.bookingId, old.id));
+      expect(mails).toHaveLength(1);
+    });
+
     it('기한이 아직 남은 입금 대기의 칸이면 SLOT_TAKEN이고 옛 예약은 그대로다', async () => {
       // 준비
       const { db, studio, room } = await setup();
@@ -441,6 +517,17 @@ describe('예약 신청', () => {
       await expect(outside).rejects.toBeInstanceOf(AppError);
       await expect(outside).rejects.toMatchObject({ code: 'VALIDATION' });
       await expect(gap).rejects.toMatchObject({ code: 'VALIDATION' });
+    });
+  });
+
+  describe('봇 검사 설정', () => {
+    it('봇 검사 비밀값이 없으면 검사를 건너뛰지 않고 INTERNAL이다', async () => {
+      // 실행
+      const result = assertHuman(undefined, { token: 'x', ip: null });
+
+      // 확인
+      await expect(result).rejects.toBeInstanceOf(AppError);
+      await expect(result).rejects.toMatchObject({ code: 'INTERNAL' });
     });
   });
 

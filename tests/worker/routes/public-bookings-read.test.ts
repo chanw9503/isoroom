@@ -2,6 +2,7 @@ import { bookingViewSchema } from '@shared/schemas/booking';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
 import { hashToken, newToken } from '@worker/lib/token';
+import { minutes, systemClock } from '@shared/time/kst';
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -24,6 +25,8 @@ async function bookingWithToken(
     studioId: env.STUDIO_ID,
     roomId: room.id,
     tokenHash: await hashToken(token),
+    // API는 실제 시계를 쓰므로 기한은 지금 기준으로 정한다
+    depositDeadlineAt: systemClock.now() + minutes(60),
     ...over,
   });
   return { booking, token, room };
@@ -92,6 +95,20 @@ describe('내 예약 확인 API', () => {
 
       // 확인
       expect(view.doorGuide).toBe('도어락 1234');
+      expect(view.payment).toBeNull();
+    });
+
+    it('입금 기한이 지났으면 아직 만료 처리 전이어도 만료로 보여주고 입금 안내를 주지 않는다', async () => {
+      // 준비
+      const { booking, token } = await bookingWithToken({
+        depositDeadlineAt: systemClock.now() - minutes(1),
+      });
+
+      // 실행
+      const view = bookingViewSchema.parse(await (await get(booking.code, token)).json());
+
+      // 확인
+      expect(view.status).toBe('expired');
       expect(view.payment).toBeNull();
     });
 

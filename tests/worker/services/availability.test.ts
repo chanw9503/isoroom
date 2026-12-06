@@ -97,6 +97,26 @@ describe('빈 시간 조회', () => {
       expect(kept).toHaveLength(1);
     });
 
+    it('입금 기한이 바로 지금이면 그 칸은 free다 (기한 시각부터 만료로 본다)', async () => {
+      // 준비
+      const db = getDb(env);
+      const studio = await insertStudio(db);
+      const room = await insertRoom(db, { studioId: studio.id });
+      await insertBooking(db, {
+        studioId: studio.id,
+        roomId: room.id,
+        date: DATE,
+        hours: [12],
+        depositDeadlineAt: clock.now(),
+      });
+
+      // 실행
+      const hours = await hoursOf(studio.id, room.id);
+
+      // 확인
+      expect(hours[12]).toBe('free');
+    });
+
     it('아트홀 정리 칸은 booked다', async () => {
       // 준비
       const db = getDb(env);
