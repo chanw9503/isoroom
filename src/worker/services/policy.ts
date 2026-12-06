@@ -2,6 +2,7 @@ import { POLICY } from '@shared/constants/policy-defaults';
 import type { BookingMode } from '@shared/constants/booking-status';
 import {
   addDays,
+  isValidKstDate,
   minutes,
   slotStartAt,
   todayOf,
@@ -37,8 +38,9 @@ export function assertValidHours(hours: readonly number[], mode: BookingMode): v
   }
 }
 
-/** 웹 신청 기간: 오늘 포함 14일 안, 시작 1시간 전까지. 어기면 BOOKING_CLOSED. */
+/** 웹 신청 기간: 오늘 포함 14일 안, 시작 1시간 전까지. 어기면 BOOKING_CLOSED (없는 날짜는 VALIDATION). */
 export function assertBookingWindow(date: KstDate, startHour: number, clock: Clock): void {
+  if (!isValidKstDate(date)) throw new AppError('VALIDATION', { date: 'VALIDATION' });
   const today = todayOf(clock);
   const lastDay = addDays(today, POLICY.bookingWindowDays - 1);
   const closesAt = slotStartAt(date, startHour) - minutes(POLICY.webCutoffMinutes);

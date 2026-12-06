@@ -24,10 +24,18 @@ export function minutes(count: number): number {
   return count * 60 * 1000;
 }
 
-function parseDate(date: KstDate): [number, number, number] {
+/** 달력에 있는 날짜인지. `2026-12-32`, `2026-02-30`은 아니다 (넘친 날이 다음 달로 넘어가지 않게). */
+export function isValidKstDate(date: string): date is KstDate {
   const match = DATE_PATTERN.exec(date);
-  if (!match) throw new Error(`날짜 형식이 아님: YYYY-MM-DD`);
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (!match) return false;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === date;
+}
+
+function parseDate(date: KstDate): [number, number, number] {
+  if (!isValidKstDate(date)) throw new Error('달력에 있는 날짜(YYYY-MM-DD)가 아님');
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return [y, m, d];
 }
 
 /** 한국 날짜 + 시각(+분)이 가리키는 순간 */
