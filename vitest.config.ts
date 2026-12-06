@@ -1,8 +1,11 @@
-import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+// 서버 테스트는 파일마다 새 D1에 마이그레이션을 적용한 뒤 시작한다 (tests/support/setup-d1.ts)
+const migrations = await readD1Migrations(fromRoot('./migrations'));
 
 const alias = {
   '@shared': fromRoot('./src/shared'),
@@ -23,7 +26,12 @@ export default defineConfig({
     projects: [
       {
         resolve: { alias },
-        plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })],
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: './wrangler.jsonc' },
+            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+          }),
+        ],
         test: {
           name: 'worker',
           include: [
@@ -31,6 +39,7 @@ export default defineConfig({
             'src/shared/**/*.test.ts',
             'tests/worker/**/*.test.ts',
           ],
+          setupFiles: ['tests/support/setup-d1.ts'],
         },
       },
       {

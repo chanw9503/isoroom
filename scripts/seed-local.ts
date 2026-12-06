@@ -1,0 +1,80 @@
+/**
+ * 샘플 스튜디오(seed/sample-studio.json)를 **로컬** D1에 넣는다. 운영 DB에는 넣지 않는다 (사람이 따로 결정).
+ * 실행: pnpm db:seed:local (먼저 pnpm db:migrate:local)
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+const roomSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+_[a-z0-9-]+$/),
+  name: z.string().min(1),
+  kind: z.enum(['practice', 'hall']),
+  bookingMode: z.enum(['instant', 'inquiry']),
+  capacity: z.number().int().positive(),
+  hourlyRate: z.number().int().nonnegative(),
+  equipment: z.array(z.string()),
+  layout3d: z.record(z.string(), z.unknown()),
+  sortOrder: z.number().int(),
+});
+
+export const seedSchema = z
+  .object({
+    studio: z.object({
+      id: z.string().regex(/^[a-z0-9-]+$/),
+      name: z.string().min(1),
+      address: z.string().min(1),
+      bankName: z.string().min(1),
+      bankAccount: z.string().min(1),
+      bankHolder: z.string().min(1),
+      doorGuide: z.string().min(1),
+      ownerPhone: z.string().regex(/^01\d{8,9}$/),
+      ownerEmail: z.email(),
+      floorLayout: z.record(z.string(), z.unknown()),
+    }),
+    rooms: z.array(roomSchema).min(1),
+  })
+  .refine((seed) => seed.rooms.every((room) => room.id.startsWith(`${seed.studio.id}_`)), {
+    message: '방 id는 "<업체 id>_"로 시작해야 한다',
+    path: ['rooms'],
+  });
+
+export type Seed = z.infer<typeof seedSchema>;
+
+/** SQL 문자열 값. 작은따옴표는 두 번 쓴다. */
+function q(value: string | number | boolean): string {
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? '1' : '0';
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+const json = (value: unknown) => q(JSON.stringify(value));
+
+/** 샘플 데이터를 INSERT 문으로 바꾼다. `at`은 만든 시각(UTC 밀리초). */
+export function seedToSql(seed: Seed, at: number): string {
+  const s = seed.studio;
+  const lines = [
+    `INSERT INTO studios (id, name, address, bank_name, bank_account, bank_holder, door_guide, owner_phone, owner_email, floor_layout, created_at, updated_at) VALUES (${[s.id, s.name, s.address, s.bankName, s.bankAccount, s.bankHolder, s.doorGuide, s.ownerPhone, s.ownerEmail].map(q).join(', ')}, ${json(s.floorLayout)}, ${at}, ${at});`,
+    ...seed.rooms.map(
+      (r) =>
+        `INSERT INTO rooms (id, studio_id, name, kind, booking_mode, capacity, hourly_rate, equipment, layout_3d, sort_order, is_active, created_at, updated_at) VALUES (${[r.id, s.id, r.name, r.kind, r.bookingMode, r.capacity, r.hourlyRate].map(q).join(', ')}, ${json(r.equipment)}, ${json(r.layout3d)}, ${r.sortOrder}, 1, ${at}, ${at});`,
+    ),
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+if (import.meta.main) {
+  const seed = seedSchema.parse(JSON.parse(readFileSync('seed/sample-studio.json', 'utf8')));
+  const file = join(mkdtempSync(join(tmpdir(), 'isoroom-seed-')), 'seed.sql');
+  // 스크립트에서 시각은 이것 하나뿐이라 kst.ts를 끌어오지 않는다 (scripts/는 린트 규칙 밖)
+  writeFileSync(file, seedToSql(seed, Date.now()));
+  execFileSync(
+    'pnpm',
+    ['exec', 'wrangler', 'd1', 'execute', 'isoroom', '--local', `--file=${file}`],
+    {
+      stdio: 'inherit',
+    },
+  );
+}

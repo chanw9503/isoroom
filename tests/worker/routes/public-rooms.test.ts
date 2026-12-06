@@ -1,0 +1,106 @@
+import { roomDetailSchema, roomListSchema } from '@shared/schemas/room';
+import { app } from '@worker/app';
+import { getDb } from '@worker/db/client';
+import { env } from 'cloudflare:workers';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { insertRoom, insertStudio } from '../../support/builders';
+
+describe('방 정보 API', () => {
+  // 이 서버가 맡은 업체 (wrangler.jsonc의 STUDIO_ID). 파일 안 모든 테스트의 바탕
+  beforeAll(async () => {
+    await insertStudio(getDb(env), { id: env.STUDIO_ID });
+  });
+
+  describe('GET /api/rooms', () => {
+    it('이 업체의 예약 받는 방만 순서대로 준다', async () => {
+      // 준비
+      const db = getDb(env);
+      const studio = { id: env.STUDIO_ID };
+      const other = await insertStudio(db);
+      await insertRoom(db, {
+        studioId: studio.id,
+        id: `${studio.id}_b`,
+        name: '피아노 2',
+        sortOrder: 2,
+      });
+      await insertRoom(db, {
+        studioId: studio.id,
+        id: `${studio.id}_a`,
+        name: '피아노 1',
+        sortOrder: 1,
+      });
+      await insertRoom(db, { studioId: studio.id, id: `${studio.id}_off`, isActive: false });
+      await insertRoom(db, { studioId: other.id });
+
+      // 실행
+      const res = await app.request('/api/rooms', {}, env);
+
+      // 확인
+      expect(res.status).toBe(200);
+      const body = roomListSchema.parse(await res.json());
+      expect(body.rooms.map((r) => r.name)).toEqual(['피아노 1', '피아노 2']);
+    });
+  });
+
+  describe('GET /api/rooms/:roomId', () => {
+    it('방 정보를 주고, 계좌·도어락 같은 업체 정보는 넣지 않는다', async () => {
+      // 준비
+      const db = getDb(env);
+      const room = await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_grand`,
+        name: '그랜드룸',
+        hourlyRate: 15000,
+      });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      const body = roomDetailSchema.parse(JSON.parse(text));
+      expect(body).toMatchObject({ id: room.id, name: '그랜드룸', hourlyRate: 15000 });
+      expect(text).not.toMatch(/door|bank|도어락/i);
+    });
+
+    it('없는 방은 404 NOT_FOUND다', async () => {
+      // 실행
+      const res = await app.request('/api/rooms/nope', {}, env);
+
+      // 확인
+      expect(res.status).toBe(404);
+      expect(await res.json()).toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it('다른 업체의 방은 404 NOT_FOUND다', async () => {
+      // 준비
+      const db = getDb(env);
+      const other = await insertStudio(db);
+      const room = await insertRoom(db, { studioId: other.id });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      expect(res.status).toBe(404);
+    });
+
+    it('예약을 받지 않는 방은 404 NOT_FOUND다', async () => {
+      // 준비
+      const db = getDb(env);
+      const room = await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_closed`,
+        isActive: false,
+      });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      expect(res.status).toBe(404);
+    });
+  });
+});

@@ -3,13 +3,43 @@
   "name": "isoroom",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // 기본값으로 켜져 있지만 배포 때 Wrangler가 경고하므로 명시한다
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     // 화면 주소(/s/…)를 직접 열어도 앱이 뜨게 한다. /api/* 는 항상 서버가 받는다.
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
+  // 예약 장부 (운영 D1). 로컬·테스트는 이 아이디와 상관없이 내 컴퓨터의 DB를 쓴다
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "isoroom",
+      "database_id": "61e4d8e0-abab-4ddf-8aa9-802a8ea63b2d",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "vars": {
+    // 이 서버가 맡은 업체. POC는 샘플 스튜디오 하나
+    "STUDIO_ID": "sample-studio",
+  },
   "triggers": {
     "crons": ["*/5 * * * *"],
+  },
+  // PR 미리보기(wrangler preview)는 위 설정을 물려받지 않는다. 운영 DB 대신 미리보기 전용 D1을 쓴다.
+  // 미리보기 DB의 표 만들기: pnpm db:migrate:preview (wrangler.preview-migrations.jsonc와 같은 DB를 가리켜야 한다)
+  "previews": {
+    "vars": {
+      "STUDIO_ID": "sample-studio",
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "isoroom-preview",
+        "database_id": "86ca2e51-e517-4972-b52e-a78defcc1c85",
+      },
+    ],
   },
   "observability": {
     "enabled": true,

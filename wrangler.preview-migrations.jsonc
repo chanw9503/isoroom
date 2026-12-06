@@ -1,0 +1,13 @@
+// PR 미리보기 전용 D1(isoroom-preview)에 마이그레이션을 적용할 때만 쓰는 설정.
+// wrangler.jsonc의 previews.d1_databases와 같은 DB를 가리켜야 한다.
+// 사용: pnpm db:migrate:preview (사람이 실행한다, --remote)
+{
+  "d1_databases": [
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "isoroom-preview",
+      "database_id": "86ca2e51-e517-4972-b52e-a78defcc1c85",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
