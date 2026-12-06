@@ -12,9 +12,9 @@ import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { useFloorView } from '../hooks/use-floor-view';
 import type { When } from '../types';
 import { isHourFull } from '../utils/room-status';
-import { bookableDates, isHourPast, OPEN_HOURS } from '../utils/when';
+import { bookableDates, isHourPast, OPEN_HOURS } from '@client/lib/booking-window';
 import { HourChips } from './hour-chips';
-import { WeekStrip } from './week-strip';
+import { WeekStrip } from '@client/components/common/week-strip';
 
 export type WhenSheetProps = {
   when: When;

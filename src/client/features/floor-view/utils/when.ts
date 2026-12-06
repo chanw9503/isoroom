@@ -1,32 +1,10 @@
-import { POLICY } from '@shared/constants/policy-defaults';
-import {
-  addDays,
-  isValidKstDate,
-  minutes,
-  slotStartAt,
-  todayOf,
-  type Clock,
-  type KstDate,
-} from '@shared/time/kst';
+import { addDays, isValidKstDate, todayOf, type Clock } from '@shared/time/kst';
+
+import { bookableDates, FIRST_HOUR, isHourPast, LAST_HOUR } from '@client/lib/booking-window';
 
 import type { When } from '../types';
 
 // 화면 표시용 계산이다. 실제로 신청할 수 있는지는 서버가 다시 판정한다 (절대 규칙 3).
-
-const FIRST_HOUR = POLICY.openHour;
-const LAST_HOUR = POLICY.closeHour - 1;
-
-/** 오늘 포함 14일 */
-export function bookableDates(clock: Clock): KstDate[] {
-  const today = todayOf(clock);
-  return Array.from({ length: POLICY.bookingWindowDays }, (_, i) => addDays(today, i));
-}
-
-/** 웹 신청 마감(시작 60분 전)이 지난 칸 */
-export function isHourPast(clock: Clock, when: When): boolean {
-  const cutoffAt = slotStartAt(when.date, when.hour) - minutes(POLICY.webCutoffMinutes);
-  return clock.now() > cutoffAt;
-}
 
 /** 처음 고르는 날짜와 시간: 지금 신청할 수 있는 가장 빠른 칸 */
 export function defaultWhen(clock: Clock): When {
@@ -54,9 +32,3 @@ export function parseWhenSearch(search: Record<string, unknown>, clock: Clock): 
 
   return { date, hour };
 }
-
-/** 하루 시간칸 (10시 칸 ~ 21시 칸) */
-export const OPEN_HOURS: readonly number[] = Array.from(
-  { length: LAST_HOUR - FIRST_HOUR + 1 },
-  (_, i) => FIRST_HOUR + i,
-);

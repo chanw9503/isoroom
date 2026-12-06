@@ -18,7 +18,9 @@ const PHOTOS = [
 const OPEN_HOURS_LABEL = `${hourLabel(POLICY.openHour)}~${hourLabel(POLICY.closeHour)}`;
 
 /** 홈 맨 위 업체 소개: 사진, 이름, 한 줄 소개, 역 거리 · 영업시간 · 최저 가격 */
-export function StudioIntro() {
+export type StudioIntroProps = { name: string };
+
+export function StudioIntro({ name }: StudioIntroProps) {
   const price = usePriceFrom();
 
   return (
@@ -38,7 +40,7 @@ export function StudioIntro() {
       </div>
       <div className="flex flex-col gap-3 lg:flex-1 lg:justify-center">
         <div>
-          <h1 className="text-page-title font-bold">{STUDIO_INFO.name}</h1>
+          <h1 className="text-page-title font-bold">{name}</h1>
           <p className="text-sub text-ink-sub">{STUDIO_INFO.tagline}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small">

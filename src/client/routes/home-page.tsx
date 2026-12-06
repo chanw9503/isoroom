@@ -1,13 +1,13 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { Box } from 'lucide-react';
 
+import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
 import type { When } from '../features/floor-view/types';
 import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when';
 import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
 import { StudioIntro } from '../features/studio-intro/components/studio-intro';
-import { STUDIO_INFO } from '../features/studio-intro/studio-info';
 import { useClock } from '../hooks/use-clock';
 
 const homeRoute = getRouteApi('/');
@@ -33,11 +33,11 @@ export function HomePage() {
       <header className="border-b border-rule">
         <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
           <Box aria-hidden className="size-5 text-oak" />
-          <span className="text-section font-bold">{STUDIO_INFO.name}</span>
+          <span className="text-section font-bold">{STUDIO_NAME}</span>
         </div>
       </header>
       <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-4 pb-10 lg:max-w-6xl lg:gap-8 lg:px-10 lg:pt-8">
-        <StudioIntro />
+        <StudioIntro name={STUDIO_NAME} />
         <FloorView when={when} onWhenChange={handleWhenChange} showClosedNote={showClosedNote} />
         <div className="-mx-4 flex flex-col gap-8 border-t-8 border-surface px-4 pt-6 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-12 lg:border-t lg:border-rule lg:px-0 lg:pt-8">
           <HowToBook />

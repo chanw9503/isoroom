@@ -30,9 +30,11 @@ test.describe('첫 화면', () => {
     await expect(sheet).toBeHidden();
     await page.getByRole('link', { name: /^아트홀, 문의 후 예약/ }).click();
 
-    // 확인
-    await expect(page).toHaveURL(/\/rooms\/[^/?]+\?date=\d{4}-\d{2}-\d{2}&hour=\d+/);
-    await expect(page.getByRole('heading', { name: '방 보기는 준비 중이에요' })).toBeVisible();
+    // 확인: 폰은 방 보기, PC는 방 보기와 시간 고르기가 한 화면인 주소로 간다
+    await expect(page).toHaveURL(
+      /\/rooms\/[^/?]+(\/time)?\?date=\d{4}-\d{2}-\d{2}&(hour|from)=\d+/,
+    );
+    await expect(page.getByRole('heading', { name: '아트홀' })).toBeVisible();
   });
 
   test('업체 소개, 날짜·시간 버튼, 층 지도, 이렇게 예약해요가 위에서부터 이 순서로 보인다', async ({

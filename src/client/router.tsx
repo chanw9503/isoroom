@@ -3,12 +3,13 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { ComingSoonPage } from './routes/coming-soon-page';
 import { HomePage } from './routes/home-page';
 import { NotFoundPage } from './routes/not-found-page';
-import { RoomPage } from './routes/room-page';
 import { RootLayout } from './routes/root-layout';
 import { RouteErrorState } from './routes/route-error-state';
 
@@ -43,10 +44,53 @@ const roomRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
   validateSearch: validateWhenSearch,
-  component: RoomPage,
+  // 방 보기부터는 첫 화면(층 지도)과 따로 받는다 (첫 화면 JS 크기)
+  component: lazyRouteComponent(() => import('./routes/room-page'), 'RoomPage'),
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, roomRoute]);
+/** 고른 시간 범위 (`?date=2026-12-07&from=19&to=21`). to가 없으면 1시간. 고를 수 있는 값인지는 화면이 다시 본다. */
+type RangeSearch = { date?: string; from?: number; to?: number };
+
+function validateRangeSearch(search: Record<string, unknown>): RangeSearch {
+  const hourOf = (value: unknown) => {
+    const hour = Number(value);
+    return value !== undefined && value !== '' && Number.isInteger(hour) ? hour : undefined;
+  };
+  return {
+    date: typeof search.date === 'string' ? search.date : undefined,
+    from: hourOf(search.from),
+    to: hourOf(search.to),
+  };
+}
+
+const roomTimeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/rooms/$roomId/time',
+  validateSearch: validateRangeSearch,
+  component: lazyRouteComponent(() => import('./routes/room-time-page'), 'RoomTimePage'),
+});
+
+const roomInfoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/rooms/$roomId/info',
+  validateSearch: validateRangeSearch,
+  component: () => <ComingSoonPage title="예약자 정보는 준비 중이에요" />,
+});
+
+const roomInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/rooms/$roomId/inquiry',
+  validateSearch: validateRangeSearch,
+  component: () => <ComingSoonPage title="대관 문의는 준비 중이에요" />,
+});
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  roomRoute,
+  roomTimeRoute,
+  roomInfoRoute,
+  roomInquiryRoute,
+]);
 
 export function createAppRouter(
   queryClient: QueryClient,
