@@ -30,7 +30,7 @@ paths:
 
 ## 상태 전환 (POC)
 
-허용: 문의 접수→승인(입금대기 예약이 생김)·거절, (신청)→입금대기, (빠른 입력)→확정, 입금대기→확정/만료/취소, 확정→취소. 그 밖은 `INVALID_STATE`. 문의 상태는 `inquiries`(open·approved·rejected)에, 예약 상태는 `bookings`에 있다.
+허용: 문의 접수→승인(입금대기 예약이 생김)·거절, (신청)→입금대기, (빠른 입력)→확정, 입금대기→확정·취소(기한 전)·만료(기한 지남), 확정→취소. 그 밖은 `INVALID_STATE`. 문의 상태는 `inquiries`(open·approved·rejected)에, 예약 상태는 `bookings`에 있다.
 
 - 모든 전환은 **조건부 UPDATE 한 문장**: `WHERE id = ? AND status = <예상> [AND deposit_deadline_at > now]`. 바뀐 줄이 0이면 `INVALID_STATE`.
 - 상태 변경, slots 추가·삭제, `booking_events` 기록, `messages` 대기 기록은 **같은 batch**. batch 안에서는 앞 문장 결과로 분기할 수 없으니, 조건은 각 문장의 `WHERE`나 `INSERT … SELECT`에 넣는다.
