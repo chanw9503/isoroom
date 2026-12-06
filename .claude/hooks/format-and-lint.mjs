@@ -18,7 +18,8 @@ function readInput() {
 
 const input = readInput();
 const filePath = input?.tool_input?.file_path;
-const cwd = input?.cwd ?? process.cwd();
+// 세션 폴더(input.cwd)는 cd를 따라 바뀌므로 저장소 루트를 먼저 쓴다
+const cwd = process.env.CLAUDE_PROJECT_DIR ?? input?.cwd ?? process.cwd();
 
 if (typeof filePath !== 'string' || !existsSync(filePath)) process.exit(0);
 const extension = extname(filePath);
@@ -29,7 +30,8 @@ const run = (args) => spawnSync('pnpm', ['exec', ...args], { cwd, encoding: 'utf
 run(['oxfmt', '--no-error-on-unmatched-pattern', filePath]);
 
 if (LINT_EXTENSIONS.has(extension) && !filePath.includes('/lint-fixtures/')) {
-  const lint = run(['oxlint', '--fix', filePath]);
+  // 린트 대상에서 뺀 파일(shadcn 원본 등)은 오류 없이 넘어가게 한다
+  const lint = run(['oxlint', '--fix', '--no-error-on-unmatched-pattern', filePath]);
   if (lint.status !== 0) {
     process.stderr.write(`린트 오류가 남았습니다. 고쳐 주세요:\n${lint.stdout}${lint.stderr}`);
     process.exit(2);

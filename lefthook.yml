@@ -14,7 +14,7 @@ pre-commit:
       glob: '*.{ts,tsx,js,mjs}'
       exclude:
         - 'lint-fixtures/**'
-      run: pnpm exec oxlint --fix {staged_files}
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     lint-fixtures:
       priority: 3
