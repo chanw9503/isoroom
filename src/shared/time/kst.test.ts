@@ -8,6 +8,7 @@ import {
   minutes,
   slotStartAt,
   todayOf,
+  weekdayOf,
 } from './kst';
 
 describe('한국 시간 계산', () => {
@@ -90,6 +91,18 @@ describe('한국 시간 계산', () => {
     it('없는 날짜로 시간칸 시작 순간을 구하면 에러다 (다음 달로 넘어가지 않는다)', () => {
       // 실행 · 확인
       expect(() => slotStartAt('2026-12-32', 14)).toThrow('날짜');
+    });
+  });
+
+  describe('요일', () => {
+    it('2026-12-06은 일요일(0)이다', () => {
+      // 실행 · 확인
+      expect(weekdayOf('2026-12-06')).toBe(0);
+    });
+
+    it('2027-01-02는 토요일(6)이다 (해가 바뀌어도 맞다)', () => {
+      // 실행 · 확인
+      expect(weekdayOf('2027-01-02')).toBe(6);
     });
   });
 

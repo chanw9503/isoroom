@@ -1,0 +1,203 @@
+import { Link } from '@tanstack/react-router';
+
+import { STATUS_LABEL, StatusBadge } from '@client/components/common/status-badge';
+import { cn } from '@client/lib/cn';
+
+import type { FloorDay, FloorLayout, FloorRoom, RoomStatus, When } from '../types';
+import { equipmentIcons } from '../utils/equipment';
+import { toMapDoors, toMapRects, type MapDoor, type MapOrientation } from '../utils/map-rects';
+import { roomStatusAt } from '../utils/room-status';
+import { EquipmentIcons } from './equipment-icons';
+
+export type FloorMapProps = {
+  rooms: FloorRoom[];
+  day: FloorDay;
+  /** 층 크기와 문. 없으면 방만 그린다 */
+  layout?: FloorLayout;
+  when: When;
+  orientation: MapOrientation;
+  /** 새 날짜를 불러오는 중이라 보이는 상태가 이전 날짜 것일 때 */
+  isStale: boolean;
+};
+
+/** 위에서 본 층 지도. 방을 누르면 방 보기로 간다. */
+export function FloorMap({ rooms, day, layout, when, orientation, isStale }: FloorMapProps) {
+  const { rects, aspect } = toMapRects(rooms, orientation);
+  const doors = layout ? toMapDoors(layout.doors, layout, orientation) : [];
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-md bg-rule"
+      style={{ aspectRatio: aspect }}
+      aria-busy={isStale}
+    >
+      {rooms.map((room) => {
+        const rect = rects.find((r) => r.id === room.id);
+        if (!rect) return null;
+        const status = roomStatusAt(room, day, when.hour);
+        // 칸을 사방 1px씩 넓혀 이웃 방의 벽(2px)이 두 겹이 아니라 한 겹으로 겹치게 한다
+        const style = {
+          left: `calc(${rect.left}% - 1px)`,
+          top: `calc(${rect.top}% - 1px)`,
+          width: `calc(${rect.width}% + 2px)`,
+          height: `calc(${rect.height}% + 2px)`,
+        };
+        const className = cn(
+          'absolute flex flex-col items-start gap-1 overflow-hidden border-2 border-ink/85 p-2 text-left lg:gap-1.5 lg:p-3.5',
+          CELL_STYLE[status],
+        );
+        const label = roomLabel(room, status);
+        const body = <RoomCellBody room={room} status={status} />;
+
+        if (isStale) {
+          return (
+            <button
+              key={room.id}
+              type="button"
+              aria-label={label}
+              aria-disabled="true"
+              className={cn(className, 'opacity-60')}
+              style={style}
+            >
+              {body}
+            </button>
+          );
+        }
+        return (
+          <Link
+            key={room.id}
+            to="/rooms/$roomId"
+            params={{ roomId: room.id }}
+            search={{ date: when.date, hour: when.hour }}
+            aria-label={label}
+            className={cn(
+              className,
+              'focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink',
+            )}
+            style={style}
+          >
+            {body}
+          </Link>
+        );
+      })}
+      {doors.map((door) => (
+        <DoorGap key={`${door.kind}-${door.x}-${door.y}`} door={door} />
+      ))}
+      {/* 바깥 벽은 칸 위에 한 겹 더 그린다. 둥근 모서리 밖으로 칸이 나가지 않게 지도는 잘라낸다 */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-20 rounded-md border-4 border-ink/85"
+      />
+      {doors
+        .filter((door) => door.kind === 'entrance')
+        .map((door) => (
+          <EntranceMark key={`mark-${door.x}-${door.y}`} door={door} />
+        ))}
+    </div>
+  );
+}
+
+function RoomCellBody({ room, status }: { room: FloorRoom; status: RoomStatus }) {
+  const isBooked = status === 'booked';
+  return (
+    <>
+      <span
+        className={cn(
+          'text-sub leading-tight font-bold lg:text-figure',
+          isBooked && 'text-ink-muted',
+        )}
+      >
+        {room.name}
+      </span>
+      <span
+        className={cn(
+          'flex flex-wrap items-center gap-x-1.5 gap-y-1',
+          isBooked ? 'text-ink-muted' : 'text-ink-sub',
+        )}
+      >
+        <EquipmentIcons equipment={room.equipment} />
+        <span className="text-caption">{room.capacity}명</span>
+      </span>
+      <span className="mt-auto">
+        <StatusBadge
+          status={status}
+          className="lg:h-6.5 lg:px-2 lg:text-caption lg:[&_svg]:size-3.5"
+        />
+      </span>
+      {status === 'inquiry' && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-1.5 border-[1.5px] border-dashed border-field-border"
+        />
+      )}
+    </>
+  );
+}
+
+/** 벽에 난 문: 벽 위에 바닥색(입구는 바깥 흰색)을 덮어 틈을 낸다 */
+function DoorGap({ door }: { door: MapDoor }) {
+  const isEntrance = door.kind === 'entrance';
+  const half = isEntrance ? 6 : 3;
+  const style =
+    door.along === 'horizontal'
+      ? {
+          left: `${door.x}%`,
+          width: `${door.length}%`,
+          top: `calc(${door.y}% - ${half}px)`,
+          height: half * 2,
+        }
+      : {
+          top: `${door.y}%`,
+          height: `${door.length}%`,
+          left: `calc(${door.x}% - ${half}px)`,
+          width: half * 2,
+        };
+  return (
+    <span
+      aria-hidden
+      className={cn('pointer-events-none absolute', isEntrance ? 'z-30 bg-paper' : 'z-10 bg-rule')}
+      style={style}
+    />
+  );
+}
+
+/** 입구 표시: 빨간 점과 "입구" 글자를 입구 안쪽에 */
+function EntranceMark({ door }: { door: MapDoor }) {
+  const center = door.length / 2;
+  const style =
+    door.along === 'horizontal'
+      ? {
+          left: `${door.x + center}%`,
+          ...(door.y > 50 ? { bottom: 10 } : { top: 10 }),
+          transform: 'translateX(-50%)',
+        }
+      : {
+          top: `${door.y + center}%`,
+          ...(door.x > 50 ? { right: 12 } : { left: 12 }),
+          transform: 'translateY(-50%)',
+        };
+  return (
+    <span
+      className="pointer-events-none absolute z-30 flex items-center gap-1 text-caption font-semibold"
+      style={style}
+    >
+      <span aria-hidden className="size-2 rounded-full bg-danger" />
+      입구
+    </span>
+  );
+}
+
+const CELL_STYLE: Record<RoomStatus, string> = {
+  free: 'bg-card',
+  held: 'bg-status-held-bg',
+  // 예약된 방은 바닥에 빗금
+  booked:
+    'bg-surface bg-[repeating-linear-gradient(135deg,var(--color-status-busy-bg)_0_6px,var(--color-rule)_6px_12px)]',
+  inquiry: 'bg-card',
+};
+
+/** 스크린리더가 읽는 이름: "관현악 A, 예약 가능, 업라이트 피아노, 보면대 6개, 최대 6명" */
+function roomLabel(room: FloorRoom, status: RoomStatus): string {
+  const instruments = equipmentIcons(room.equipment).map((i) => i.label);
+  return [room.name, STATUS_LABEL[status], ...instruments, `최대 ${room.capacity}명`].join(', ');
+}
