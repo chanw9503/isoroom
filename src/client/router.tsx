@@ -3,14 +3,13 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
 
 import { ComingSoonPage } from './routes/coming-soon-page';
 import { HomePage } from './routes/home-page';
 import { NotFoundPage } from './routes/not-found-page';
-import { RoomPage } from './routes/room-page';
-import { RoomTimePage } from './routes/room-time-page';
 import { RootLayout } from './routes/root-layout';
 import { RouteErrorState } from './routes/route-error-state';
 
@@ -45,7 +44,8 @@ const roomRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
   validateSearch: validateWhenSearch,
-  component: RoomPage,
+  // 방 보기부터는 첫 화면(층 지도)과 따로 받는다 (첫 화면 JS 크기)
+  component: lazyRouteComponent(() => import('./routes/room-page'), 'RoomPage'),
 });
 
 /** 고른 시간 범위 (`?date=2026-12-07&from=19&to=21`). to가 없으면 1시간. 고를 수 있는 값인지는 화면이 다시 본다. */
@@ -67,7 +67,7 @@ const roomTimeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/time',
   validateSearch: validateRangeSearch,
-  component: RoomTimePage,
+  component: lazyRouteComponent(() => import('./routes/room-time-page'), 'RoomTimePage'),
 });
 
 const roomInfoRoute = createRoute({
