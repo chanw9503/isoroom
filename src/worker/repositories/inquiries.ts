@@ -33,6 +33,15 @@ export function createInquiryStatements(
   ] as const;
 }
 
+/** 이 업체에서 이 중복 방지 키로 접수된 문의 (없으면 undefined) */
+export async function findInquiryByIdempotencyKey(db: Db, studioId: string, key: string) {
+  const [row] = await db
+    .select()
+    .from(inquiries)
+    .where(and(eq(inquiries.studioId, studioId), eq(inquiries.idempotencyKey, key)));
+  return row;
+}
+
 /** 이 업체의 문의 하나 (없으면 undefined) */
 export async function findInquiry(db: Db, studioId: string, inquiryId: string) {
   const [row] = await db
