@@ -166,7 +166,7 @@ erDiagram
 | door_guide | TEXT | NN | 출입 안내 (도어락 비밀번호 포함, **확정 상태에서만 내보냄**) |
 | owner_phone | TEXT | NN | 사장님 연락처 (만료 안내 문구에 들어감) |
 | owner_email | TEXT | NN | 사장님에게 갈 메일 주소 |
-| floor_layout | TEXT(JSON) | NN | 층 배치 (2D 평면도·3D 원본) |
+| floor_layout | TEXT(JSON) | NN | 층 배치 (2D 평면도·3D 원본). `width`·`depth`(미터)와 `doors`(문: `x`·`z`·`length`·`axis` x 또는 z·`kind` room 또는 entrance)는 형식이 정해져 있고 손님 방 목록 API로 나간다. 벽·창문은 손님에게 내보내지 않는다 |
 | created_at · updated_at | INTEGER | NN | UTC 밀리초 |
 
 #### rooms (방)
