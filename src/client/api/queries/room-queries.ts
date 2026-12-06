@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
+import type { FloorLayout, RoomDetail, RoomSummary } from '@shared/schemas/room';
 
 import { api, parseResponse } from '../api-client';
 
@@ -13,6 +13,13 @@ export const roomQueries = {
     queryOptions({
       queryKey: [...roomQueries.all(), 'list'] as const,
       queryFn: () => parseResponse<RoomList>(api.api.rooms.$get()),
+      staleTime: 60 * 60 * 1000,
+    }),
+  detail: (roomId: string) =>
+    queryOptions({
+      queryKey: [...roomQueries.all(), 'detail', { roomId }] as const,
+      queryFn: () =>
+        parseResponse<RoomDetail>(api.api.rooms[':roomId'].$get({ param: { roomId } })),
       staleTime: 60 * 60 * 1000,
     }),
 };

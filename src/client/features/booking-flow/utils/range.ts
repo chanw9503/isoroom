@@ -1,12 +1,7 @@
 import { POLICY } from '@shared/constants/policy-defaults';
-import {
-  addDays,
-  isValidKstDate,
-  minutes,
-  slotStartAt,
-  todayOf,
-  type Clock,
-} from '@shared/time/kst';
+import { isValidKstDate, type Clock } from '@shared/time/kst';
+
+import { bookableDates, isHourPast } from '@client/lib/booking-window';
 
 import type { HourRange } from '../types';
 
@@ -53,19 +48,14 @@ export function parseRangeSearch(
   const from = Number(search.from);
   const to = search.to === undefined ? from + 1 : Number(search.to);
 
-  const today = todayOf(clock);
-  const lastDate = addDays(today, POLICY.bookingWindowDays - 1);
-  const isKnownDate = isValidKstDate(date) && date >= today && date <= lastDate;
+  const isKnownDate = isValidKstDate(date) && bookableDates(clock).includes(date);
   const isOpenRange =
     Number.isInteger(from) &&
     Number.isInteger(to) &&
     from >= POLICY.openHour &&
     to <= POLICY.closeHour &&
     from < to;
-  if (!isKnownDate || !isOpenRange) return null;
-
-  const cutoffAt = slotStartAt(date, from) - minutes(POLICY.webCutoffMinutes);
-  if (clock.now() > cutoffAt) return null;
+  if (!isKnownDate || !isOpenRange || isHourPast(clock, { date, hour: from })) return null;
   return { from, to };
 }
 
