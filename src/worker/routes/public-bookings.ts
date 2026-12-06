@@ -1,6 +1,7 @@
 import { createBookingBodySchema } from '@shared/schemas/booking';
 import { systemClock } from '@shared/time/kst';
 import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 
 import { getDb } from '../db/client';
@@ -8,28 +9,44 @@ import type { AppEnv } from '../env';
 import { AppError } from '../errors/app-error';
 import { parseInput } from '../lib/parse-input';
 import { assertHuman } from '../middleware/turnstile';
-import { createBooking } from '../services/booking';
+import { createBooking, getBookingForGuest } from '../services/booking';
 
 const idempotencyHeaderSchema = z.object({ idempotencyKey: z.uuid() });
 
-/** 손님 예약 신청 */
-export const publicBookings = new Hono<AppEnv>().post('/bookings', async (c) => {
-  const { idempotencyKey } = parseInput(idempotencyHeaderSchema, {
-    idempotencyKey: c.req.header('Idempotency-Key'),
-  });
-  const raw: unknown = await c.req.json().catch(() => {
-    throw new AppError('VALIDATION');
-  });
-  const { turnstileToken, ...input } = parseInput(createBookingBodySchema, raw);
-  await assertHuman(c.env.TURNSTILE_SECRET, {
-    token: turnstileToken,
-    idempotencyKey,
-    ip: c.req.header('CF-Connecting-IP') ?? null,
-  });
-
-  const { booking, token, replayed } = await createBooking(getDb(c.env), systemClock, input, {
-    studioId: c.env.STUDIO_ID,
-    idempotencyKey,
-  });
-  return c.json({ booking, token }, replayed ? 200 : 201);
+/** 확인 페이지는 다른 사이트로 주소가 새지 않고 검색에 잡히지 않게 한다 (성공·실패 모두) */
+const privatePage = createMiddleware<AppEnv>(async (c, next) => {
+  await next();
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('X-Robots-Tag', 'noindex');
 });
+
+/** 손님 예약 신청과 확인 */
+export const publicBookings = new Hono<AppEnv>()
+  .get('/bookings/:code', privatePage, async (c) => {
+    const view = await getBookingForGuest(getDb(c.env), {
+      studioId: c.env.STUDIO_ID,
+      code: c.req.param('code'),
+      token: c.req.header('X-Booking-Token'),
+    });
+    return c.json(view);
+  })
+  .post('/bookings', async (c) => {
+    const { idempotencyKey } = parseInput(idempotencyHeaderSchema, {
+      idempotencyKey: c.req.header('Idempotency-Key'),
+    });
+    const raw: unknown = await c.req.json().catch(() => {
+      throw new AppError('VALIDATION');
+    });
+    const { turnstileToken, ...input } = parseInput(createBookingBodySchema, raw);
+    await assertHuman(c.env.TURNSTILE_SECRET, {
+      token: turnstileToken,
+      idempotencyKey,
+      ip: c.req.header('CF-Connecting-IP') ?? null,
+    });
+
+    const { booking, token, replayed } = await createBooking(getDb(c.env), systemClock, input, {
+      studioId: c.env.STUDIO_ID,
+      idempotencyKey,
+    });
+    return c.json({ booking, token }, replayed ? 200 : 201);
+  });

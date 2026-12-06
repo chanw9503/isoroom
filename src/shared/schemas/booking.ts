@@ -41,3 +41,14 @@ export const createdBookingSchema = z.object({
 });
 
 export type CreateBookingBody = z.infer<typeof createBookingBodySchema>;
+
+/** 손님 확인 페이지 (`GET /api/bookings/:code`). 입금 안내는 입금 대기일 때, 도어락 안내는 확정일 때만 있다. */
+export const bookingViewSchema = bookingPublicSchema.extend({
+  roomName: z.string(),
+  payment: z
+    .object({ bankName: z.string(), bankAccount: z.string(), bankHolder: z.string() })
+    .nullable(),
+  doorGuide: z.string().nullable(),
+});
+
+export type BookingView = z.infer<typeof bookingViewSchema>;

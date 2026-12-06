@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
-import { bookingEvents, bookings, messages, slots, studios } from '../db/schema';
+import { bookingEvents, bookings, messages, rooms, slots, studios } from '../db/schema';
 
 type NewBooking = typeof bookings.$inferInsert;
 export type BookingRow = typeof bookings.$inferSelect;
@@ -9,6 +9,16 @@ export type BookingRow = typeof bookings.$inferSelect;
 export async function findStudio(db: Db, studioId: string) {
   const [studio] = await db.select().from(studios).where(eq(studios.id, studioId));
   return studio;
+}
+
+/** 예약번호로 예약과 방 이름 (이 업체 것만) */
+export async function findBookingWithRoom(db: Db, studioId: string, code: string) {
+  const [row] = await db
+    .select({ booking: bookings, roomName: rooms.name })
+    .from(bookings)
+    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .where(and(eq(bookings.studioId, studioId), eq(bookings.code, code)));
+  return row;
 }
 
 export async function findBookingByIdempotencyKey(db: Db, studioId: string, key: string) {

@@ -1,14 +1,15 @@
-import type { BookingPublic } from '@shared/schemas/booking';
+import type { BookingPublic, BookingView } from '@shared/schemas/booking';
 import { payerName } from '@shared/payer-name';
 import { normalizePhone } from '@shared/phone';
 import { slotStartAt, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
-import { hashToken, newToken } from '../lib/token';
+import { hashToken, newToken, tokenMatches } from '../lib/token';
 import {
   createBookingStatements,
   findBookingByIdempotencyKey,
+  findBookingWithRoom,
   findStudio,
   replaceTokenHash,
   type BookingRow,
@@ -196,4 +197,34 @@ export async function createBooking(
     }
   }
   throw new AppError('INTERNAL');
+}
+
+/**
+ * 손님 확인 페이지. 토큰이 없거나 틀리면 예약이 있어도 NOT_FOUND (있는지 알려주지 않는다).
+ * 입금 안내는 입금 대기일 때만, 도어락 안내는 확정일 때만 준다.
+ */
+export async function getBookingForGuest(
+  db: Db,
+  { studioId, code, token }: { studioId: string; code: string; token: string | undefined },
+): Promise<BookingView> {
+  const found = await findBookingWithRoom(db, studioId, code);
+  const studio = found ? await findStudio(db, studioId) : undefined;
+  const hash = found?.booking.tokenHash;
+  if (!found || !studio || !hash || !token || !(await tokenMatches(token, hash))) {
+    throw new AppError('NOT_FOUND');
+  }
+  const { booking, roomName } = found;
+  return {
+    ...toBookingPublic(booking),
+    roomName,
+    payment:
+      booking.status === 'pending_payment'
+        ? {
+            bankName: studio.bankName,
+            bankAccount: studio.bankAccount,
+            bankHolder: studio.bankHolder,
+          }
+        : null,
+    doorGuide: booking.status === 'confirmed' ? studio.doorGuide : null,
+  };
 }
