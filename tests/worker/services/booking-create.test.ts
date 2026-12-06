@@ -44,7 +44,11 @@ function create(
   body: CreateBookingInput,
   { key = crypto.randomUUID(), at = clock }: { key?: string; at?: Clock } = {},
 ) {
-  return createBooking(getDb(env), at, body, { studioId, idempotencyKey: key });
+  return createBooking(getDb(env), at, body, {
+    studioId,
+    idempotencyKey: key,
+    tokenSecret: env.BOOKING_TOKEN_SECRET,
+  });
 }
 
 async function rowsOf(roomId: string) {
@@ -415,6 +419,22 @@ describe('예약 신청', () => {
       expect(await tokenMatches(second.token, row?.tokenHash ?? '')).toBe(true);
     });
 
+    it('처음과 같은 토큰을 주고, 처음 받은 토큰도 계속 열린다', async () => {
+      // 준비
+      const { db, studio, room } = await setup();
+      const body = input(room.id);
+      const key = crypto.randomUUID();
+      const first = await create(studio.id, body, { key });
+
+      // 실행
+      const second = await create(studio.id, body, { key });
+
+      // 확인
+      expect(second.token).toBe(first.token);
+      const [row] = await db.select().from(bookings).where(eq(bookings.idempotencyKey, key));
+      expect(await tokenMatches(first.token, row?.tokenHash ?? '')).toBe(true);
+    });
+
     it('같은 키로 동시에 두 번 와도 예약은 하나다', async () => {
       // 준비
       const { studio, room } = await setup();
@@ -429,6 +449,7 @@ describe('예약 신청', () => {
 
       // 확인
       expect(results.map((r) => r.replayed).sort()).toEqual([false, true]);
+      expect(results[0]?.token).toBe(results[1]?.token);
       expect((await rowsOf(room.id)).bookings).toHaveLength(1);
     });
 
