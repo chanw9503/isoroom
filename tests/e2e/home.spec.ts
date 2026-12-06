@@ -1,12 +1,38 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('첫 화면', () => {
-  test('서버 연결 정상이 보인다', async ({ page }) => {
+  // 임시 첫 화면의 "서버 연결 정상" 글자는 층 지도로 바뀌었다 (ADR 25, 이슈 #41).
+  // 서버 연결은 API로 직접 확인하고, 화면은 층 지도에서 방 보기로 가는 흐름을 확인한다.
+  test('서버 상태 API가 정상이다', async ({ request }) => {
     // 실행
-    await page.goto('/');
+    const res = await request.get('/api/health');
 
     // 확인
-    await expect(page.getByText('서버 연결 정상')).toBeVisible();
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ok' });
+  });
+
+  test('층 지도에서 날짜·시간을 바꾸고 방을 누르면 그 날짜·시간으로 방 보기 주소로 간다', async ({
+    page,
+  }) => {
+    // 준비
+    await page.goto('/');
+    await page.getByRole('button', { name: /날짜와 시간 바꾸기/ }).click();
+    const sheet = page.getByRole('dialog', { name: '언제 연습할까요?' });
+
+    // 실행: 내일(날짜 줄 두 번째)의 처음 누를 수 있는 시간을 고르고, 아트홀을 누른다
+    await sheet.getByRole('button', { name: /요일$/ }).nth(1).click();
+    await sheet
+      .getByRole('group', { name: '시작 시간' })
+      .getByRole('button', { disabled: false })
+      .first()
+      .click();
+    await expect(sheet).toBeHidden();
+    await page.getByRole('link', { name: /^아트홀, 문의 후 예약/ }).click();
+
+    // 확인
+    await expect(page).toHaveURL(/\/rooms\/hall\?date=\d{4}-\d{2}-\d{2}&hour=\d+/);
+    await expect(page.getByRole('heading', { name: '방 보기는 준비 중이에요' })).toBeVisible();
   });
 
   test('없는 화면 주소를 직접 열면 앱이 뜨고 "페이지를 찾을 수 없어요"를 보여준다', async ({
