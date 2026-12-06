@@ -139,6 +139,14 @@ describe('운영 정책', () => {
       expect(codeOf(() => assertBookingWindow('2026-12-20', 10, clock))).toBe('BOOKING_CLOSED');
     });
 
+    it('달력에 없는 날짜(12/32)는 범위 안처럼 보여도 VALIDATION이다', () => {
+      // 준비: 글자로 비교하면 12/25 ≤ 12/32 ≤ 1/7 이라 통과해 버리던 경우
+      const clock = fixedClock('2026-12-25 09:00');
+
+      // 실행 · 확인
+      expect(codeOf(() => assertBookingWindow('2026-12-32', 14, clock))).toBe('VALIDATION');
+    });
+
     it('연말에 본 14일 범위는 다음 해까지 이어진다', () => {
       // 준비
       const clock = fixedClock('2026-12-31 23:30');

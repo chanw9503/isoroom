@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { addDays, fixedClock, kstDateOf, minutes, slotStartAt, todayOf } from './kst';
+import {
+  addDays,
+  fixedClock,
+  isValidKstDate,
+  kstDateOf,
+  minutes,
+  slotStartAt,
+  todayOf,
+} from './kst';
 
 describe('한국 시간 계산', () => {
   describe('고정 시계', () => {
@@ -62,6 +70,26 @@ describe('한국 시간 계산', () => {
     it('윤년 2월 28일 다음 날은 29일이다', () => {
       // 실행 · 확인
       expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    });
+  });
+
+  describe('달력에 있는 날짜인지', () => {
+    it.each(['2026-12-06', '2028-02-29', '2026-12-31'])('%s는 있는 날짜다', (date) => {
+      // 실행 · 확인
+      expect(isValidKstDate(date)).toBe(true);
+    });
+
+    it.each(['2026-12-32', '2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '2026-12-6'])(
+      '%s는 없는 날짜다',
+      (date) => {
+        // 실행 · 확인
+        expect(isValidKstDate(date)).toBe(false);
+      },
+    );
+
+    it('없는 날짜로 시간칸 시작 순간을 구하면 에러다 (다음 달로 넘어가지 않는다)', () => {
+      // 실행 · 확인
+      expect(() => slotStartAt('2026-12-32', 14)).toThrow('날짜');
     });
   });
 

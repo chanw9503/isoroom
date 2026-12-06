@@ -116,33 +116,36 @@ describe('예약 장부 제약', () => {
       expect(result).toEqual(new AppError('PENDING_LIMIT'));
     });
 
-    it('같은 번호라도 앞 예약이 확정이면 함께 들어간다', async () => {
-      // 준비
-      const db = getDb(env);
-      const studio = await insertStudio(db);
-      const room = await insertRoom(db, { studioId: studio.id });
-      const phone = '01033334444';
-      await insertBooking(db, {
-        studioId: studio.id,
-        roomId: room.id,
-        hours: [10],
-        phoneNormalized: phone,
-        status: 'confirmed',
-      });
-
-      // 실행
-      const result = await mappedFailure(() =>
-        insertBooking(db, {
+    it.each(['confirmed', 'expired', 'cancelled'] as const)(
+      '같은 번호라도 앞 예약이 %s이면 함께 들어간다',
+      async (status) => {
+        // 준비
+        const db = getDb(env);
+        const studio = await insertStudio(db);
+        const room = await insertRoom(db, { studioId: studio.id });
+        const phone = '01033334444';
+        await insertBooking(db, {
           studioId: studio.id,
           roomId: room.id,
-          hours: [12],
+          hours: [10],
           phoneNormalized: phone,
-        }),
-      );
+          status,
+        });
 
-      // 확인
-      expect(result).toBeNull();
-    });
+        // 실행
+        const result = await mappedFailure(() =>
+          insertBooking(db, {
+            studioId: studio.id,
+            roomId: room.id,
+            hours: [12],
+            phoneNormalized: phone,
+          }),
+        );
+
+        // 확인
+        expect(result).toBeNull();
+      },
+    );
   });
 
   describe('중복 신청 방지 키', () => {
