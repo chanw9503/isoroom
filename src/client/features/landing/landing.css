@@ -1,8 +1,13 @@
 /*
- * 랜딩 무대 연출 (ADR 35). 색은 tokens.css의 --color-stage-* 만 쓴다.
+ * 랜딩 무대 연출 (ADR 35). 색은 tokens.css의 --color-stage-* 와 기존 오크·빛 토큰만 쓴다.
  * 기본은 연출 없이 모든 내용이 차례로 보이는 모습이다.
  * 스크롤 연출은 "동작 줄이기"가 아니고 브라우저가 스크롤 타임라인을 알 때만 더한다.
  */
+
+:root:has(.landing-hero) {
+  /* 아래 고정 바가 키보드로 옮긴 링크를 가리지 않게 */
+  scroll-padding-bottom: 96px;
+}
 
 .landing-display {
   font-family: 'Noto Serif KR', serif;
@@ -74,6 +79,17 @@
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 20px;
   scrollbar-width: none;
+  container-type: inline-size;
+}
+
+@media (min-width: 1024px) {
+  .landing-track-viewport {
+    scroll-padding-inline: 40px;
+  }
+
+  .landing-hero-photo img {
+    object-position: 50% 75%;
+  }
 }
 
 .landing-track > * {
@@ -92,7 +108,11 @@
   }
 
   .landing-fade-in {
-    animation: landing-fade-in 1s 2.6s ease both;
+    animation: landing-fade-in 1s 1.6s ease both;
+  }
+
+  .landing-fade-in-early {
+    animation: landing-fade-in 0.8s 1.2s ease both;
   }
 
   .landing-live-dot {
@@ -165,7 +185,7 @@
     .landing-slat {
       animation: landing-slat linear both;
       animation-timeline: view();
-      animation-range: entry calc(30% + var(--i) * 4%) cover calc(40% + var(--i) * 4%);
+      animation-range: entry calc(10% + var(--i) * 3%) cover calc(25% + var(--i) * 2.5%);
     }
 
     /* 4. 방 카드가 스크롤을 따라 가로로 흐른다 */
@@ -191,6 +211,12 @@
       animation: landing-track linear both;
       animation-timeline: --landing-track;
       animation-range: contain 0% contain 100%;
+    }
+
+    /* 연출로 숨어 있는 동안에도 키보드로 닿으면 바로 보인다 */
+    .landing-lift:focus-within,
+    .landing-hero-late:focus-within {
+      animation: none;
     }
 
     .landing-rise {
@@ -267,10 +293,10 @@
   }
 }
 
-/* 트랙 자기 폭에서 화면 폭을 뺀 만큼 민다 */
+/* 트랙 자기 폭에서 보이는 폭(스크롤바 뺀 폭)을 뺀 만큼 민다 */
 @keyframes landing-track {
   to {
-    transform: translateX(min(0px, calc(100vw - 100%)));
+    transform: translateX(min(0px, calc(100cqw - 100%)));
   }
 }
 

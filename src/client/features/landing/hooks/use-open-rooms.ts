@@ -36,7 +36,8 @@ export function useOpenRooms() {
     rows,
     freeCount: rows?.filter((row) => row.hour !== null).length,
     hallId,
-    isError: rooms.isError || day.isError,
+    // 받아 둔 목록이 있으면 1분 새로 고침이 실패해도 목록을 그대로 둔다
+    isError: rows === undefined && (rooms.isError || day.isError),
     refetch,
   };
 }

@@ -24,7 +24,7 @@ export function RoomShowcase() {
                   src={room.image}
                   alt={room.alt}
                   loading="lazy"
-                  className="h-100 w-full rounded object-cover lg:h-[min(440px,52dvh)]"
+                  className="h-[min(400px,48dvh)] w-full rounded object-cover lg:h-[min(440px,52dvh)]"
                 />
                 <p className="landing-display mt-3.5 text-[22px] font-semibold">{room.title}</p>
                 <p className="mt-1 text-caption text-stage-sub">{room.note}</p>

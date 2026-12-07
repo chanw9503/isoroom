@@ -64,7 +64,7 @@ function OpenRoomsBody({
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-touch-min rounded-lg border border-stage-ink px-4 text-small font-medium"
+          className="min-h-touch-min rounded-lg border border-stage-ink px-4 text-small font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-ink"
         >
           다시 시도
         </button>
@@ -74,13 +74,18 @@ function OpenRoomsBody({
 
   if (!rows) {
     return (
-      <ul aria-label="빈 방 불러오는 중" className="mt-4.5 border-t border-stage-ink">
+      <output className="mt-4.5 block border-t border-stage-ink">
+        <span className="sr-only">빈 방 불러오는 중</span>
         {[0, 1, 2].map((i) => (
-          <li key={i} className="flex min-h-15.5 items-center border-b border-stage-rule">
-            <span className="h-4 w-24 animate-pulse rounded bg-stage-rule" />
-          </li>
+          <div
+            key={i}
+            aria-hidden
+            className="flex min-h-15.5 items-center border-b border-stage-rule"
+          >
+            <span className="h-4 w-24 rounded bg-stage-rule motion-safe:animate-pulse" />
+          </div>
         ))}
-      </ul>
+      </output>
     );
   }
 
@@ -89,7 +94,10 @@ function OpenRoomsBody({
     return (
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
         <p className="text-body font-medium">{dayWord}은 빈 방이 없어요</p>
-        <Link to="/" className="text-small font-medium underline underline-offset-4">
+        <Link
+          to="/"
+          className="text-small font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-ink"
+        >
           다른 날 보기
         </Link>
       </div>
@@ -112,7 +120,7 @@ function OpenRoomsBody({
               params={{ roomId: room.id }}
               search={{ date, hour }}
               aria-label={`${room.name}, ${hourLabel(hour)}부터 비어 있어요`}
-              className="flex min-h-15.5 items-center gap-3"
+              className="flex min-h-15.5 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-ink"
             >
               <span className="flex-1 text-[17px] font-medium">{room.name}</span>
               <span className="text-small text-status-open-ink tabular-nums">

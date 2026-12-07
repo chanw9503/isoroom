@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { ArrowDown } from 'lucide-react';
 
 export type LandingHeroProps = { studioName: string };
@@ -25,25 +24,25 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           />
           <div aria-hidden className="landing-shade absolute inset-0" />
 
-          <header className="landing-fade-in absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
+          <header className="landing-fade-in-early absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
             <span className="w-11" aria-hidden />
             <p className="text-center">
               <span className="landing-display block text-[19px] leading-none font-medium tracking-[3px]">
                 {studioName}
               </span>
-              <span className="mt-1 block text-[9px] tracking-[2.5px] opacity-80">
+              <span className="mt-1 block text-[11px] tracking-[2px]">
                 PIANO · ORCHESTRA · ART HALL
               </span>
             </p>
             <a
               href="#open-rooms"
-              className="flex h-touch-min w-11 items-center justify-end text-small font-medium"
+              className="flex h-touch-min w-11 items-center justify-end text-small font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-paper"
             >
               예약
             </a>
           </header>
 
-          <div className="landing-lift absolute inset-x-5 bottom-14 lg:inset-x-10 lg:bottom-20">
+          <div className="landing-lift absolute inset-x-5 bottom-[calc(136px+env(safe-area-inset-bottom))] lg:inset-x-10">
             <div className="landing-fade-in mx-auto max-w-5xl">
               <p className="landing-latin text-[18px] text-stage-glow italic lg:text-[24px]">
                 Rehearse like it’s the stage
@@ -75,12 +74,12 @@ export function LandingHero({ studioName }: LandingHeroProps) {
             <br />
             여기가 당신의 무대예요
           </p>
-          <Link
-            to="/"
-            className="mt-5 flex min-h-13 items-center justify-center rounded-xl bg-stage-paper text-body font-medium text-stage-ink lg:mx-auto lg:max-w-xs"
+          <a
+            href="#open-rooms"
+            className="mt-5 flex min-h-13 items-center justify-center rounded-xl bg-stage-paper text-body font-medium text-stage-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-paper lg:mx-auto lg:max-w-xs"
           >
-            빈 시간 보기
-          </Link>
+            오늘 빈 방 보기
+          </a>
         </div>
       </div>
     </section>

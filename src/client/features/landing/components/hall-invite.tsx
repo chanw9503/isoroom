@@ -6,7 +6,7 @@ export type HallInviteProps = {
 };
 
 const BUTTON_CLASS =
-  'landing-rise mt-6 flex min-h-13 items-center justify-center rounded-xl border border-stage-paper text-body font-medium lg:max-w-xs';
+  'landing-rise mt-6 flex min-h-13 items-center justify-center rounded-xl border border-stage-paper text-body font-medium lg:max-w-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-paper';
 
 /** 아트홀 대관 안내. 남색 면 */
 export function HallInvite({ hallId }: HallInviteProps) {
