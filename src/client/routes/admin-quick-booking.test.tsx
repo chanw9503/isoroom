@@ -11,7 +11,13 @@ import { fixedClock } from '@shared/time/kst';
 import { createQueryClient } from '../api/query-client';
 import { ClockContext } from '../hooks/use-clock';
 import { createAppRouter } from '../router';
-import { adminBookingOf, problem, TEST_ADMIN_BOOKINGS } from '../test/msw/handlers';
+import {
+  adminBookingOf,
+  problem,
+  TEST_ADMIN_BOOKINGS,
+  TEST_FLOOR,
+  TEST_ROOMS,
+} from '../test/msw/handlers';
 import { server } from '../test/msw/server';
 
 // 지금은 12/7(월) 12:20. 기본 예약: 피아노 1 13~15시 전화 확정·19~21시 웹 입금 대기, 관현악 A 10~12시 네이버 확정
@@ -233,6 +239,76 @@ describe('예약판 위 빠른 입력', () => {
     });
   });
 
+  describe('판에서 다시 고르기', () => {
+    it('여러 칸을 끌어 연 뒤에도, 찬 칸에서 Enter를 누르면 그 예약 상세가 열린다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const from = await cell('관현악 A 17:00 비어 있음');
+      const to = await cell('관현악 A 19:00 비어 있음');
+      await userEvent.pointer([
+        { keys: '[MouseLeft>]', target: from },
+        { target: to },
+        { keys: '[/MouseLeft]', target: to },
+      ]);
+      await screen.findByRole('dialog', { name: /^빠른 입력/ });
+      await userEvent.keyboard('{Escape}');
+      const taken = await cell('피아노 1 19:00 입금 대기 김하늘');
+
+      // 실행
+      act(() => taken.focus());
+      await userEvent.keyboard('{Enter}');
+
+      // 확인
+      const detail = await screen.findByRole('region', { name: '예약 상세' });
+      expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
+    });
+
+    it('창이 열린 채 Shift+누르기로 늘려도 적어 둔 이름은 그대로다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+      await userEvent.type(within(dialog).getByRole('textbox', { name: '이름 (선택)' }), '한지우');
+
+      // 실행
+      const user = userEvent.setup();
+      await user.keyboard('{Shift>}');
+      await user.click(await cell('관현악 A 18:00 비어 있음'));
+      await user.keyboard('{/Shift}');
+
+      // 확인
+      const reopened = await screen.findByRole('dialog', { name: /^빠른 입력/ });
+      expect(edge(reopened, '끝')).toHaveTextContent('19:00');
+      expect(within(reopened).getByRole('textbox', { name: '이름 (선택)' })).toHaveValue('한지우');
+    });
+
+    it('저장한 뒤 Shift+누르기는 방금 저장한 범위를 잇지 않고 누른 칸 1시간으로 연다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 14:00 비어 있음');
+      await userEvent.click(saveButton(dialog));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: /^빠른 입력/ })).not.toBeInTheDocument(),
+      );
+
+      // 실행
+      const user = userEvent.setup();
+      await user.keyboard('{Shift>}');
+      await user.click(await cell('관현악 A 18:00 비어 있음'));
+      await user.keyboard('{/Shift}');
+
+      // 확인
+      const reopened = await screen.findByRole('dialog', { name: /^빠른 입력/ });
+      expect(edge(reopened, '시작')).toHaveTextContent('18:00');
+      expect(edge(reopened, '끝')).toHaveTextContent('19:00');
+    });
+  });
+
   describe('시간 고치기', () => {
     it('끝 +를 누르면 한 시간 늘고, 키보드 초점은 그 버튼에 남는다', async () => {
       // 준비
@@ -249,6 +325,21 @@ describe('예약판 위 빠른 입력', () => {
       expect(edge(dialog, '끝')).toHaveTextContent('19:00');
       expect(within(dialog).getByText('2시간 · 24,000원')).toBeInTheDocument();
       expect(later).toHaveFocus();
+    });
+
+    it('끝이 22시면 끝 미루기 버튼은 누를 수 없다고 알린다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+
+      // 실행
+      const dialog = await openFromCell('관현악 A 21:00 비어 있음');
+
+      // 확인
+      expect(
+        within(edge(dialog, '끝')).getByRole('button', { name: '끝 한 시간 미루기' }),
+      ).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('범위가 다른 예약과 겹치면 안내가 보이고 저장이 막힌다', async () => {
@@ -328,6 +419,23 @@ describe('예약판 위 빠른 입력', () => {
         name: '한지우',
         memo: '첼로',
       });
+    });
+
+    it('이름 칸에서 Enter를 누르면 저장한다', async () => {
+      // 준비
+      useDesktopWidth();
+      const calls = useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+
+      // 실행
+      await userEvent.type(
+        within(dialog).getByRole('textbox', { name: '이름 (선택)' }),
+        '한지우{Enter}',
+      );
+
+      // 확인
+      await waitFor(() => expect(calls.bodies).toHaveLength(1));
     });
 
     it('저장되면 창이 닫히고 "저장했어요" 알림에 되돌리기 버튼이 있다', async () => {
@@ -432,6 +540,30 @@ describe('예약판 위 빠른 입력', () => {
         expect(screen.queryByRole('dialog', { name: /^빠른 입력/ })).not.toBeInTheDocument(),
       );
       expect(calls.bodies).toHaveLength(1);
+    });
+  });
+
+  describe('넣을 수 있는 방이 없을 때', () => {
+    it('탭으로 열면 "빠른 입력할 수 있는 방이 없어요"가 보인다', async () => {
+      // 준비: 아트홀(문의로만 받음)만 있다
+      useQuickServer();
+      server.use(
+        http.get('/api/rooms', () =>
+          HttpResponse.json({
+            rooms: TEST_ROOMS.filter((r) => r.bookingMode === 'inquiry'),
+            floorLayout: TEST_FLOOR,
+          }),
+        ),
+      );
+      renderAt('/admin');
+
+      // 실행
+      const dialog = await openFromTab();
+
+      // 확인
+      expect(
+        await within(dialog).findByText('빠른 입력할 수 있는 방이 없어요'),
+      ).toBeInTheDocument();
     });
   });
 
