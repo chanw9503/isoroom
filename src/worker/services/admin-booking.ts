@@ -5,6 +5,7 @@ import {
   type QuickBookingBody,
 } from '@shared/schemas/admin';
 import { payerName } from '@shared/payer-name';
+import { normalizePhone } from '@shared/phone';
 import { addDays, isValidKstDate, slotStartAt, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
@@ -170,7 +171,8 @@ export type QuickBookingInput = QuickBookingBody;
  * 영업시간·이어진 시간·최소 시간은 지키고, 웹 마감(1시간 전)·14일 제한은 적용하지 않는다.
  * 금액은 서버가 방 요금 × 시간으로 정한다. 메일 기록은 없다.
  * 입금 대기면 기한은 손님 신청과 같은 규칙(지금 + 2시간, 늦어도 시작 30분 전)이고,
- * 입금자명은 이름 3자 + 예약번호 뒤 4자리다 (ADR 0027). 기한이 이미 지났으면 BOOKING_CLOSED.
+ * 입금자명은 이름 3자 + 예약번호 뒤 4자리다 (ADR 0027). 이름과 연락처가 꼭 있어야 하고,
+ * 같은 번호의 입금 대기가 있으면 PENDING_LIMIT. 기한이 이미 지났으면 BOOKING_CLOSED.
  */
 export async function createQuickBooking(
   db: Db,
@@ -186,6 +188,11 @@ export async function createQuickBooking(
   const startHour = input.hours[0] as number;
   const isPending = input.status === 'pending_payment';
   if (isPending && !input.name) throw new AppError('VALIDATION', { name: 'VALIDATION' });
+  // 연락처는 입금 대기면 필수, 확정이면 있을 때만. 있으면 손님 신청처럼 정리해서 저장한다
+  const phone = input.phone === undefined ? null : normalizePhone(input.phone);
+  if ((isPending || input.phone !== undefined) && !phone) {
+    throw new AppError('VALIDATION', { phone: 'VALIDATION' });
+  }
   const depositDeadlineAt = isPending
     ? paymentDeadlineAt(now, slotStartAt(input.date, startHour))
     : null;
@@ -204,6 +211,7 @@ export async function createQuickBooking(
       status: isPending ? ('pending_payment' as const) : ('confirmed' as const),
       source: input.source,
       customerName: input.name ?? null,
+      phoneNormalized: phone,
       payerName: isPending && input.name ? payerName(input.name, code) : null,
       depositDeadlineAt,
       amount: priceOf(room.hourlyRate, input.hours.length),

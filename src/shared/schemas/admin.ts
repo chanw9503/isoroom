@@ -80,6 +80,8 @@ export const quickBookingBodySchema = z.strictObject({
   source: z.enum(QUICK_SOURCES),
   name: z.string().trim().min(1).max(30).optional(),
   memo: z.string().trim().max(500).optional(),
+  /** 입금 대기면 꼭 있어야 한다 (입금이 늦을 때 연락, 번호당 입금 대기 1건) */
+  phone: z.string().trim().min(1).max(30).optional(),
   status: z.enum(QUICK_STATUSES).optional(),
 });
 
