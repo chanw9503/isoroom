@@ -13,6 +13,7 @@ import { HomePage } from './routes/home-page';
 import { NotFoundPage } from './routes/not-found-page';
 import { RootLayout } from './routes/root-layout';
 import { RouteErrorState } from './routes/route-error-state';
+import { preloadScene } from './three/preload-scene';
 
 // 라우트는 코드로 정의한다 (파일 이름에 $roomId 같은 기호를 쓰지 않으려고).
 
@@ -45,7 +46,8 @@ const roomRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
   validateSearch: validateWhenSearch,
-  // 방 보기부터는 첫 화면(층 지도)과 따로 받는다 (첫 화면 JS 크기)
+  // 방 보기부터는 첫 화면(층 지도)과 따로 받는다 (첫 화면 JS 크기). 3D 코드도 같이 받기 시작한다
+  loader: preloadScene,
   component: lazyRouteComponent(() => import('./routes/room-page'), 'RoomPage'),
 });
 
@@ -68,6 +70,7 @@ const roomTimeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/time',
   validateSearch: validateRangeSearch,
+  loader: preloadScene,
   component: lazyRouteComponent(() => import('./routes/room-time-page'), 'RoomTimePage'),
 });
 
@@ -75,6 +78,7 @@ const roomInfoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/info',
   validateSearch: validateRangeSearch,
+  loader: preloadScene,
   component: lazyRouteComponent(() => import('./routes/room-info-page'), 'RoomInfoPage'),
 });
 
@@ -82,6 +86,7 @@ const roomInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/inquiry',
   validateSearch: validateRangeSearch,
+  loader: preloadScene,
   component: lazyRouteComponent(() => import('./routes/room-inquiry-page'), 'RoomInquiryPage'),
 });
 
