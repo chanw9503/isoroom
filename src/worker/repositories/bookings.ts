@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, gte, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { BookingStatus } from '@shared/constants/booking-status';
+import type { QUICK_STATUSES } from '@shared/schemas/admin';
 
 import type { Db } from '../db/client';
 import { bookingEvents, bookings, messages, rooms, slots } from '../db/schema';
@@ -355,7 +356,7 @@ export function quickBookingStatements(
       studioId: string;
       roomId: string;
       date: string;
-      status: 'confirmed' | 'pending_payment';
+      status: (typeof QUICK_STATUSES)[number];
     };
     slots: { hour: number; isCleanup: boolean }[];
     ownerEmail: string;
@@ -370,7 +371,7 @@ export function quickBookingStatements(
       date: booking.date,
       hours: input.slots.map((s) => s.hour),
       // 입금 대기는 같은 번호의 기한 지난 대기도 정리한다 (그래야 대기 1건 제한에 걸리지 않는다)
-      phone: booking.phoneNormalized ?? null,
+      phone: booking.status === 'pending_payment' ? (booking.phoneNormalized ?? null) : null,
       now,
     }),
     db.insert(bookings).values(booking),

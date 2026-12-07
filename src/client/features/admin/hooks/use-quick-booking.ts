@@ -7,13 +7,13 @@ import type { ClientErrorCode } from '@client/api/api-client';
 import { adminQueries } from '../api/admin-queries';
 import { createQuickBooking } from '../api/admin-mutations';
 
-/** 창이 직접 안내하는 코드: 찬 시간, 입금 대기 제한·마감, 연락처 오류 */
-const HANDLED_CODES: ClientErrorCode[] = [
+/** 창이 직접 안내하는 코드: 찬 시간, 입금 대기 제한·마감, 입력 오류 */
+export const QUICK_HANDLED = [
   'SLOT_TAKEN',
   'PENDING_LIMIT',
   'BOOKING_CLOSED',
   'VALIDATION',
-];
+] as const satisfies readonly ClientErrorCode[];
 
 /**
  * 빠른 입력 저장. 화면에 먼저 반영하지 않고(data-fetching.md) 서버 결과를 받은 뒤
@@ -23,7 +23,7 @@ export function useQuickBooking() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: QuickBookingBody) => createQuickBooking(body),
-    meta: { handledCodes: HANDLED_CODES },
+    meta: { handledCodes: [...QUICK_HANDLED] },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: adminQueries.bookings() });
     },

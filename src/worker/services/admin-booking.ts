@@ -181,18 +181,19 @@ export async function createQuickBooking(
   { studioId, ownerEmail }: { studioId: string; ownerEmail: string },
 ): Promise<AdminBooking> {
   if (!isValidKstDate(input.date)) throw new AppError('VALIDATION', { date: 'VALIDATION' });
-  const room = await findActiveRoom(db, studioId, input.roomId);
-  if (!room) throw new AppError('NOT_FOUND');
-  assertValidHours(input.hours, room.bookingMode);
-  const now = clock.now();
-  const startHour = input.hours[0] as number;
-  const isPending = input.status === 'pending_payment';
+  const status = input.status ?? 'confirmed';
+  const isPending = status === 'pending_payment';
   if (isPending && !input.name) throw new AppError('VALIDATION', { name: 'VALIDATION' });
   // 연락처는 입금 대기면 필수, 확정이면 있을 때만. 있으면 손님 신청처럼 정리해서 저장한다
   const phone = input.phone === undefined ? null : normalizePhone(input.phone);
   if ((isPending || input.phone !== undefined) && !phone) {
     throw new AppError('VALIDATION', { phone: 'VALIDATION' });
   }
+  const room = await findActiveRoom(db, studioId, input.roomId);
+  if (!room) throw new AppError('NOT_FOUND');
+  assertValidHours(input.hours, room.bookingMode);
+  const now = clock.now();
+  const startHour = input.hours[0] as number;
   const depositDeadlineAt = isPending
     ? paymentDeadlineAt(now, slotStartAt(input.date, startHour))
     : null;
@@ -208,7 +209,7 @@ export async function createQuickBooking(
       date: input.date,
       startHour,
       endHour: (input.hours.at(-1) as number) + 1,
-      status: isPending ? ('pending_payment' as const) : ('confirmed' as const),
+      status,
       source: input.source,
       customerName: input.name ?? null,
       phoneNormalized: phone,

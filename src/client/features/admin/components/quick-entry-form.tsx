@@ -18,7 +18,7 @@ import { dateLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
-import { useQuickBooking } from '../hooks/use-quick-booking';
+import { QUICK_HANDLED, useQuickBooking } from '../hooks/use-quick-booking';
 import { useQuickBookingStore, type QuickDraft } from '../stores/quick-booking-store';
 import { boardRows, firstFreeSlot, rangeClashes, stepRange } from '../utils/board';
 import { SOURCE_LABEL } from '../utils/format';
@@ -30,20 +30,22 @@ import { QuickTextField } from './quick-text-field';
 type QuickSource = (typeof QUICK_SOURCES)[number];
 type QuickStatus = (typeof QUICK_STATUSES)[number];
 
-const STATUS_OPTIONS = [
-  { value: 'confirmed', label: '입금 받음 (확정)' },
-  { value: 'pending_payment', label: '입금 기다림' },
-] as const satisfies readonly { value: QuickStatus; label: string }[];
+const STATUS_LABEL: Record<QuickStatus, string> = {
+  confirmed: '입금 받음 (확정)',
+  pending_payment: '입금 기다림',
+};
+const STATUS_OPTIONS = QUICK_STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] }));
 type DateChoice = 'today' | 'tomorrow' | 'other';
 
-/** 입금 대기 저장을 서버가 막았을 때 창 안에 띄우는 사장님용 안내 */
-type PendingNotice = 'PENDING_LIMIT' | 'BOOKING_CLOSED';
-const PENDING_NOTICE: Record<PendingNotice, string> = {
+/** 서버가 저장을 막았을 때 창 안에 띄우는 사장님용 안내 (찬 시간은 따로 안내한다) */
+type Notice = Exclude<(typeof QUICK_HANDLED)[number], 'SLOT_TAKEN'>;
+const NOTICE: Record<Notice, string> = {
   PENDING_LIMIT:
     '이 번호로 입금 대기 중인 예약이 이미 있어요. 확정하거나 취소한 뒤 다시 저장해 주세요.',
   BOOKING_CLOSED: `시작 ${POLICY.paymentBeforeStartMinutes}분 전이 지나 입금 대기로는 저장할 수 없어요. 입금을 받았다면 확정으로 저장해 주세요.`,
+  VALIDATION: '입력한 내용을 다시 확인해 주세요.',
 };
-const isPendingNotice = (code: string): code is PendingNotice => code in PENDING_NOTICE;
+const isNotice = (code: string): code is Notice => code in NOTICE;
 
 const SOURCE_OPTIONS = QUICK_SOURCES.map((value) => ({ value, label: SOURCE_LABEL[value] }));
 
@@ -72,8 +74,6 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   const isPending = status === 'pending_payment';
   const [memo, setMemo] = useState('');
   const [slotTaken, setSlotTaken] = useState<QuickDraft | null>(null);
-  const [notice, setNotice] = useState<PendingNotice | null>(null);
-  const [isPhoneInvalid, setIsPhoneInvalid] = useState(false);
   const isSubmitting = useRef(false);
   const slotTakenRef = useRef<HTMLDivElement>(null);
 
@@ -112,6 +112,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
     slotTaken.from === draft.from &&
     slotTaken.to === draft.to;
   const isClash = !!(row && draft && isFresh && rangeClashes(row, draft));
+  // 마지막 저장 실패는 save.error에 있다. 연락처 오류는 칸 아래, 나머지는 창 안 안내로
+  const saveError = save.error instanceof ApiError ? save.error : null;
+  const isPhoneInvalid = saveError?.code === 'VALIDATION' && !!saveError.fields?.phone;
+  const notice = saveError && !isPhoneInvalid && isNotice(saveError.code) ? saveError.code : null;
 
   function change(next: Partial<QuickDraft>) {
     if (!draft) return;
@@ -135,8 +139,6 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   function handleSave() {
     if (!room || !draft || isSubmitting.current) return;
     isSubmitting.current = true;
-    setNotice(null);
-    setIsPhoneInvalid(false);
     const picked = draft;
     const trimmedName = name.trim();
     const trimmedMemo = memo.trim();
@@ -160,10 +162,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
           );
         },
         onError: (error) => {
-          if (!(error instanceof ApiError)) return;
-          if (error.code === 'SLOT_TAKEN') setSlotTaken(picked);
-          else if (isPendingNotice(error.code)) setNotice(error.code);
-          else if (error.code === 'VALIDATION' && error.fields?.phone) setIsPhoneInvalid(true);
+          if (error instanceof ApiError && error.code === 'SLOT_TAKEN') setSlotTaken(picked);
         },
         onSettled: () => {
           isSubmitting.current = false;
@@ -358,7 +357,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               value={status}
               onChange={(next) => {
                 setStatus(next);
-                setNotice(null);
+                save.reset();
               }}
               options={STATUS_OPTIONS}
             />
@@ -386,7 +385,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 value={phone}
                 onChange={(next) => {
                   setPhone(next);
-                  setIsPhoneInvalid(false);
+                  if (isPhoneInvalid) save.reset();
                 }}
                 placeholder="010-0000-0000"
                 maxLength={30}
@@ -408,7 +407,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               className="flex items-start gap-2 rounded-lg bg-danger/8 px-3 py-2.5 text-small font-semibold text-danger"
             >
               <CircleAlert aria-hidden className="mt-0.5 size-4.5 shrink-0" />
-              {PENDING_NOTICE[notice]}
+              {NOTICE[notice]}
             </div>
           )}
         </div>
