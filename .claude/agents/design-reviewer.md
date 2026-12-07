@@ -21,6 +21,7 @@ model: inherit
 - `.claude/rules/frontend-components.md` "모바일과 PC", "디자인"
 - 관련 ADR: `docs/adr/0016-responsive-frames.md`, `0023-quiet-screens-one-3d-room.md`
 - 접근성: WCAG 2.1 AA, `.claude/skills/vercel-web-design-guidelines/references/command.md`의 접근성·터치 항목
+- 폰에서의 느낌: `.claude/skills/mobile-native/SKILL.md`의 증상 표와 "아이소룸에서" (인스타그램 인앱 브라우저)
 
 ## 볼 것
 

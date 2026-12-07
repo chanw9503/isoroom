@@ -63,7 +63,7 @@ paths:
 - main 브랜치 보호: PR 필수, CI 통과 필수 (GitHub 설정, 사람이 켬)
 - 훅: 파일을 고치면 `.claude/hooks/format-and-lint.mjs`(형식·린트, 남은 오류는 Claude에게 돌려줌), 일을 마칠 때 `run-changed-tests.mjs`(바뀐 부분 테스트), PR을 만들기 전에 `pre-pr-gate.mjs`(PR 전 점검 기록이 없으면 `gh pr create`·`gh api …/pulls`·GitHub MCP PR 생성을 막음, 점검 기록 파일 직접 수정도 막음). 훅을 고치면 같은 이름의 `*.test.ts`도 고친다.
 - PR 전 점검 기록: `node .claude/hooks/pre-pr.mjs status|record|skip|check`. 어떤 단계가 필요한지는 `pre-pr-state.mjs`의 `STEPS`가 바뀐 파일로 정한다. 기록은 `.git/isoroom-pre-pr/<브랜치>/`에 남고 커밋되지 않는다.
-- 플러그인: 토스 `frontend-fundamentals@toss`를 프로젝트 설정(`enabledPlugins`)으로 켠다. 설정만으로는 설치되지 않으므로 사람마다 한 번 `claude plugin install frontend-fundamentals@toss --scope project`. Vercel 스킬 두 개(`vercel-react-best-practices`, `vercel-web-design-guidelines`)는 `.claude/skills/`에 복사해 두었다 (MIT, 출처와 커밋은 각 `SKILL.md` 끝).
+- 플러그인: 토스 `frontend-fundamentals@toss`를 프로젝트 설정(`enabledPlugins`)으로 켠다. 설정만으로는 설치되지 않으므로 사람마다 한 번 `claude plugin install frontend-fundamentals@toss --scope project`. 외부 스킬 네 개를 `.claude/skills/`에 복사해 두었다 (모두 MIT, 출처와 커밋은 각 `SKILL.md` 끝): Vercel `vercel-react-best-practices`·`vercel-web-design-guidelines`, shadcn 공식 `shadcn`(CLI를 `shadcn@4.24`로 고정, 형식·린트 대상에서 뺌), Emil Kowalski `mobile-native`. 우리 규칙과 다르면 우리 규칙을 따른다.
 - `.dev.vars.example`은 읽어도 된다 (공개 테스트 키와 로컬 전용 자리표시 값만 있는 예시). 셸로 비밀 파일을 여는 것도 하지 않는다 — 권한 설정은 `Read` 도구만 막는다.
 
 ## 의존성
