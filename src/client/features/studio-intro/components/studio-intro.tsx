@@ -42,7 +42,7 @@ export function StudioIntro({ name }: StudioIntroProps) {
             width={photo.width}
             height={photo.height}
             fetchPriority={i === 0 ? 'high' : 'auto'}
-            className="h-36 w-full min-w-0 rounded-xl bg-surface object-cover lg:h-56 lg:w-auto lg:flex-1"
+            className="h-36 w-full min-w-0 rounded-xl bg-surface object-cover md:h-48 lg:h-56 lg:w-auto lg:flex-1"
           />
         ))}
       </div>
