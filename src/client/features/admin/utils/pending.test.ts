@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { fixedClock, minutes, slotStartAt } from '@shared/time/kst';
+
 import { adminBookingOf } from '../../../test/msw/handlers';
-import { filterPending, livePending } from './pending';
+import { deadlineLeft, filterPending, livePending } from './pending';
 
 const sky = adminBookingOf({
   id: 'a',
@@ -51,5 +53,47 @@ describe('기한 전 입금 대기', () => {
 
     // 실행 · 확인
     expect(livePending([soon, now, past], 900).map((b) => b.id)).toEqual(['soon']);
+  });
+});
+
+describe('남은 시간 표시', () => {
+  // 지금은 12월 7일 (월) 14:20
+  const clock = fixedClock('2026-12-07 14:20');
+  const at = (date: string, hour: number, minute: number) =>
+    slotStartAt(date, hour) + minutes(minute);
+
+  it('35분 남았으면 "35분 남음 · 14:55까지"이고 급하다', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-07', 14, 55));
+    // 확인
+    expect(left).toEqual({ label: '35분 남음 · 14:55까지', isUrgent: true });
+  });
+
+  it('95분 남았으면 "1시간 35분 남음 · 15:55까지"이고 급하지 않다', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-07', 15, 55));
+    // 확인
+    expect(left).toEqual({ label: '1시간 35분 남음 · 15:55까지', isUrgent: false });
+  });
+
+  it('딱 40분 남았으면 급하다', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-07', 15, 0));
+    // 확인
+    expect(left?.isUrgent).toBe(true);
+  });
+
+  it('6시간보다 많이 남았으면 기한만 보인다 ("내일 10:00까지")', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-08', 10, 0));
+    // 확인
+    expect(left).toEqual({ label: '내일 10:00까지', isUrgent: false });
+  });
+
+  it('기한이 지났으면 null이다', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-07', 14, 0));
+    // 확인
+    expect(left).toBeNull();
   });
 });
