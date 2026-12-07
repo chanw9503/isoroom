@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { fixedClock } from '@shared/time/kst';
 
 import { adminBookingOf, TEST_ROOMS } from '../../../test/msw/handlers';
-import { boardRows, freeRoomsNow, moveBoardFocus, nowLinePercent, rangeClashes } from './board';
+import {
+  boardRows,
+  dragRange,
+  firstFreeSlot,
+  freeRoomsNow,
+  moveBoardFocus,
+  nowLinePercent,
+  rangeClashes,
+  stepRange,
+} from './board';
 
 // 지금은 12월 7일 (월) 14:20
 const NOW = fixedClock('2026-12-07 14:20');
@@ -255,6 +264,88 @@ describe('사장님 예약판', () => {
       const result = moveBoardFocus({ row: 1, col: 6 }, 'Enter', size);
       // 확인
       expect(result).toBeNull();
+    });
+  });
+});
+
+describe('판 위 빠른 입력 범위', () => {
+  describe('끌기', () => {
+    it('오른쪽으로 끌면 시작은 그대로 두고 끝이 늘어난다', () => {
+      // 실행
+      const range = dragRange(15, 17);
+      // 확인
+      expect(range).toEqual({ from: 15, to: 18 });
+    });
+
+    it('왼쪽으로 끌면 시작이 앞당겨진다', () => {
+      // 실행
+      const range = dragRange(15, 13);
+      // 확인
+      expect(range).toEqual({ from: 13, to: 16 });
+    });
+
+    it('누르기만 하면 1시간이다', () => {
+      // 실행
+      const range = dragRange(15, 15);
+      // 확인
+      expect(range).toEqual({ from: 15, to: 16 });
+    });
+  });
+
+  describe('시작·끝 −/+', () => {
+    it('끝 +는 한 시간 늘리고, 22시를 넘지 않는다', () => {
+      // 실행
+      const longer = stepRange({ from: 17, to: 20 }, 'to', 1);
+      const capped = stepRange({ from: 20, to: 22 }, 'to', 1);
+      // 확인
+      expect([longer, capped]).toEqual([
+        { from: 17, to: 21 },
+        { from: 20, to: 22 },
+      ]);
+    });
+
+    it('시작 −는 한 시간 당기고, 10시 앞으로 가지 않는다', () => {
+      // 실행
+      const earlier = stepRange({ from: 12, to: 13 }, 'from', -1);
+      const capped = stepRange({ from: 10, to: 12 }, 'from', -1);
+      // 확인
+      expect([earlier, capped]).toEqual([
+        { from: 11, to: 13 },
+        { from: 10, to: 12 },
+      ]);
+    });
+
+    it('시작과 끝은 1시간보다 가까워지지 않는다', () => {
+      // 실행
+      const start = stepRange({ from: 15, to: 16 }, 'from', 1);
+      const end = stepRange({ from: 15, to: 16 }, 'to', -1);
+      // 확인
+      expect([start, end]).toEqual([
+        { from: 15, to: 16 },
+        { from: 15, to: 16 },
+      ]);
+    });
+  });
+
+  describe('처음 빈 칸 (빠른 입력 버튼)', () => {
+    it('지금 시각 이후 첫 빈 연습실 칸이다 (아트홀은 건너뛴다)', () => {
+      // 준비: 14:20. 관현악 A는 14~16시가 찼다
+      const busy = adminBookingOf({ roomId: 'a', startHour: 14, endHour: 16, status: 'confirmed' });
+      const rows = boardRows(TEST_ROOMS, [busy], TODAY, NOW);
+      // 실행
+      const slot = firstFreeSlot(rows);
+      // 확인
+      expect(slot).toEqual({ roomId: 'p1', hour: 14 });
+    });
+
+    it('오늘 빈 칸이 없으면 null이다', () => {
+      // 준비: 문 닫은 뒤
+      const late = fixedClock('2026-12-07 22:30');
+      const rows = boardRows(TEST_ROOMS, [], TODAY, late);
+      // 실행
+      const slot = firstFreeSlot(rows);
+      // 확인
+      expect(slot).toBeNull();
     });
   });
 });
