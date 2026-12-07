@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+
+import { decideTier, renderSettings, type DeviceInfo } from './device-tier';
+
+const PHONE: DeviceInfo = {
+  gpu: 'Apple GPU',
+  memoryGb: undefined,
+  cores: 6,
+  isCoarsePointer: true,
+};
+const DESKTOP: DeviceInfo = {
+  gpu: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  memoryGb: 8,
+  cores: 12,
+  isCoarsePointer: false,
+};
+
+describe('기기 등급', () => {
+  describe('약한 기기면', () => {
+    it('메모리가 2GB 이하면 저사양이다', () => {
+      // 준비
+      const info = { ...PHONE, gpu: 'Adreno (TM) 710', memoryGb: 2 };
+
+      // 실행
+      const tier = decideTier(info);
+
+      // 확인
+      expect(tier).toBe('low');
+    });
+
+    it('코어가 4개 이하면 저사양이다', () => {
+      // 준비
+      const info = { ...PHONE, gpu: 'Adreno (TM) 710', memoryGb: 4, cores: 4 };
+
+      // 실행
+      const tier = decideTier(info);
+
+      // 확인
+      expect(tier).toBe('low');
+    });
+
+    it('Mali-G52 같은 약한 GPU 이름이면 저사양이다', () => {
+      // 준비
+      const info = { ...PHONE, gpu: 'Mali-G52 MC2', memoryGb: 4, cores: 8 };
+
+      // 실행
+      const tier = decideTier(info);
+
+      // 확인
+      expect(tier).toBe('low');
+    });
+
+    it('소프트웨어 렌더러(SwiftShader)면 저사양이다', () => {
+      // 준비
+      const info = { ...DESKTOP, gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))' };
+
+      // 실행
+      const tier = decideTier(info);
+
+      // 확인
+      expect(tier).toBe('low');
+    });
+  });
+
+  describe('보통 기기면', () => {
+    it('이름으로 성능을 알 수 없는 폰 GPU는 중간이다', () => {
+      // 준비 · 실행
+      const tier = decideTier(PHONE);
+
+      // 확인
+      expect(tier).toBe('mid');
+    });
+
+    it('데스크톱 GPU라도 터치 기기면 중간이다', () => {
+      // 준비
+      const info = { ...DESKTOP, isCoarsePointer: true };
+
+      // 실행
+      const tier = decideTier(info);
+
+      // 확인
+      expect(tier).toBe('mid');
+    });
+  });
+
+  it('마우스를 쓰는 데스크톱 GPU면 고사양이다', () => {
+    // 준비 · 실행
+    const tier = decideTier(DESKTOP);
+
+    // 확인
+    expect(tier).toBe('high');
+  });
+});
+
+describe('등급별 화질', () => {
+  it('저사양은 테두리 부드럽게 하기를 끄고 해상도 배율을 1로 둔다', () => {
+    // 준비 · 실행
+    const settings = renderSettings('low', 3);
+
+    // 확인
+    expect(settings).toEqual({ antialias: false, dpr: 1 });
+  });
+
+  it('중간은 테두리 부드럽게 하기를 끄고 해상도 배율을 1.5 이하로 둔다', () => {
+    // 준비 · 실행
+    const settings = renderSettings('mid', 3);
+
+    // 확인
+    expect(settings).toEqual({ antialias: false, dpr: 1.5 });
+  });
+
+  it('고사양은 테두리 부드럽게 하기를 켜고 해상도 배율을 2 이하로 둔다', () => {
+    // 준비 · 실행
+    const settings = renderSettings('high', 3);
+
+    // 확인
+    expect(settings).toEqual({ antialias: true, dpr: 2 });
+  });
+
+  it('화면 배율이 낮은 기기는 그 배율을 넘지 않는다', () => {
+    // 준비 · 실행
+    const settings = renderSettings('high', 1);
+
+    // 확인
+    expect(settings.dpr).toBe(1);
+  });
+});
