@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
-import { ClockContext } from '../hooks/use-clock';
+import { ClockContext } from '../shared/hooks/use-clock';
 import { createAppRouter } from '../router';
 import {
   adminBookingOf,

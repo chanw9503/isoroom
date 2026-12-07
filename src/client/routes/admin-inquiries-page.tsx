@@ -7,15 +7,15 @@ import type { InquiryStatus } from '@shared/constants/booking-status';
 import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
 
 import { roomQueries } from '../api/queries/room-queries';
-import { Button, buttonVariants } from '../components/ui/button';
+import { Button, buttonVariants } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { ChoiceChips } from '../features/admin/components/choice-chips';
 import { InquiryApproved } from '../features/admin/components/inquiry-approved';
 import { InquiryList } from '../features/admin/components/inquiry-list';
 import { InquiryReview } from '../features/admin/components/inquiry-review';
 import { STUDIO_NAME } from '../features/floor-view/constants';
-import { useClock } from '../hooks/use-clock';
-import { useIsDesktop } from '../hooks/use-is-desktop';
+import { useClock } from '../shared/hooks/use-clock';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 
 const EMPTY_TEXT: Record<InquiryStatus, string> = {
   open: '접수된 문의가 없어요',

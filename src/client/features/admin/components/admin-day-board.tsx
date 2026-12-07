@@ -12,13 +12,13 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
 
-import type { HourRange } from '@client/lib/hour-range';
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import type { HourRange } from '@client/shared/lib/hour-range';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
-import { ScrollMoreFade } from '@client/components/common/scroll-more-fade';
-import { useHasMoreRight } from '@client/hooks/use-has-more-right';
+import { ScrollMoreFade } from '@client/shared/components/scroll-more-fade';
+import { useHasMoreRight } from '@client/shared/hooks/use-has-more-right';
 
 import { useBoardSelection } from '../hooks/use-board-selection';
 import {

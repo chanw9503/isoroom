@@ -7,8 +7,8 @@ import {
   type RefObject,
 } from 'react';
 
-import { Button } from '@client/components/ui/button';
-import { cn } from '@client/lib/cn';
+import { Button } from '@client/shared/ui/button';
+import { cn } from '@client/shared/lib/cn';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { describeScene } from './describe-scene';

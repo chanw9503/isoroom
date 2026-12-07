@@ -9,7 +9,7 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import { fixedClock, slotStartAt } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
-import { ClockContext } from '../hooks/use-clock';
+import { ClockContext } from '../shared/hooks/use-clock';
 import { createAppRouter } from '../router';
 import { adminBookingOf, problem, TEST_ADMIN_BOOKINGS } from '../test/msw/handlers';
 import { server } from '../test/msw/server';

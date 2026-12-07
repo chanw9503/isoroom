@@ -2,7 +2,7 @@ import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { useId, type ReactNode } from 'react';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 export type ChoiceChip<T extends string> = { value: T; label: ReactNode };
 

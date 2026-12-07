@@ -80,7 +80,7 @@ describe('파일 수정 후 자동 정리 훅', () => {
 describe('린트 대상에서 뺀 파일을 받으면', () => {
   it('shadcn 원본 파일도 오류 없이 넘어간다', () => {
     // 실행
-    const result = runHook(join(PROJECT_DIR, 'src/client/components/ui/button.tsx'));
+    const result = runHook(join(PROJECT_DIR, 'src/client/shared/ui/button.tsx'));
 
     // 확인
     expect(result.status).toBe(0);

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { buttonVariants } from '../components/ui/button';
+import { buttonVariants } from '../shared/ui/button';
 
 export function NotFoundPage() {
   return (

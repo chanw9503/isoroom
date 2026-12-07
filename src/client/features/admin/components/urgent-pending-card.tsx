@@ -4,8 +4,8 @@ import { ChevronRight, Clock3 } from 'lucide-react';
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { monthDayLabel } from '@client/lib/kst-format';
+import { cn } from '@client/shared/lib/cn';
+import { monthDayLabel } from '@client/shared/lib/kst-format';
 
 import { bookingText } from '../utils/board';
 import { leftTone } from '../utils/pending';

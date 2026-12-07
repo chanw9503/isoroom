@@ -102,11 +102,8 @@ function violation(from, to, typeOnly) {
   if (fromArea.area === 'three' && (toArea.area === 'features' || toArea.area === 'routes')) {
     return '3D 코드는 기능·페이지를 가져오지 않습니다.';
   }
-  if (
-    ['components', 'hooks', 'lib'].includes(fromArea.area) &&
-    ['features', 'routes', 'three'].includes(toArea.area)
-  ) {
-    return `${fromArea.area}는 ${toArea.area}를 가져오지 않습니다 (공용 코드는 기능을 몰라야 합니다).`;
+  if (fromArea.area === 'shared' && ['features', 'routes', 'three'].includes(toArea.area)) {
+    return `shared는 ${toArea.area}를 가져오지 않습니다 (공용 코드는 기능을 몰라야 합니다).`;
   }
   return null;
 }

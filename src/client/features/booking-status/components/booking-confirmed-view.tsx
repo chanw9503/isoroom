@@ -2,8 +2,8 @@ import { Link } from '@tanstack/react-router';
 
 import type { BookingView } from '@shared/schemas/booking';
 
-import { buttonVariants } from '@client/components/ui/button';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
+import { buttonVariants } from '@client/shared/ui/button';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
 import { BookingCard } from './booking-card';
 

@@ -3,8 +3,8 @@ import { useState } from 'react';
 
 import { weekdayOf, type KstDate } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { dateSpokenLabel, WEEKDAY_SHORT } from '@client/lib/kst-format';
+import { cn } from '@client/shared/lib/cn';
+import { dateSpokenLabel, WEEKDAY_SHORT } from '@client/shared/lib/kst-format';
 
 const DAYS_PER_WEEK = 7;
 

@@ -10,8 +10,8 @@ import { adminQueries } from '../features/admin/api/admin-queries';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { livePending } from '../features/admin/utils/pending';
 import { STUDIO_NAME } from '../features/floor-view/constants';
-import { useIsDesktop } from '../hooks/use-is-desktop';
-import { useNow } from '../hooks/use-now';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
+import { useNow } from '../shared/hooks/use-now';
 import { RouteErrorState } from './route-error-state';
 
 /**

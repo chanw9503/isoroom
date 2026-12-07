@@ -43,7 +43,7 @@
   ],
   "ignorePatterns": [
     "worker-configuration.d.ts",
-    "src/client/components/ui/**",
+    "src/client/shared/ui/**",
     "dist/**",
     "coverage/**",
     ".claude/skills/shadcn/**"

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { RoomDetail } from '@shared/schemas/room';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 import { SceneSlot } from '@client/three/scene-slot';
 
 import { PhotoPlaceholder } from './photo-placeholder';

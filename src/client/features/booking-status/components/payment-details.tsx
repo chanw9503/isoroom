@@ -1,8 +1,8 @@
 import type { BookingView } from '@shared/schemas/booking';
 
-import { formatWon } from '@client/lib/money';
+import { formatWon } from '@client/shared/lib/money';
 
-import type { useCopy } from '@client/hooks/use-copy';
+import type { useCopy } from '@client/shared/hooks/use-copy';
 import { CopyRow } from './copy-row';
 
 export type PaymentDetailsProps = {

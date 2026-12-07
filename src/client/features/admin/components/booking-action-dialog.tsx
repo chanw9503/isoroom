@@ -3,11 +3,11 @@ import { LoaderCircle } from 'lucide-react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 
-import { buttonVariants } from '@client/components/ui/button';
-import { useIsDesktop } from '@client/hooks/use-is-desktop';
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { buttonVariants } from '@client/shared/ui/button';
+import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { useBookingAction, type BookingActionKind } from '../hooks/use-booking-action';
 import { nameLabel, payerLabel } from '../utils/format';

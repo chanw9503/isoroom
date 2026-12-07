@@ -1,10 +1,10 @@
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock } from '@shared/time/kst';
 
-import { Button } from '@client/components/ui/button';
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { Button } from '@client/shared/ui/button';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { payerLabel } from '../utils/format';
 import { deadlineLeft, leftTone } from '../utils/pending';

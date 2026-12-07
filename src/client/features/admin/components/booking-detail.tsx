@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import type { AdminBookingDetail } from '@shared/schemas/admin';
 import { kstTimeOf, type Clock } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
-import { buttonVariants } from '@client/components/ui/button';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
+import { buttonVariants } from '@client/shared/ui/button';
 
 import { eventLabel, nameLabel, phoneLabel, SOURCE_LABEL } from '../utils/format';
 import { leftTone, pendingLeft } from '../utils/pending';

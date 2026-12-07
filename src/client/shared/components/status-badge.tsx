@@ -1,6 +1,6 @@
 import { Clock3, Mail, X } from 'lucide-react';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 export type BookingStatus = 'free' | 'held' | 'booked' | 'inquiry';
 

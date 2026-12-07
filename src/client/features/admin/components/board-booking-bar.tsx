@@ -3,8 +3,8 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { formatWon } from '@client/lib/money';
+import { cn } from '@client/shared/lib/cn';
+import { formatWon } from '@client/shared/lib/money';
 
 import { bookingText } from '../utils/board';
 import { leftTone } from '../utils/pending';

@@ -2,7 +2,7 @@ import { Check, Clock3, X } from 'lucide-react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 import { ADMIN_STATUS_LABEL } from '../utils/format';
 

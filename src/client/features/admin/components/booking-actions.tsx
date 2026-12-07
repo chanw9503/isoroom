@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 
-import { Button } from '@client/components/ui/button';
+import { Button } from '@client/shared/ui/button';
 
 import type { BookingActionKind } from '../hooks/use-booking-action';
 import { BookingActionDialog } from './booking-action-dialog';

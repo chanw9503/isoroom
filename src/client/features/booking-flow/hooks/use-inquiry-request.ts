@@ -5,7 +5,7 @@ import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
 import { ApiError, type ClientErrorCode } from '@client/api/api-client';
-import { useTurnstile } from '@client/hooks/use-turnstile';
+import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 
 import { createInquiry, type CreateInquiryBody } from '../api/inquiry-mutations';
 import type { HourRange } from '../types';

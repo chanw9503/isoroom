@@ -5,9 +5,9 @@ import { Controller, useForm } from 'react-hook-form';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { Button } from '@client/components/ui/button';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { Button } from '@client/shared/ui/button';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { useBookingRequest } from '../hooks/use-booking-request';
 import { useBookingFlowStore } from '../stores/booking-flow-store';

@@ -3,11 +3,11 @@ import { useState, type ReactNode } from 'react';
 
 import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
 
-import { buttonVariants } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { cn } from '@client/lib/cn';
-import { dateLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { buttonVariants } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { phoneLabel } from '../utils/format';
 import { inquiryAgeLabel } from '../utils/inquiry';

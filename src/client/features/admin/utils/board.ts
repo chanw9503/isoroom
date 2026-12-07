@@ -10,8 +10,8 @@ import {
   type KstDate,
 } from '@shared/time/kst';
 
-import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/lib/booking-window';
-import type { HourRange } from '@client/lib/hour-range';
+import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/shared/lib/booking-window';
+import type { HourRange } from '@client/shared/lib/hour-range';
 
 import { pendingLeft, type DeadlineLeft } from './pending';
 import { hourRangeLabel } from './quick';

@@ -5,14 +5,14 @@ import { POLICY } from '@shared/constants/policy-defaults';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { WeekStrip } from '@client/components/common/week-strip';
-import { Button } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { bookableDates } from '@client/lib/booking-window';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
-import { nextRange } from '@client/lib/hour-range';
-import { openHoursOf } from '@client/lib/room-day';
+import { WeekStrip } from '@client/shared/components/week-strip';
+import { Button } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { bookableDates } from '@client/shared/lib/booking-window';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
+import { nextRange } from '@client/shared/lib/hour-range';
+import { openHoursOf } from '@client/shared/lib/room-day';
 
 import { useRoomDay } from '../hooks/use-room-day';
 import { useBookingFlowStore } from '../stores/booking-flow-store';

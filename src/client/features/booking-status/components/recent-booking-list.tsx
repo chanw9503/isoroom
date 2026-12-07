@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import type { RecentBooking } from '@client/lib/recent-bookings';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import type { RecentBooking } from '@client/shared/lib/recent-bookings';
 
 import { RoomScene } from './room-scene';
 

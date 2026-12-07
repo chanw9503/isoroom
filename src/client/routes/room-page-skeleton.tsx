@@ -1,4 +1,4 @@
-import { Button } from '../components/ui/button';
+import { Button } from '../shared/ui/button';
 
 export type RoomPageSkeletonProps = { isError: boolean; onRetry: () => void };
 

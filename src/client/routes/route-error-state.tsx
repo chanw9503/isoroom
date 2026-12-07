@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { ApiError } from '../api/api-client';
 import { toMessage } from '../api/error-messages';
-import { Button } from '../components/ui/button';
+import { Button } from '../shared/ui/button';
 
 /** 페이지 필수 데이터를 못 불러왔을 때. 서버 메시지 대신 코드별 문구와 문의 코드만 보여준다. */
 export function RouteErrorState({ error }: ErrorComponentProps) {

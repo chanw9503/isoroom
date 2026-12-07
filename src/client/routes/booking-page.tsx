@@ -1,7 +1,7 @@
 import { getRouteApi, Link, useLocation } from '@tanstack/react-router';
 
-import { SiteHeader } from '../components/common/site-header';
-import { Button, buttonVariants } from '../components/ui/button';
+import { SiteHeader } from '../shared/components/site-header';
+import { Button, buttonVariants } from '../shared/ui/button';
 import { BookingClosedView } from '../features/booking-status/components/booking-closed-view';
 import { BookingConfirmedView } from '../features/booking-status/components/booking-confirmed-view';
 import { BookingPendingView } from '../features/booking-status/components/booking-pending-view';

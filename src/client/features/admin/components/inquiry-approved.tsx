@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 
 import type { ApprovedInquiry } from '@shared/schemas/admin';
 
-import { Button, buttonVariants } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { useCopy } from '@client/hooks/use-copy';
+import { Button, buttonVariants } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { useCopy } from '@client/shared/hooks/use-copy';
 
 import { guestMessage } from '../utils/inquiry';
 

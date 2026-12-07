@@ -3,8 +3,8 @@ import { ChevronLeft } from 'lucide-react';
 
 import type { KstDate } from '@shared/time/kst';
 
-import { SiteHeader } from '../components/common/site-header';
-import { buttonVariants } from '../components/ui/button';
+import { SiteHeader } from '../shared/components/site-header';
+import { buttonVariants } from '../shared/ui/button';
 import { TimePicker } from '../features/booking-flow/components/time-picker';
 import type { HourRange } from '../features/booking-flow/types';
 import { parseRangeSearch } from '../features/booking-flow/utils/range';
@@ -17,8 +17,8 @@ import { RoomNotFound } from '../features/room-view/components/room-not-found';
 import { useHourNotice } from '../features/room-view/hooks/use-hour-notice';
 import { useRoom } from '../features/room-view/hooks/use-room';
 import { RoomViewDesktop } from '../features/room-view/room-view-desktop';
-import { useClock } from '../hooks/use-clock';
-import { useIsDesktop } from '../hooks/use-is-desktop';
+import { useClock } from '../shared/hooks/use-clock';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { RoomPageSkeleton } from './room-page-skeleton';
 
 const timeRoute = getRouteApi('/rooms/$roomId/time');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import css from '../styles/tokens.css?raw';
+import css from '../../styles/tokens.css?raw';
 import { cn, FONT_SIZE_NAMES } from './cn';
 
 describe('클래스 합치기', () => {

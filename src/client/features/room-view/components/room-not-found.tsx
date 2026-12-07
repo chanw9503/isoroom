@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { buttonVariants } from '@client/components/ui/button';
+import { buttonVariants } from '@client/shared/ui/button';
 
 /** 없는 방 주소 */
 export function RoomNotFound() {

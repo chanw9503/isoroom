@@ -2,8 +2,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 
-import { useIsDesktop } from '@client/hooks/use-is-desktop';
-import { cn } from '@client/lib/cn';
+import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
+import { cn } from '@client/shared/lib/cn';
 
 import { useUndoQuickBooking } from '../hooks/use-undo-quick-booking';
 import { useQuickBookingStore } from '../stores/quick-booking-store';

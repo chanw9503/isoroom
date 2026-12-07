@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { KstDate } from '@shared/time/kst';
 
 import { availabilityQueries } from '@client/api/queries/availability-queries';
-import { useClock } from '@client/hooks/use-clock';
-import { roomHourCells } from '@client/lib/room-day';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { roomHourCells } from '@client/shared/lib/room-day';
 
 import { hourNotice, type HourNotice } from '../utils/hour-notice';
 

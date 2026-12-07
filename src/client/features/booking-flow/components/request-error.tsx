@@ -6,8 +6,8 @@ import type { KstDate } from '@shared/time/kst';
 
 import type { ApiError } from '@client/api/api-client';
 import { toMessage } from '@client/api/error-messages';
-import { Button, buttonVariants } from '@client/components/ui/button';
-import { listRecentBookings } from '@client/lib/recent-bookings';
+import { Button, buttonVariants } from '@client/shared/ui/button';
+import { listRecentBookings } from '@client/shared/lib/recent-bookings';
 
 export type RequestErrorProps = {
   error: ApiError;

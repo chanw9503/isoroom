@@ -1,9 +1,9 @@
 import { Check, Copy } from 'lucide-react';
 import { useRef } from 'react';
 
-import { Button } from '@client/components/ui/button';
+import { Button } from '@client/shared/ui/button';
 
-import type { useCopy } from '@client/hooks/use-copy';
+import type { useCopy } from '@client/shared/hooks/use-copy';
 
 export type CopyRowProps = {
   term: string;
