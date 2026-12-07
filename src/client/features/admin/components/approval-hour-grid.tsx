@@ -21,7 +21,7 @@ export function ApprovalHourGrid({ cells, isStale, onTap }: ApprovalHourGridProp
     <fieldset
       aria-label="시간칸"
       aria-busy={isStale}
-      className="m-0 grid min-w-0 grid-cols-3 gap-2 border-0 p-0 lg:grid-cols-6"
+      className="m-0 grid min-w-0 grid-cols-3 gap-2 border-0 p-0 lg:grid-cols-4"
     >
       {cells.map((cell) => {
         const isSelected = cell.role === 'selected';

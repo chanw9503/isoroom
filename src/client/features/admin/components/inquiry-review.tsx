@@ -55,7 +55,7 @@ export function InquiryReview({
   return (
     <section
       aria-label="아트홀 문의 상세"
-      className="flex flex-1 flex-col min-[1400px]:grid-cols-2 lg:grid lg:content-start lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-6"
+      className="flex min-w-0 flex-1 flex-col min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid lg:grid-cols-[minmax(0,1fr)] lg:content-start lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-6"
     >
       <div className="flex flex-col">
         <header className="flex items-start gap-1 px-5 pt-4 pb-3 lg:px-0 lg:pt-0">
