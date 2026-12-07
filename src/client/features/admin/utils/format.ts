@@ -19,11 +19,6 @@ export const ADMIN_STATUS_LABEL: Record<AdminBooking['status'], string> = {
   expired: '기한 지남',
 };
 
-/** 목록 한 줄의 "누가 · 어디서": `김하늘 · 웹`, 이름이 없으면 `이름 없음 · 전화` */
-export function whoLabel(booking: Pick<AdminBooking, 'customerName' | 'source'>): string {
-  return `${booking.customerName ?? '이름 없음'} · ${SOURCE_LABEL[booking.source]}`;
-}
-
 type Names = Pick<AdminBooking, 'customerName' | 'payerName'>;
 
 /** 입금 대기에서 부르는 이름: 보낼 때 이름(`김하늘1234`), 없으면 예약자 이름 */
@@ -40,11 +35,6 @@ export function nameLabel(booking: Names): string {
 export function phoneLabel(phone: string): string {
   const match = /^(\d{3})(\d{3,4})(\d{4})$/.exec(phone);
   return match ? `${match[1]}-${match[2]}-${match[3]}` : phone;
-}
-
-/** 주간 표의 짧은 시간: `19–21` */
-export function shortRangeLabel(booking: Pick<AdminBooking, 'startHour' | 'endHour'>): string {
-  return `${booking.startHour}–${booking.endHour}`;
 }
 
 type BookingEvent = AdminBookingDetail['events'][number];
