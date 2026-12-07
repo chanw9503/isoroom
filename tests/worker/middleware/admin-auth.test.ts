@@ -10,8 +10,10 @@ const app = createBaseApp()
   .use('/admin/*', adminAuth)
   .get('/admin/me', (c) => c.json({ email: ownerEmailOf(c) }));
 
+/** 사장님 Worker(env.admin)의 설정: 관리자 API를 열고 Access 값을 넣은 상태 (ADR 31) */
 const accessEnv = {
   ...env,
+  ADMIN_ENABLED: '1',
   ACCESS_TEAM_DOMAIN: TEST_ACCESS.teamDomain,
   ACCESS_AUD: TEST_ACCESS.aud,
 };
@@ -160,5 +162,64 @@ describe('관리자 인증', () => {
     // 확인
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ email: 'local-owner@localhost' });
+  });
+  it('손님 Worker(ADMIN_ENABLED 없음)에서는 올바른 토큰이어도 401이다', async () => {
+    // 준비
+    const { token } = await withKeys();
+    const guestWorker = { ...accessEnv, ADMIN_ENABLED: undefined };
+
+    // 실행 · 확인
+    expect(await outcome(await call(await token(), { bindings: guestWorker }))).toEqual(DENIED);
+  });
+
+  describe('Worker 단위 Access가 신원을 넘겨 줄 때 (ctx.access)', () => {
+    function withAccess(identity: { email?: string } | undefined) {
+      return {
+        waitUntil() {},
+        passThroughOnException() {},
+        props: {},
+        access: { aud: TEST_ACCESS.aud, getIdentity: async () => identity },
+      } as unknown as ExecutionContext;
+    }
+
+    it('신원에 이메일이 있으면 토큰 없이 통과하고 그 이메일을 넘긴다', async () => {
+      // 실행
+      const res = await app.request(
+        'https://isoroom-admin.example/admin/me',
+        {},
+        { ...env, ADMIN_ENABLED: '1' },
+        withAccess({ email: 'owner@example.com' }),
+      );
+
+      // 확인
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ email: 'owner@example.com' });
+    });
+
+    it('신원이 없으면 401이다', async () => {
+      // 실행
+      const res = await app.request(
+        'https://isoroom-admin.example/admin/me',
+        {},
+        { ...env, ADMIN_ENABLED: '1' },
+        withAccess(undefined),
+      );
+
+      // 확인
+      expect(await outcome(res)).toEqual(DENIED);
+    });
+
+    it('손님 Worker(ADMIN_ENABLED 없음)에서는 신원이 있어도 401이다', async () => {
+      // 실행
+      const res = await app.request(
+        'https://isoroom.example/admin/me',
+        {},
+        env,
+        withAccess({ email: 'owner@example.com' }),
+      );
+
+      // 확인
+      expect(await outcome(res)).toEqual(DENIED);
+    });
   });
 });

@@ -7,8 +7,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
 import { insertInquiry, insertRoom, insertStudio } from '../../support/builders';
 
+/** 사장님 Worker(env.admin)의 설정: 관리자 API를 열고 Access 값을 넣은 상태 (ADR 31) */
 const accessEnv = {
   ...env,
+  ADMIN_ENABLED: '1',
   ACCESS_TEAM_DOMAIN: TEST_ACCESS.teamDomain,
   ACCESS_AUD: TEST_ACCESS.aud,
 };

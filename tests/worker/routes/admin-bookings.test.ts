@@ -2,6 +2,7 @@ import {
   adminBookingDetailSchema,
   adminBookingListSchema,
   adminBookingSchema,
+  adminMeSchema,
 } from '@shared/schemas/admin';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
@@ -11,8 +12,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
 import { insertBooking, insertRoom, insertStudio } from '../../support/builders';
 
+/** 사장님 Worker(env.admin)의 설정: 관리자 API를 열고 Access 값을 넣은 상태 (ADR 31) */
 const accessEnv = {
   ...env,
+  ADMIN_ENABLED: '1',
   ACCESS_TEAM_DOMAIN: TEST_ACCESS.teamDomain,
   ACCESS_AUD: TEST_ACCESS.aud,
 };
@@ -36,6 +39,7 @@ describe('사장님 예약 API', () => {
     ['GET', '/api/admin/bookings?date=2026-12-07'],
     ['GET', '/api/admin/bookings?from=2026-12-07&to=2026-12-13'],
     ['GET', '/api/admin/bookings/any'],
+    ['GET', '/api/admin/me'],
     ['POST', '/api/admin/bookings'],
     ['POST', '/api/admin/bookings/any/confirm'],
     ['POST', '/api/admin/bookings/any/cancel'],
@@ -191,5 +195,16 @@ describe('사장님 예약 API', () => {
       events: [],
     });
     expect(missing.status).toBe(404);
+  });
+  it('인증되면 /api/admin/me 가 사장님 이메일을 준다', async () => {
+    // 준비
+    const headers = await authHeaders();
+
+    // 실행
+    const res = await app.request('/api/admin/me', { headers }, accessEnv);
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(adminMeSchema.parse(await res.json())).toEqual({ email: 'owner@example.com' });
   });
 });
