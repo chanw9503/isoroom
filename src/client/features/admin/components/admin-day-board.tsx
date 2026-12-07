@@ -4,12 +4,19 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
 
 import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel, remainingLabel } from '@client/lib/kst-format';
+import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
-import { moveBoardFocus, type BoardCell, type BoardPosition, type BoardRow } from '../utils/board';
-import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from '../utils/format';
-import { hourRangeLabel } from '../utils/quick';
+import { BoardBookingBar } from './board-booking-bar';
+import {
+  BOARD_HOURS,
+  bookingText,
+  moveBoardFocus,
+  type BoardCell,
+  type BoardPosition,
+  type BoardRow,
+} from '../utils/board';
+import { ADMIN_STATUS_LABEL } from '../utils/format';
 
 export type AdminDayBoardProps = {
   rows: readonly BoardRow[];
@@ -25,7 +32,7 @@ export type AdminDayBoardProps = {
   onInquiryCell: () => void;
 };
 
-const HOURS = 12;
+const HOURS = BOARD_HOURS;
 
 /**
  * 사장님 예약판: 방이 줄, 10~21시가 칸 (ADR 33).
@@ -48,6 +55,8 @@ export function AdminDayBoard({
     col: nowPercent === null ? 0 : Math.min(Math.floor(nowPercent * HOURS), HOURS - 1),
   };
   const [focus, setFocus] = useState<BoardPosition>(firstFocus);
+  // 같은 날짜에서 방이 줄어도 Tab으로 들어갈 칸이 남게
+  const tabStop = { ...focus, row: Math.min(focus.row, Math.max(rows.length - 1, 0)) };
   const firstCol = useRef(firstFocus.col);
   const [hasMoreRight, setHasMoreRight] = useState(false);
 
@@ -64,8 +73,11 @@ export function AdminDayBoard({
     const cell = scroller?.querySelector<HTMLElement>(`[data-pos="0-${firstCol.current}"]`);
     if (scroller && cell) scroller.scrollLeft = Math.max(0, cell.offsetLeft - cell.offsetWidth * 3);
     updateMoreRight();
-    window.addEventListener('resize', updateMoreRight);
-    return () => window.removeEventListener('resize', updateMoreRight);
+    // 창 크기뿐 아니라 PC 상세가 열려 판이 좁아질 때도 다시 잰다
+    if (!scroller || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateMoreRight);
+    observer.observe(scroller);
+    return () => observer.disconnect();
   }, []);
 
   function cellAt(position: BoardPosition) {
@@ -75,7 +87,8 @@ export function AdminDayBoard({
   }
 
   function activate(row: BoardRow, cell: BoardCell) {
-    if (cell.state === 'taken' || cell.state === 'cleanup') onOpenBooking(cell.booking.id);
+    const booking = bookingOf(cell);
+    if (booking) onOpenBooking(booking.id);
     else if (cell.state === 'free') onPickFree(row.room.id, cell.hour);
     else if (cell.state === 'inquiry') onInquiryCell();
   }
@@ -94,18 +107,27 @@ export function AdminDayBoard({
   }
 
   return (
-    <div className="relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]">
+    <div
+      style={{ ['--hours' as string]: HOURS }}
+      className="relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]"
+    >
       <div
         ref={scrollRef}
         onScroll={updateMoreRight}
         className="relative [scroll-padding-inline-start:var(--rooms)] overflow-x-auto overscroll-x-contain rounded-xl border border-rule"
       >
-        <div className="relative min-w-[calc(var(--rooms)+12*var(--hour))]">
+        <div className="relative min-w-[calc(var(--rooms)+var(--hours)*var(--hour))]">
           {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- 표를 화살표로 칸을 옮기는 grid로 쓴다 (WAI-ARIA APG Data Grid 패턴, ADR 33) */}
           <table role="grid" aria-label={`방별 시간표, ${dateLabel(date)}`} className="block">
             <thead className="block">
-              <tr className={ROW_GRID}>
+              <tr
+                // oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 줄 역할을 명시한다 (gridcell과 같은 이유)
+                role="row"
+                className={ROW_GRID}
+              >
                 <th
+                  // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
+                  role="columnheader"
                   scope="col"
                   className="sticky left-0 z-3 border-b border-rule bg-card px-3.5 py-2 text-left text-caption font-normal text-ink-muted"
                 >
@@ -114,6 +136,8 @@ export function AdminDayBoard({
                 {rows[0]?.cells.map((cell) => (
                   <th
                     key={cell.hour}
+                    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
+                    role="columnheader"
                     scope="col"
                     className="border-b border-rule py-2 pl-1.5 text-left text-caption font-normal text-ink-muted tabular-nums"
                   >
@@ -124,8 +148,15 @@ export function AdminDayBoard({
             </thead>
             <tbody className="relative block">
               {rows.map((row, rowIndex) => (
-                <tr key={row.room.id} className={ROW_GRID}>
+                <tr
+                  key={row.room.id}
+                  // oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 줄 역할을 명시한다 (gridcell과 같은 이유)
+                  role="row"
+                  className={ROW_GRID}
+                >
                   <th
+                    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
+                    role="rowheader"
                     scope="row"
                     className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
                   >
@@ -148,18 +179,15 @@ export function AdminDayBoard({
                         roomName={row.room.name}
                         cell={cell}
                         clock={clock}
-                        isSelected={
-                          (cell.state === 'taken' || cell.state === 'cleanup') &&
-                          cell.booking.id === selectedId
-                        }
+                        isSelected={bookingOf(cell)?.id === selectedId && selectedId !== undefined}
                         pos={`${rowIndex}-${col}`}
-                        isTabStop={focus.row === rowIndex && focus.col === col}
+                        isTabStop={tabStop.row === rowIndex && tabStop.col === col}
                         onFocus={() => setFocus({ row: rowIndex, col })}
                         onClick={() => activate(row, cell)}
                         onKeyDown={(event) => handleKeyDown(event, row, cell)}
                       >
                         {bar && (
-                          <BookingBar
+                          <BoardBookingBar
                             roomName={row.room.name}
                             booking={bar.booking}
                             hours={bar.hours}
@@ -195,7 +223,7 @@ export function AdminDayBoard({
   );
 }
 
-const ROW_GRID = 'grid grid-cols-[var(--rooms)_repeat(12,minmax(var(--hour),1fr))]';
+const ROW_GRID = 'grid grid-cols-[var(--rooms)_repeat(var(--hours),minmax(var(--hour),1fr))]';
 
 const SPOKEN: Record<BoardCell['state'], string> = {
   free: '비어 있음',
@@ -206,19 +234,22 @@ const SPOKEN: Record<BoardCell['state'], string> = {
 };
 
 function spokenOf(cell: BoardCell, clock: Clock): string {
-  if (cell.state !== 'taken') return SPOKEN[cell.state];
-  const { booking } = cell;
-  const left =
-    booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
-      ? remainingLabel(clock, booking.depositDeadlineAt)
-      : null;
+  const booking = cell.state === 'taken' || cell.state === 'past' ? cell.booking : undefined;
+  if (!booking) return SPOKEN[cell.state];
+  const { name, range, left } = bookingText(booking, clock);
   return [
-    `${ADMIN_STATUS_LABEL[booking.status]} ${booking.customerName ?? '이름 없음'}`,
-    hourRangeLabel(booking.startHour, booking.endHour),
+    cell.state === 'past' && SPOKEN.past,
+    `${ADMIN_STATUS_LABEL[booking.status]} ${name}`,
+    range,
     left,
   ]
     .filter(Boolean)
     .join(', ');
+}
+
+/** 칸이 가리키는 예약 (찬 칸, 정리 칸, 예약이 있던 끝난 칸) */
+function bookingOf(cell: BoardCell): AdminBooking | undefined {
+  return 'booking' in cell ? cell.booking : undefined;
 }
 
 const HATCH =
@@ -289,68 +320,5 @@ function BoardCellView({
       )}
       {children}
     </td>
-  );
-}
-
-function BookingBar({
-  roomName,
-  booking,
-  hours,
-  clock,
-  isSelected,
-  onOpen,
-}: {
-  roomName: string;
-  booking: AdminBooking;
-  hours: number;
-  clock: Clock;
-  isSelected: boolean;
-  onOpen: () => void;
-}) {
-  const isPending = booking.status === 'pending_payment';
-  const range = hourRangeLabel(booking.startHour, booking.endHour);
-  const name = booking.customerName ?? '이름 없음';
-  const left =
-    isPending && booking.depositDeadlineAt !== null
-      ? remainingLabel(clock, booking.depositDeadlineAt)
-      : null;
-  const isShort = hours === 1;
-  const sub = isPending
-    ? `입금 대기${left ? ` · ${left}` : ''}`
-    : isShort
-      ? SOURCE_LABEL[booking.source]
-      : `${range} · ${SOURCE_LABEL[booking.source]}`;
-
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-label={`${roomName} ${range} ${name} ${ADMIN_STATUS_LABEL[booking.status]}`}
-      aria-pressed={isSelected}
-      onClick={(event) => {
-        // 칸의 누르기(빈 칸 → 빠른 입력)로 번지지 않게
-        event.stopPropagation();
-        onOpen();
-      }}
-      style={{ width: `calc(${hours * 100}% - 6px)` }}
-      className={cn(
-        'absolute inset-y-1.5 left-0.75 z-2 flex flex-col justify-center overflow-hidden rounded-md border px-2 text-left leading-tight lg:px-2.5',
-        'hover:border-ink group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-ink',
-        isPending
-          ? 'border-status-held-edge bg-status-held-bg'
-          : 'border-control-border bg-status-busy-bg',
-        isSelected && 'outline-2 outline-offset-1 outline-ink',
-      )}
-    >
-      <span className="truncate text-small font-bold text-ink">{name}</span>
-      <span
-        className={cn(
-          'truncate text-caption',
-          isPending ? 'font-semibold text-status-held-ink' : 'text-status-busy-ink',
-        )}
-      >
-        {sub}
-      </span>
-    </button>
   );
 }

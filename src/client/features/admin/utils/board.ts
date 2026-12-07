@@ -1,9 +1,19 @@
 import { POLICY } from '@shared/constants/policy-defaults';
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { RoomSummary } from '@shared/schemas/room';
-import { minutes, slotStartAt, todayOf, type Clock, type KstDate } from '@shared/time/kst';
+import {
+  kstTimeOf,
+  minutes,
+  slotStartAt,
+  todayOf,
+  type Clock,
+  type KstDate,
+} from '@shared/time/kst';
 
 import { OPEN_HOURS } from '@client/lib/booking-window';
+import { remainingLabel } from '@client/lib/kst-format';
+
+import { hourRangeLabel } from './quick';
 
 // 사장님 예약판(방 × 시간)의 표시용 계산이다. 저장할 수 있는지는 서버가 다시 판정한다 (절대 규칙 3).
 
@@ -19,7 +29,9 @@ export type BoardRoom = Pick<RoomSummary, 'id' | 'name' | 'bookingMode' | 'hourl
  * - inquiry: 아트홀의 빈 칸 (문의를 승인해서만 받음)
  */
 export type BoardCell =
-  | { hour: number; state: 'free' | 'past' | 'inquiry' }
+  | { hour: number; state: 'free' | 'inquiry' }
+  /** 끝난 칸. 예약이 있었으면 그 예약도 가진다 (키보드로 상세를 열 수 있게) */
+  | { hour: number; state: 'past'; booking?: AdminBooking | undefined }
   | { hour: number; state: 'taken' | 'cleanup'; booking: AdminBooking };
 
 /** 예약 막대: 시작 시각부터 몇 시간 */
@@ -35,11 +47,16 @@ export type BoardPosition = { row: number; col: number };
 
 const FIRST_HOUR = POLICY.openHour;
 const CLOSE_HOUR = POLICY.closeHour;
-const BOARD_HOURS = CLOSE_HOUR - FIRST_HOUR;
+/** 판의 칸 수 (10~21시, 12칸) */
+export const BOARD_HOURS = CLOSE_HOUR - FIRST_HOUR;
 /** 아트홀 예약 뒤 비워 두는 정리 시간 (서버의 occupiedHours와 같다) */
 const CLEANUP_HOURS = 1;
 
-/** 칸을 잡고 있는 상태. 취소·기한 지남은 빈 칸으로 그린다 */
+/**
+ * 칸을 잡고 있는 상태. 취소·기한 지남은 빈 칸으로 그린다.
+ * 기한이 지났지만 5분 정리 작업이 아직 돌지 않은 입금 대기도 칸을 잡는다 (서버도 그때까지 칸을 막는다).
+ * 그래서 요약의 입금 대기 수(livePending, 기한 전만)와 판의 막대 수가 잠깐 다를 수 있다.
+ */
 const HOLDS_SLOT: ReadonlySet<AdminBooking['status']> = new Set(['pending_payment', 'confirmed']);
 
 /** 칸이 끝났는지. 지금 시각이 든 칸은 아직 넣을 수 있다 (현장 손님, 빠른 입력과 같다) */
@@ -58,8 +75,8 @@ function cellOf(
   hour: number,
   clock: Clock,
 ): BoardCell {
-  if (hasEnded(clock, date, hour)) return { hour, state: 'past' };
   const booking = holders.find((b) => hour >= b.startHour && hour < b.endHour);
+  if (hasEnded(clock, date, hour)) return { hour, state: 'past', booking };
   if (booking) return { hour, state: 'taken', booking };
   if (isInquiryRoom(room)) {
     const before = holders.find((b) => hour >= b.endHour && hour < b.endHour + CLEANUP_HOURS);
@@ -106,14 +123,8 @@ export function nowLinePercent(date: KstDate, clock: Clock): number | null {
 
 /** 지금 시각 칸이 비어 있는 연습실 수 (아트홀은 문의로만 받으므로 세지 않는다) */
 export function freeRoomsNow(rows: readonly BoardRow[], clock: Clock): number {
-  return rows.filter((row) =>
-    row.cells.some(
-      (c) =>
-        c.state === 'free' &&
-        clock.now() >= slotStartAt(todayOf(clock), c.hour) &&
-        !hasEnded(clock, todayOf(clock), c.hour),
-    ),
-  ).length;
+  const hour = kstTimeOf(clock.now()).hour;
+  return rows.filter((row) => row.cells.some((c) => c.hour === hour && c.state === 'free')).length;
 }
 
 const MOVES: Record<string, (p: BoardPosition, size: BoardSize) => BoardPosition> = {
@@ -141,4 +152,19 @@ export function moveBoardFocus(
   if (!move) return null;
   const next = move(position, size);
   return { row: clamp(next.row, size.rows - 1), col: clamp(next.col, size.hours - 1) };
+}
+
+/** 막대·칸이 함께 쓰는 예약 글자: 이름, 시간 범위, 입금 대기면 남은 시간 */
+export function bookingText(
+  booking: AdminBooking,
+  clock: Clock,
+): { name: string; range: string; left: string | null } {
+  return {
+    name: booking.customerName ?? '이름 없음',
+    range: hourRangeLabel(booking.startHour, booking.endHour),
+    left:
+      booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
+        ? remainingLabel(clock, booking.depositDeadlineAt)
+        : null,
+  };
 }
