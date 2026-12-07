@@ -7,7 +7,7 @@
     "jsx": "react-jsx",
     "types": ["vite/client"]
   },
-  "include": ["src/client", "src/shared"],
+  "include": ["src/client", "src/shared", "seed/*.json"],
   "references": [
     {
       "path": "./tsconfig.worker.json"

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { roomSceneSchema } from './room-scene';
+
 /** 층 평면에서 방의 자리 (x·z는 위치, width·depth는 크기. 단위는 미터로 본다). 홈 지도와 3D가 같이 쓴다. */
 export const layout3dSchema = z.object({
   x: z.number(),
@@ -45,9 +47,10 @@ export const roomListSchema = z.object({
   floorLayout: floorLayoutSchema,
 });
 
-/** 방 보기 화면 */
+/** 방 보기 화면. scene3d는 3D로 그릴 방 안 배치 (없으면 null, 화면은 사진 자리) */
 export const roomDetailSchema = roomSummarySchema.extend({
   gltfUrl: z.string().nullable(),
+  scene3d: roomSceneSchema.nullable(),
 });
 
 export type FloorDoor = z.infer<typeof floorDoorSchema>;
