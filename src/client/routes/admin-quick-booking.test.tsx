@@ -378,8 +378,28 @@ describe('사장님 빠른 입력', () => {
     });
   });
 
-  describe('PC 주간 표에서', () => {
-    it('빈 칸에서 열면 그 날짜와 방이 골라져 있다', async () => {
+  describe('예약판에서', () => {
+    it('빈 칸을 누르면 그 방·날짜·시간이 골라진 채로 열린다', async () => {
+      // 준비
+      useQuickServer();
+      renderAt('/admin?date=2026-12-08');
+
+      // 실행
+      await userEvent.click(
+        await screen.findByRole('gridcell', { name: /^피아노 1 16:00 비어 있음/ }),
+      );
+
+      // 확인
+      const dialog = await screen.findByRole('dialog', { name: '빠른 입력' });
+      expect(radio(dialog, '날짜', /^내일/)).toBeChecked();
+      expect(radio(dialog, '방', /^피아노 1/)).toBeChecked();
+      expect(await within(dialog).findByRole('button', { name: '16:00' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('PC에서도 빈 칸을 누르면 같은 창이 열린다', async () => {
       // 준비
       useDesktopWidth();
       useQuickServer();
@@ -387,28 +407,13 @@ describe('사장님 빠른 입력', () => {
 
       // 실행
       await userEvent.click(
-        await screen.findByRole('button', { name: '피아노 1 12월 8일 (화) 빠른 입력' }),
+        await screen.findByRole('gridcell', { name: /^관현악 A 17:00 비어 있음/ }),
       );
 
       // 확인
       const dialog = await screen.findByRole('dialog', { name: '빠른 입력' });
-      expect(radio(dialog, '날짜', /^내일/)).toBeChecked();
-      expect(radio(dialog, '방', /^피아노 1/)).toBeChecked();
-    });
-
-    it('아트홀 줄에는 빠른 입력 버튼이 없다', async () => {
-      // 준비
-      useDesktopWidth();
-      useQuickServer();
-
-      // 실행
-      renderAt('/admin');
-      await screen.findByRole('button', { name: '피아노 1 12월 8일 (화) 빠른 입력' });
-
-      // 확인
-      expect(
-        screen.queryByRole('button', { name: /^아트홀 .* 빠른 입력$/ }),
-      ).not.toBeInTheDocument();
+      expect(radio(dialog, '날짜', /^오늘/)).toBeChecked();
+      expect(radio(dialog, '방', /^관현악 A/)).toBeChecked();
     });
   });
 });

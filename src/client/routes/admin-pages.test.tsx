@@ -72,128 +72,161 @@ describe('사장님 화면', () => {
     });
   });
 
-  describe('폰: 날짜별 목록', () => {
-    it('입금 대기가 맨 위 묶음에 남은 시간과 함께 보이고, 나머지는 "예약" 묶음에 있다', async () => {
+  describe('예약판 (폰·PC 같은 판)', () => {
+    it('방마다 한 줄, 10시부터 21시까지 시간 머리줄이 있다', async () => {
       // 실행
       renderAt('/admin');
 
       // 확인
-      const pending = await screen.findByRole('region', { name: /입금 대기/ });
-      expect(within(pending).getByText('김하늘 · 웹')).toBeInTheDocument();
-      expect(within(pending).getByText('3시간 35분 남음')).toBeInTheDocument();
-      const rest = screen.getByRole('region', { name: /^예약/ });
-      expect(within(rest).getByText('박서연 · 네이버')).toBeInTheDocument();
-      expect(within(rest).getByText('이름 없음 · 전화')).toBeInTheDocument();
+      const board = await screen.findByRole('grid', { name: /방별 시간표/ });
+      expect(within(board).getByRole('rowheader', { name: /피아노 1/ })).toBeInTheDocument();
+      expect(within(board).getByRole('columnheader', { name: '10:00' })).toBeInTheDocument();
+      expect(within(board).getByRole('columnheader', { name: '21:00' })).toBeInTheDocument();
     });
 
-    it('날짜를 바꾸면 그날 목록을 받는다', async () => {
-      // 준비
-      const user = userEvent.setup();
-      const queries = captureListQueries();
+    it('예약 막대에 이름과, 입금 대기면 남은 시간, 확정이면 시간과 출처가 보인다', async () => {
+      // 실행
       renderAt('/admin');
-      await screen.findByText('김하늘 · 웹');
-
-      // 실행
-      await user.click(screen.getByRole('button', { name: /12월 9일/ }));
 
       // 확인
-      expect(await screen.findByText('이도윤 · 웹')).toBeInTheDocument();
-      expect(screen.queryByText('김하늘 · 웹')).not.toBeInTheDocument();
-      expect(queries).toContain('?date=2026-12-09');
+      const pending = await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ });
+      expect(within(pending).getByText('입금 대기 · 3시간 35분 남음')).toBeInTheDocument();
+      const confirmed = screen.getByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
+      expect(within(confirmed).getByText('10:00~12:00 · 네이버')).toBeInTheDocument();
     });
 
-    it('그날 예약이 없으면 "이날은 예약이 없어요"가 보인다', async () => {
+    it('그날 예약 수, 입금 대기 수와 가장 급한 남은 시간, 지금 넣을 수 있는 방 수가 한 줄로 보인다', async () => {
       // 실행
-      renderAt('/admin?date=2026-12-10');
+      renderAt('/admin');
 
       // 확인
-      expect(await screen.findByText('이날은 예약이 없어요')).toBeInTheDocument();
+      expect(await screen.findByText('오늘 3건')).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /입금 대기 1건 · 가장 급한 것 3시간 35분 남음/ }),
+      ).toHaveAttribute('href', '/admin/pending');
+      expect(screen.getByText(/지금 넣을 수 있는 방/)).toBeInTheDocument();
     });
 
-    it('예약을 누르면 상세가 열리고, 연락처와 상태 이력이 보인다', async () => {
+    it('처음 Tab은 칸 하나에만 들어가고, 오른쪽 화살표로 다음 시간 칸에 간다', async () => {
       // 준비
       const user = userEvent.setup();
       renderAt('/admin');
+      const board = await screen.findByRole('grid', { name: /방별 시간표/ });
+      const focusable = within(board)
+        .getAllByRole('gridcell')
+        .filter((cell) => cell.tabIndex === 0);
 
       // 실행
-      await user.click(await screen.findByRole('link', { name: /피아노 1.*김하늘/ }));
+      focusable[0]?.focus();
+      await user.keyboard('{ArrowRight}');
+
+      // 확인
+      expect(focusable).toHaveLength(1);
+      expect(document.activeElement).toHaveAccessibleName(/^아트홀 15:00/);
+    });
+
+    it('찬 칸에서 Enter를 누르면 그 예약 상세가 열린다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+      const cell = await screen.findByRole('gridcell', {
+        name: /^피아노 1 19:00 입금 대기 김하늘/,
+      });
+
+      // 실행
+      cell.focus();
+      await user.keyboard('{Enter}');
 
       // 확인
       const detail = await screen.findByRole('region', { name: '예약 상세' });
       expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
       expect(within(detail).getByText('010-2345-1234')).toBeInTheDocument();
+    });
+
+    it('아트홀 빈 칸을 누르면 "아트홀은 문의를 승인해서 받아요"가 보인다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+
+      // 실행
+      await user.click(
+        await screen.findByRole('gridcell', { name: /^아트홀 16:00 문의로 받는 방/ }),
+      );
+
+      // 확인
+      expect(await screen.findByText('아트홀은 문의를 승인해서 받아요')).toBeInTheDocument();
+    });
+
+    it('끝난 칸은 눌러도 아무 창도 열리지 않는다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+
+      // 실행
+      await user.click(await screen.findByRole('gridcell', { name: /^피아노 1 11:00 지난 시간/ }));
+
+      // 확인
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: '예약 상세' })).not.toBeInTheDocument();
+    });
+
+    it('다음 날로 가면 그날 예약을 받고, 그날 예약이 없으면 판은 빈 칸뿐이다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      const queries = captureListQueries();
+      renderAt('/admin');
+      await screen.findByRole('grid', { name: /12월 7일/ });
+
+      // 실행
+      await user.click(screen.getByRole('button', { name: '다음 날' }));
+
+      // 확인
+      expect(await screen.findByRole('grid', { name: /12월 8일/ })).toBeInTheDocument();
+      expect(queries).toContain('?date=2026-12-08');
+      expect(screen.queryByRole('button', { name: /김하늘/ })).not.toBeInTheDocument();
+    });
+
+    it('폰에서 이전·다음 날 화살표는 손가락 기준 44px 이상이다', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      const next = await screen.findByRole('button', { name: '다음 날' });
+      expect(next.className).toContain('size-touch-min');
+      expect(screen.getByRole('button', { name: '이전 날' }).className).toContain('size-touch-min');
+    });
+
+    it('폰에서 막대를 누르면 상세 화면이 열리고, 연락처와 상태 이력이 보인다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+
+      // 실행
+      await user.click(await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ }));
+
+      // 확인
+      const detail = await screen.findByRole('region', { name: '예약 상세' });
       expect(within(detail).getByText('김하늘1234')).toBeInTheDocument();
       expect(within(detail).getByText('손님이 신청')).toBeInTheDocument();
+      expect(within(detail).getByRole('link', { name: '김하늘 님에게 전화 걸기' })).toHaveAttribute(
+        'href',
+        'tel:01023451234',
+      );
     });
 
-    it('전화 걸기는 44px 버튼으로 따로 있고, 번호는 글자로 보인다', async () => {
-      // 준비
-      const user = userEvent.setup();
-      renderAt('/admin');
-
-      // 실행
-      await user.click(await screen.findByRole('link', { name: /피아노 1.*김하늘/ }));
-
-      // 확인
-      const detail = await screen.findByRole('region', { name: '예약 상세' });
-      const call = within(detail).getByRole('link', { name: '김하늘 님에게 전화 걸기' });
-      expect(call).toHaveAttribute('href', 'tel:01023451234');
-      expect(call.className).toContain('size-touch-min');
-      expect(within(detail).getByText('010-2345-1234')).toBeInTheDocument();
-    });
-
-    it('이전·다음 주 화살표는 손가락 기준 44px 이상이다', async () => {
-      // 실행
-      renderAt('/admin');
-
-      // 확인
-      const next = await screen.findByRole('button', { name: '다음 주' });
-      expect(next.className).toContain('w-touch-min');
-      expect(screen.getByRole('button', { name: '이전 주' }).className).toContain('w-touch-min');
-    });
-  });
-
-  describe('PC: 주간 표', () => {
-    it('이번 주 7일을 한 번에 받고, 예약이 방·날짜 칸에 시간대로 놓인다', async () => {
-      // 준비
-      useDesktopWidth();
-      const queries = captureListQueries();
-
-      // 실행
-      renderAt('/admin');
-
-      // 확인
-      const cell = await screen.findByRole('cell', { name: /관현악 A 12월 9일/ });
-      expect(within(cell).getByText('14–16')).toBeInTheDocument();
-      expect(queries).toContain('?from=2026-12-07&to=2026-12-13');
-    });
-
-    it('칸의 예약 이름에 방과 날짜가 들어간다', async () => {
-      // 준비
-      useDesktopWidth();
-
-      // 실행
-      renderAt('/admin');
-
-      // 확인
-      expect(
-        await screen.findByRole('link', { name: '피아노 1 12월 7일 (월) 19–21 김하늘 입금 대기' }),
-      ).toBeInTheDocument();
-    });
-
-    it('칸의 예약을 누르면 오른쪽에 상세가 열린다', async () => {
+    it('PC에서 막대를 누르면 판 옆에 상세가 열리고 메뉴는 그대로 있다', async () => {
       // 준비
       useDesktopWidth();
       const user = userEvent.setup();
       renderAt('/admin');
 
       // 실행
-      const cell = await screen.findByRole('cell', { name: /피아노 1 12월 7일/ });
-      await user.click(within(cell).getByRole('link', { name: /19–21/ }));
+      await user.click(await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ }));
 
       // 확인
       const detail = await screen.findByRole('region', { name: '예약 상세' });
       expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
+      expect(screen.getByRole('grid', { name: /방별 시간표/ })).toBeInTheDocument();
       expect(screen.getByRole('navigation', { name: '사장님 메뉴' })).toBeInTheDocument();
     });
   });
