@@ -3,10 +3,10 @@ import { useRef } from 'react';
 import type { AdminBooking } from '@shared/schemas/admin';
 import { weekdayOf, type KstDate } from '@shared/time/kst';
 
-import { ScrollMoreFade } from '@client/components/common/scroll-more-fade';
-import { useHasMoreRight } from '@client/hooks/use-has-more-right';
-import { cn } from '@client/lib/cn';
-import { dateLabel, WEEKDAY_SHORT } from '@client/lib/kst-format';
+import { ScrollMoreFade } from '@client/shared/components/scroll-more-fade';
+import { useHasMoreRight } from '@client/shared/hooks/use-has-more-right';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, WEEKDAY_SHORT } from '@client/shared/lib/kst-format';
 
 import type { BoardRoom } from '../utils/board';
 import { weekCell, weekCellLabel, weekCellParts, weekDates, type WeekHour } from '../utils/week';

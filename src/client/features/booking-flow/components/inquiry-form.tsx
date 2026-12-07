@@ -4,8 +4,8 @@ import { useForm } from 'react-hook-form';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { Button } from '@client/components/ui/button';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
+import { Button } from '@client/shared/ui/button';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
 import type { useInquiryRequest } from '../hooks/use-inquiry-request';
 import type { HourRange } from '../types';

@@ -8,7 +8,7 @@ import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when'
 import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
 import { StudioIntro } from '../features/studio-intro/components/studio-intro';
-import { useClock } from '../hooks/use-clock';
+import { useClock } from '../shared/hooks/use-clock';
 
 const homeRoute = getRouteApi('/');
 

@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 import type { AdminInquiry } from '@shared/schemas/admin';
 
 import { ApiError } from '@client/api/api-client';
-import { Button, buttonVariants } from '@client/components/ui/button';
-import { useIsDesktop } from '@client/hooks/use-is-desktop';
-import { cn } from '@client/lib/cn';
+import { Button, buttonVariants } from '@client/shared/ui/button';
+import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
+import { cn } from '@client/shared/lib/cn';
 
 import { useRejectInquiry } from '../hooks/use-inquiry-decision';
 

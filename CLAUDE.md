@@ -41,7 +41,7 @@ pnpm db:migrate:local    # 로컬 D1 마이그레이션
 ```text
 src/shared/   화면·서버 공통 순수 코드: Zod 스키마, 상수, 에러 코드, 한국 시간(kst.ts), 표시용 계산
 src/worker/   서버: routes → services(예약 판정은 여기에만) → repositories(DB)
-src/client/   화면: routes(페이지가 조립) → features(기능별, 서로 import 금지) → api·components·hooks·lib·three
+src/client/   화면: routes(페이지가 조립) → features(기능별, 서로 import 금지) → api·shared(ui·components·hooks·lib·icons)·three
 tests/        worker(통합), e2e(Playwright)
 ```
 

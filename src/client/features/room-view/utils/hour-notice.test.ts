@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { HourCell, HourCellState } from '@client/lib/room-day';
+import type { HourCell, HourCellState } from '@client/shared/lib/room-day';
 
 import { hourNotice } from './hour-notice';
 

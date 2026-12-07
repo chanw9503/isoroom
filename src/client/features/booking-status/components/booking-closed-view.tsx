@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import type { BookingView } from '@shared/schemas/booking';
 
-import { buttonVariants } from '@client/components/ui/button';
+import { buttonVariants } from '@client/shared/ui/button';
 
 import { BookingCard } from './booking-card';
 

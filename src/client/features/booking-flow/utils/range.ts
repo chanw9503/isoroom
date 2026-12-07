@@ -1,7 +1,7 @@
 import { POLICY } from '@shared/constants/policy-defaults';
 import { isValidKstDate, type Clock } from '@shared/time/kst';
 
-import { bookableDates, isHourPast } from '@client/lib/booking-window';
+import { bookableDates, isHourPast } from '@client/shared/lib/booking-window';
 
 import type { HourRange } from '../types';
 

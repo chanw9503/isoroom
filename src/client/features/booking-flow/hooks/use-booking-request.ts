@@ -7,8 +7,8 @@ import type { KstDate } from '@shared/time/kst';
 
 import { ApiError, type ClientErrorCode } from '@client/api/api-client';
 import { availabilityQueries } from '@client/api/queries/availability-queries';
-import { useTurnstile } from '@client/hooks/use-turnstile';
-import { saveRecentBooking } from '@client/lib/recent-bookings';
+import { useTurnstile } from '@client/shared/hooks/use-turnstile';
+import { saveRecentBooking } from '@client/shared/lib/recent-bookings';
 
 import { createBooking } from '../api/booking-mutations';
 import { useBookingFlowStore } from '../stores/booking-flow-store';

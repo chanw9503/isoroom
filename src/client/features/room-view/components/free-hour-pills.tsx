@@ -1,5 +1,5 @@
-import { Button } from '@client/components/ui/button';
-import { hourLabel } from '@client/lib/kst-format';
+import { Button } from '@client/shared/ui/button';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
 export type FreeHourPillsProps = {
   /** 그룹 이름 (예: `12월 7일 (월) 비어 있는 시간`) */

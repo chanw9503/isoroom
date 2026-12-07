@@ -1,8 +1,8 @@
 import { Minus, Plus } from 'lucide-react';
 
-import { buttonVariants } from '@client/components/ui/button';
-import type { HourRange } from '@client/lib/hour-range';
-import { hourLabel } from '@client/lib/kst-format';
+import { buttonVariants } from '@client/shared/ui/button';
+import type { HourRange } from '@client/shared/lib/hour-range';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
 export type HourStepperProps = {
   edge: keyof HourRange;

@@ -1,4 +1,4 @@
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 /** 메뉴 옆 건수 동그라미. 0이거나 없으면 그리지 않는다. 읽기 프로그램에는 "3건"으로 들린다 */
 export function NavCount({ count, className }: { count: number | undefined; className?: string }) {

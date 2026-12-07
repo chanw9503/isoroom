@@ -1,9 +1,9 @@
 import type { BookingStatus } from '@shared/constants/booking-status';
 import type { BookingView } from '@shared/schemas/booking';
 
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { RoomScene } from './room-scene';
 

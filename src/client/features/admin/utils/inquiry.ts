@@ -11,10 +11,10 @@ import {
   type UtcMs,
 } from '@shared/time/kst';
 
-import type { HourRange } from '@client/lib/hour-range';
-import { OPEN_HOURS } from '@client/lib/booking-window';
-import { dateLabel, deadlineLabel, hourLabel, monthDayLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import type { HourRange } from '@client/shared/lib/hour-range';
+import { OPEN_HOURS } from '@client/shared/lib/booking-window';
+import { dateLabel, deadlineLabel, hourLabel, monthDayLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from './format';
 import { hourRangeLabel, type QuickCell } from './quick';

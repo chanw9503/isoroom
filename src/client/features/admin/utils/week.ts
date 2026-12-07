@@ -1,7 +1,7 @@
 import type { AdminBooking } from '@shared/schemas/admin';
 import { addDays, type KstDate } from '@shared/time/kst';
 
-import { OPEN_HOURS } from '@client/lib/booking-window';
+import { OPEN_HOURS } from '@client/shared/lib/booking-window';
 
 // 사장님 주 보기(방 × 7일)의 표시용 계산 (ADR 33)
 

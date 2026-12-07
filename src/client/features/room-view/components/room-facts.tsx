@@ -1,6 +1,6 @@
 import type { RoomSummary } from '@shared/schemas/room';
 
-import { formatWon } from '@client/lib/money';
+import { formatWon } from '@client/shared/lib/money';
 
 export type RoomFactsProps = { room: RoomSummary };
 

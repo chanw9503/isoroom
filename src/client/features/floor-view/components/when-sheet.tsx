@@ -4,17 +4,17 @@ import { useState } from 'react';
 
 import type { KstDate } from '@shared/time/kst';
 
-import { DateCalendar } from '@client/components/common/date-calendar';
-import { useClock } from '@client/hooks/use-clock';
-import { cn } from '@client/lib/cn';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
+import { DateCalendar } from '@client/shared/components/date-calendar';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
 import { useFloorView } from '../hooks/use-floor-view';
 import type { When } from '../types';
 import { isHourFull } from '../utils/room-status';
-import { bookableDates, isHourPast, OPEN_HOURS } from '@client/lib/booking-window';
+import { bookableDates, isHourPast, OPEN_HOURS } from '@client/shared/lib/booking-window';
 import { HourChips } from './hour-chips';
-import { WeekStrip } from '@client/components/common/week-strip';
+import { WeekStrip } from '@client/shared/components/week-strip';
 
 export type WhenSheetProps = {
   when: When;

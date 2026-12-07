@@ -9,7 +9,7 @@
     "**/*.md",
     "pnpm-lock.yaml",
     "worker-configuration.d.ts",
-    "src/client/components/ui/**",
+    "src/client/shared/ui/**",
     ".claude/skills/shadcn/**"
   ],
   "sortTailwindcss": {

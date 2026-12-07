@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 
 import type { BookingView } from '@shared/schemas/booking';
 
-import { Button } from '@client/components/ui/button';
-import { useNow } from '@client/hooks/use-now';
-import { deadlineLabel, remainingLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { Button } from '@client/shared/ui/button';
+import { useNow } from '@client/shared/hooks/use-now';
+import { deadlineLabel, remainingLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
-import { useCopy } from '@client/hooks/use-copy';
+import { useCopy } from '@client/shared/hooks/use-copy';
 import { BookingCard } from './booking-card';
 import { PaymentDetails } from './payment-details';
 

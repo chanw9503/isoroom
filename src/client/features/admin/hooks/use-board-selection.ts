@@ -7,7 +7,7 @@ import {
   type PointerEvent,
 } from 'react';
 
-import type { HourRange } from '@client/lib/hour-range';
+import type { HourRange } from '@client/shared/lib/hour-range';
 
 import { dragRange, type BoardCell } from '../utils/board';
 

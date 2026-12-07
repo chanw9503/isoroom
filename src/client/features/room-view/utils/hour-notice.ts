@@ -1,4 +1,4 @@
-import type { HourCell } from '@client/lib/room-day';
+import type { HourCell } from '@client/shared/lib/room-day';
 
 /** 고른 시간이 찬 방의 안내: 찬 칸이 이어진 범위 [start, end)와 그 뒤 첫 빈 시간 */
 export type HourNotice = {

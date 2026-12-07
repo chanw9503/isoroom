@@ -39,13 +39,13 @@
 
 | 단계 | 아토믹으로 치면 | 위치 | 예 |
 | --- | --- | --- | --- |
-| 1. 기본 부품 | 원자, 작은 분자 | `components/ui/` | 버튼, 입력칸, 하단 시트 |
-| 2. 공용 조합 | 분자 | `components/common/` | 상태 표시, 복사 칸 |
+| 1. 기본 부품 | 원자, 작은 분자 | `shared/ui/` | 버튼, 입력칸, 하단 시트 |
+| 2. 공용 조합 | 분자 | `shared/components/` | 상태 표시, 복사 칸 |
 | 3. 기능 부품 | 분자 | `features/<기능>/components/` | 시간 칸, 가로 날짜 줄 |
 | 4. 화면 조각 | 유기체 | `features/<기능>/components/` | 예약 시트, 입금 안내 |
 | 5. 페이지 | 템플릿, 페이지 | `routes/` (`-mobile` / `-desktop` 틀) | 층 보기, 방 보기 |
 
-## 1. 기본 부품 (shadcn Base UI → `components/ui/`)
+## 1. 기본 부품 (shadcn Base UI → `shared/ui/`)
 
 필요할 때 `pnpm dlx shadcn@4.24 add <이름>`으로 넣습니다. 원본은 최소로만 고치고, 모양은 토큰으로 바꿉니다.
 
@@ -71,7 +71,7 @@
 
 쓰지 않는 것: `carousel`(CSS 스크롤 스냅으로 직접), `select`(→ `native-select`), `sheet`(→ `drawer`), `table`(시간표는 직접 만듦), `sidebar`(사장님 틀이 단순해서 직접), `command`, `menubar`, `context-menu`, `navigation-menu`, `chart`, `input-otp`, `resizable`, 그 밖에 채팅 관련 부품.
 
-## 2. 공용 조합 (`components/common/`, 두 기능 이상)
+## 2. 공용 조합 (`shared/components/`, 두 기능 이상)
 
 | 부품 | 하는 일 | 상태·종류 |
 | --- | --- | --- |
@@ -153,7 +153,7 @@
 
 ## 기본 부품을 디자인 시스템에 맞추기
 
-shadcn이 만든 원본은 우리 기준과 다른 곳이 있어서, 넣을 때 맞춘다. 클래스 합치기는 `cn`이 아니라 `@client/lib/cn`을 쓴다 (우리 글자 크기 이름을 알아야 `text-danger` 같은 색을 지우지 않는다).
+shadcn이 만든 원본은 우리 기준과 다른 곳이 있어서, 넣을 때 맞춘다. 클래스 합치기는 `cn`이 아니라 `@client/shared/lib/cn`을 쓴다 (우리 글자 크기 이름을 알아야 `text-danger` 같은 색을 지우지 않는다).
 
 - `button` (#29에서 맞춤): 크기 `default` 48 / `cta` 56(화면 아래, 폭 전체) / `sm`·`pill`·`icon` 44. 종류 `default`(주) / `secondary`(옅은 면) / `outline`(알약 테두리) / `ghost`(글자) / `destructive`(오류 색 테두리와 글자) / `link`. 못 누름은 옅은 면 + 이유 글자, 누름은 0.98, 포커스는 `ink` 2px.
 - 사장님 PC 화면처럼 마우스로만 쓰는 곳에서 더 촘촘해야 하면 `lg:h-control-dense`(40)를 더한다. 폰에서는 44px 아래로 내리지 않는다.

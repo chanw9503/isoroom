@@ -6,12 +6,12 @@ import type { AdminBooking, AdminInquiry, ApprovedInquiry } from '@shared/schema
 import { addDays, type KstDate } from '@shared/time/kst';
 
 import { ApiError } from '@client/api/api-client';
-import { DateCalendar } from '@client/components/common/date-calendar';
-import { Button } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { nextRange, type HourRange } from '@client/lib/hour-range';
-import { dateLabel, deadlineLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { DateCalendar } from '@client/shared/components/date-calendar';
+import { Button } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { nextRange, type HourRange } from '@client/shared/lib/hour-range';
+import { dateLabel, deadlineLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
 import { APPROVE_HANDLED, useApproveInquiry } from '../hooks/use-inquiry-decision';

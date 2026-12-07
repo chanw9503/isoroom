@@ -1,7 +1,7 @@
 import type { AdminBooking } from '@shared/schemas/admin';
 import { minutes, type Clock, type UtcMs } from '@shared/time/kst';
 
-import { deadlineLabel, leftLabel } from '@client/lib/kst-format';
+import { deadlineLabel, leftLabel } from '@client/shared/lib/kst-format';
 
 const LAST_DIGITS = 4;
 

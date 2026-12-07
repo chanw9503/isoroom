@@ -4,8 +4,8 @@ import type { InquiryStatus } from '@shared/constants/booking-status';
 import type { AdminInquiry } from '@shared/schemas/admin';
 import type { Clock } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { dateLabel } from '@client/lib/kst-format';
+import { cn } from '@client/shared/lib/cn';
+import { dateLabel } from '@client/shared/lib/kst-format';
 
 import { inquiryAgeLabel, untilDateLabel } from '../utils/inquiry';
 import { hourRangeLabel } from '../utils/quick';

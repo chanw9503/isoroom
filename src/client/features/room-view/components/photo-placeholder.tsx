@@ -1,6 +1,6 @@
 import { ImageIcon } from 'lucide-react';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 export type PhotoPlaceholderProps = { className?: string };
 

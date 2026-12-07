@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 
-import { STATUS_LABEL, StatusBadge } from '@client/components/common/status-badge';
-import { cn } from '@client/lib/cn';
+import { STATUS_LABEL, StatusBadge } from '@client/shared/components/status-badge';
+import { cn } from '@client/shared/lib/cn';
 
 import type { FloorDay, FloorLayout, FloorRoom, RoomStatus, When } from '../types';
 import { equipmentIcons } from '../utils/equipment';

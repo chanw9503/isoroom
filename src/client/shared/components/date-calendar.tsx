@@ -1,7 +1,7 @@
 import { addDays, weekdayOf, type KstDate } from '@shared/time/kst';
 
-import { cn } from '@client/lib/cn';
-import { dateSpokenLabel, WEEKDAY_SHORT } from '@client/lib/kst-format';
+import { cn } from '@client/shared/lib/cn';
+import { dateSpokenLabel, WEEKDAY_SHORT } from '@client/shared/lib/kst-format';
 
 export type DateCalendarProps = {
   /** 고를 수 있는 날짜 (오름차순). 이 날짜들이 걸친 달을 모두 그린다 */

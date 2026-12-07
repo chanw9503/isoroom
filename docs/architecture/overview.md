@@ -87,7 +87,7 @@ isoroom/
 ├─ migrations/                 # drizzle-kit이 만드는 SQL
 ├─ seed/
 │  └─ sample-studio.json       # 방·요금·층 배치(벽·문·창)·가구 → 3D와 2D 평면도의 원본
-├─ public/                     # 글꼴, WebP 텍스처, decoders/ (meshopt, 직접 호스팅)
+├─ public/                     # 글꼴, WebP 텍스처, images/ (사진), decoders/ (meshopt, 직접 호스팅)
 ├─ src/
 │  ├─ shared/                  # 화면·서버 공통 (런타임 의존 없음)
 │  │  ├─ schemas/              # booking.ts, inquiry.ts, room.ts (Zod)
@@ -111,11 +111,12 @@ isoroom/
 │     ├─ routes/               # 페이지: 미리 불러오기와 기능 조립 (guest-layout은 3D를 lazy로)
 │     ├─ api/                  # api-client.ts (hc + ApiError), query-client.ts (중앙 에러·재시도),
 │     │                        # error-messages.ts, queries/ (여러 기능이 같이 쓰는 쿼리: 빈 시간 등)
-│     ├─ components/
+│     ├─ shared/               # 화면 공용 (기능을 모름, ADR 0034)
 │     │  ├─ ui/                # shadcn 원본 (기본 부품)
-│     │  └─ common/            # 공용 조합: responsive-dialog, status-badge, error-state …
-│     ├─ hooks/                # use-is-desktop, use-can-hover, use-media-query
-│     ├─ lib/                  # React 없는 순수 함수: cn.ts, format-phone.ts
+│     │  ├─ components/        # 공용 조합: status-badge, date-calendar, site-header …
+│     │  ├─ hooks/             # use-is-desktop, use-clock, use-copy
+│     │  ├─ lib/               # React 없는 순수 함수: cn.ts, kst-format.ts, money.ts
+│     │  └─ icons/             # 직접 그린 SVG 아이콘 (하나에 파일 하나)
 │     ├─ stores/               # ui-store.ts (시트 열림, 마우스 올린 방 등 잠깐 상태)
 │     ├─ features/             # 기능별: components/ hooks/ api/ utils/ constants.ts
 │     │  ├─ floor-view/        # floor-view.tsx → -desktop / -mobile, floor-plan-svg.tsx (2D 첫 화면)

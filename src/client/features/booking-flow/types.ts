@@ -1,1 +1,1 @@
-export type { HourRange } from '@client/lib/hour-range';
+export type { HourRange } from '@client/shared/lib/hour-range';

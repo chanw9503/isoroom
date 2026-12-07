@@ -6,11 +6,11 @@ import type { KstDate } from '@shared/time/kst';
 
 import { availabilityQueries } from '@client/api/queries/availability-queries';
 import { roomQueries } from '@client/api/queries/room-queries';
-import { Button } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
-import { openHoursOf, roomHourCells } from '@client/lib/room-day';
+import { Button } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
+import { openHoursOf, roomHourCells } from '@client/shared/lib/room-day';
 
 import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';

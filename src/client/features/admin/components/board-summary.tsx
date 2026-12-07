@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 export type BoardSummaryProps = {
   /** "오늘" 또는 그 날짜 (`12월 8일`) */

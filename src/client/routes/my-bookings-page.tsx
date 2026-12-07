@@ -2,12 +2,12 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft, Mail } from 'lucide-react';
 import { useState } from 'react';
 
-import { SiteHeader } from '../components/common/site-header';
-import { buttonVariants } from '../components/ui/button';
+import { SiteHeader } from '../shared/components/site-header';
+import { buttonVariants } from '../shared/ui/button';
 import { RecentBookingList } from '../features/booking-status/components/recent-booking-list';
 import { STUDIO_NAME } from '../features/floor-view/constants';
-import { useIsDesktop } from '../hooks/use-is-desktop';
-import { listRecentBookings } from '../lib/recent-bookings';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
+import { listRecentBookings } from '../shared/lib/recent-bookings';
 
 /**
  * 내 예약 찾기 (시안 3-3·3-4). 이 기기에 남긴 예약(최근 10건)만 보여 준다.

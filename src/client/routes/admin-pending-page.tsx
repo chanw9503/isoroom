@@ -4,13 +4,13 @@ import { useState } from 'react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 
-import { Button } from '../components/ui/button';
+import { Button } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { BookingActionDialog } from '../features/admin/components/booking-action-dialog';
 import { PendingList } from '../features/admin/components/pending-list';
 import { filterPending, livePending } from '../features/admin/utils/pending';
-import { useClock } from '../hooks/use-clock';
-import { useNow } from '../hooks/use-now';
+import { useClock } from '../shared/hooks/use-clock';
+import { useNow } from '../shared/hooks/use-now';
 
 const SEARCH_LABEL = '이름 또는 연락처 끝 4자리';
 

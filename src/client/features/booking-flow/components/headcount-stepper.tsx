@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 
-import { Button } from '@client/components/ui/button';
+import { Button } from '@client/shared/ui/button';
 
 export type HeadcountStepperProps = {
   value: number;

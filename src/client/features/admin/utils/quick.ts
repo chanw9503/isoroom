@@ -2,7 +2,7 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import type { RoomSummary } from '@shared/schemas/room';
 import { addDays, todayOf, type Clock, type KstDate } from '@shared/time/kst';
 
-import { hourLabel } from '@client/lib/kst-format';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from './format';
 

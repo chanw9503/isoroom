@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 
 import { availabilityQueries } from '../api/queries/availability-queries';
-import { buttonVariants } from '../components/ui/button';
+import { buttonVariants } from '../shared/ui/button';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
 import { FreeHourPills } from '../features/room-view/components/free-hour-pills';
 import { HourNoticeCard } from '../features/room-view/components/hour-notice-card';
@@ -13,10 +13,10 @@ import { RoomNotFound } from '../features/room-view/components/room-not-found';
 import { useHourNotice } from '../features/room-view/hooks/use-hour-notice';
 import { useRoom } from '../features/room-view/hooks/use-room';
 import { RoomViewMobile } from '../features/room-view/room-view-mobile';
-import { useClock } from '../hooks/use-clock';
-import { useIsDesktop } from '../hooks/use-is-desktop';
-import { dateLabel } from '../lib/kst-format';
-import { roomHourCells } from '../lib/room-day';
+import { useClock } from '../shared/hooks/use-clock';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
+import { dateLabel } from '../shared/lib/kst-format';
+import { roomHourCells } from '../shared/lib/room-day';
 import { RoomPageSkeleton } from './room-page-skeleton';
 
 const roomRoute = getRouteApi('/rooms/$roomId');

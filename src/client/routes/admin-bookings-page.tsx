@@ -8,7 +8,7 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import { addDays, isValidKstDate, todayOf, type KstDate } from '@shared/time/kst';
 
 import { roomQueries } from '../api/queries/room-queries';
-import { Button, buttonVariants } from '../components/ui/button';
+import { Button, buttonVariants } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { AdminDayBoard } from '../features/admin/components/admin-day-board';
 import { AdminWeekBoard } from '../features/admin/components/admin-week-board';
@@ -21,10 +21,10 @@ import { useQuickBookingStore } from '../features/admin/stores/quick-booking-sto
 import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
 import { deadlineLeft, livePending } from '../features/admin/utils/pending';
 import { isQuickDate, QUICK_WINDOW_DAYS } from '../features/admin/utils/quick';
-import { useClock } from '../hooks/use-clock';
-import { useIsDesktop } from '../hooks/use-is-desktop';
-import { useNow } from '../hooks/use-now';
-import { dateLabel, monthDayLabel } from '../lib/kst-format';
+import { useClock } from '../shared/hooks/use-clock';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
+import { useNow } from '../shared/hooks/use-now';
+import { dateLabel, monthDayLabel } from '../shared/lib/kst-format';
 
 /** 예약 확인: 방 × 시간 예약판 (ADR 33). 고른 날짜와 열린 예약은 주소(`?date=&selected=`)에 남는다. */
 export function AdminBookingsPage() {

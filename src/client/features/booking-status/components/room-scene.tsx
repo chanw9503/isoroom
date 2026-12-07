@@ -1,4 +1,4 @@
-import { cn } from '@client/lib/cn';
+import { cn } from '@client/shared/lib/cn';
 
 export type RoomSceneProps = { className?: string };
 

@@ -19,7 +19,7 @@ describe('우리 린트 규칙', () => {
       // 실행
       const result = lintFrom(
         join(ROOT, 'src/client'),
-        'lint-fixtures/src/client/components/imports-feature.ts',
+        'lint-fixtures/src/client/shared/components/imports-feature.ts',
       );
 
       // 확인

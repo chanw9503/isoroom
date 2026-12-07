@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 
 import type { KstDate } from '@shared/time/kst';
 
-import { hourLabel } from '@client/lib/kst-format';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
 import type { HourNotice } from '../utils/hour-notice';
 

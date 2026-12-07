@@ -1,6 +1,11 @@
 import { addDays, isValidKstDate, todayOf, type Clock } from '@shared/time/kst';
 
-import { bookableDates, FIRST_HOUR, isHourPast, LAST_HOUR } from '@client/lib/booking-window';
+import {
+  bookableDates,
+  FIRST_HOUR,
+  isHourPast,
+  LAST_HOUR,
+} from '@client/shared/lib/booking-window';
 
 import type { When } from '../types';
 

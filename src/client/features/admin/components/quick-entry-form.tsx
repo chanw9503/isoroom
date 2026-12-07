@@ -9,13 +9,13 @@ import { addDays, todayOf, type KstDate } from '@shared/time/kst';
 
 import { ApiError } from '@client/api/api-client';
 import { roomQueries } from '@client/api/queries/room-queries';
-import { DateCalendar } from '@client/components/common/date-calendar';
-import { Button, buttonVariants } from '@client/components/ui/button';
-import { useClock } from '@client/hooks/use-clock';
-import { FIRST_HOUR } from '@client/lib/booking-window';
-import { rangeHours, type HourRange } from '@client/lib/hour-range';
-import { dateLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { DateCalendar } from '@client/shared/components/date-calendar';
+import { Button, buttonVariants } from '@client/shared/ui/button';
+import { useClock } from '@client/shared/hooks/use-clock';
+import { FIRST_HOUR } from '@client/shared/lib/booking-window';
+import { rangeHours, type HourRange } from '@client/shared/lib/hour-range';
+import { dateLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
 import { QUICK_HANDLED, useQuickBooking } from '../hooks/use-quick-booking';

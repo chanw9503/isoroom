@@ -1,6 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@client/lib/cn"
+import { cn } from "@client/shared/lib/cn"
 
 // 기준: docs/adr/0023-quiet-screens-one-3d-room.md, 디자인 시스템 Button 미리보기.
 // 누르는 것은 모두 44px 이상. 못 누름은 흐림 대신 옅은 면 + 이유 글자.

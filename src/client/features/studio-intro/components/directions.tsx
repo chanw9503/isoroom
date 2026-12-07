@@ -1,7 +1,7 @@
 import { KeyRound, MapPin } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '@client/components/ui/button';
+import { Button } from '@client/shared/ui/button';
 
 import { STUDIO_INFO } from '../studio-info';
 

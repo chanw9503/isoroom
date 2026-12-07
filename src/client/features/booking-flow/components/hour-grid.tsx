@@ -1,6 +1,6 @@
-import { cn } from '@client/lib/cn';
-import { hourLabel } from '@client/lib/kst-format';
-import type { HourCell, HourCellState } from '@client/lib/room-day';
+import { cn } from '@client/shared/lib/cn';
+import { hourLabel } from '@client/shared/lib/kst-format';
+import type { HourCell, HourCellState } from '@client/shared/lib/room-day';
 
 import type { HourRange } from '../types';
 

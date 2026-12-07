@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
-import { ClockContext } from '../hooks/use-clock';
-import type { TurnstileApi } from '../hooks/use-turnstile';
-import { saveRecentBooking } from '../lib/recent-bookings';
+import { ClockContext } from '../shared/hooks/use-clock';
+import type { TurnstileApi } from '../shared/hooks/use-turnstile';
+import { saveRecentBooking } from '../shared/lib/recent-bookings';
 import { createAppRouter } from '../router';
 import { problem } from '../test/msw/handlers';
 import { server } from '../test/msw/server';
