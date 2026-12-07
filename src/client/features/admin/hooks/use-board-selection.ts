@@ -7,7 +7,9 @@ import {
   type PointerEvent,
 } from 'react';
 
-import { dragRange, type BoardCell, type HourSpan } from '../utils/board';
+import type { HourRange } from '@client/lib/hour-range';
+
+import { dragRange, type BoardCell } from '../utils/board';
 
 /** 고르는 중인 범위: 몇 번째 줄(방)에서, 누른 칸(anchor)부터 지금 칸까지 */
 type Picking = { row: number; anchorHour: number; currentHour: number };
@@ -18,7 +20,7 @@ export type LastPick = { row: number; from: number; to: number } | null;
 export type UseBoardSelectionOptions = {
   lastPick: LastPick;
   /** 고르기를 마쳤을 때: 그 줄과 범위 */
-  onPick: (row: number, span: HourSpan) => void;
+  onPick: (row: number, span: HourRange) => void;
 };
 
 /**
@@ -92,7 +94,7 @@ export function useBoardSelection({ lastPick, onPick }: UseBoardSelectionOptions
       update(null);
       return;
     }
-    update({ ...drag, currentHour: cell.hour });
+    if (drag.currentHour !== cell.hour) update({ ...drag, currentHour: cell.hour });
   }
 
   /** 빈 칸 하나 고르기 (터치·키보드·보조기기). Shift면 마지막 범위를 늘린다 */

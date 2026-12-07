@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CircleAlert, LoaderCircle, Minus, Plus, X } from 'lucide-react';
+import { CircleAlert, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { POLICY } from '@shared/constants/policy-defaults';
@@ -13,16 +13,19 @@ import { DateCalendar } from '@client/components/common/date-calendar';
 import { Button, buttonVariants } from '@client/components/ui/button';
 import { useClock } from '@client/hooks/use-clock';
 import { FIRST_HOUR } from '@client/lib/booking-window';
-import { dateLabel, hourLabel } from '@client/lib/kst-format';
+import { rangeHours, type HourRange } from '@client/lib/hour-range';
+import { dateLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
 import { useQuickBooking } from '../hooks/use-quick-booking';
 import { useQuickBookingStore, type QuickDraft } from '../stores/quick-booking-store';
-import { boardRows, firstFreeSlot, rangeClashes, stepRange, type HourSpan } from '../utils/board';
+import { boardRows, firstFreeSlot, rangeClashes, stepRange } from '../utils/board';
 import { SOURCE_LABEL } from '../utils/format';
 import { hourRangeLabel, quickDateRange, QUICK_WINDOW_DAYS, quickRooms } from '../utils/quick';
 import { ChoiceChips } from './choice-chips';
+import { HourStepper } from './hour-stepper';
+import { QuickTextField } from './quick-text-field';
 
 type QuickSource = (typeof QUICK_SOURCES)[number];
 type DateChoice = 'today' | 'tomorrow' | 'other';
@@ -104,7 +107,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
     change({ date: choice === 'today' ? today : addDays(today, 1) });
   }
 
-  function handleStep(edge: keyof HourSpan, delta: number) {
+  function handleStep(edge: keyof HourRange, delta: number) {
     if (!draft) return;
     change(stepRange(draft, edge, delta));
   }
@@ -119,7 +122,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
       {
         roomId: picked.roomId,
         date: picked.date,
-        hours: Array.from({ length: picked.to - picked.from }, (_, i) => picked.from + i),
+        hours: rangeHours(picked),
         source,
         ...(trimmedName && { name: trimmedName }),
         ...(trimmedMemo && { memo: trimmedMemo }),
@@ -309,14 +312,14 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
             options={SOURCE_OPTIONS}
           />
           <div className="grid grid-cols-[1fr_1.4fr] gap-3">
-            <TextField
+            <QuickTextField
               label="이름 (선택)"
               value={name}
               onChange={setName}
               placeholder="손님 이름"
               maxLength={30}
             />
-            <TextField
+            <QuickTextField
               label="메모 (선택)"
               value={memo}
               onChange={setMemo}
@@ -339,85 +342,5 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         </div>
       </form>
     </>
-  );
-}
-
-/**
- * 시작·끝 시각과 −/+. 눌러도 초점이 그 버튼에 남는다 (창을 다시 그리지 않는다).
- * 끝에 닿으면 버튼은 aria-disabled로 알린다 (disabled면 초점이 사라진다).
- */
-function HourStepper({
-  edge,
-  label,
-  hour,
-  canEarlier,
-  canLater,
-  onStep,
-}: {
-  edge: keyof HourSpan;
-  label: string;
-  hour: number;
-  canEarlier: boolean;
-  canLater: boolean;
-  onStep: (edge: keyof HourSpan, delta: number) => void;
-}) {
-  const step = buttonVariants({
-    variant: 'outline',
-    size: 'icon',
-    className: 'size-touch-min aria-disabled:cursor-not-allowed aria-disabled:opacity-40 lg:size-9',
-  });
-  return (
-    <fieldset className="m-0 flex items-center gap-1.5 border-0 p-0">
-      <legend className="sr-only">{label}</legend>
-      <button
-        type="button"
-        aria-label={`${label} 한 시간 당기기`}
-        aria-disabled={!canEarlier || undefined}
-        className={step}
-        onClick={() => canEarlier && onStep(edge, -1)}
-      >
-        <Minus aria-hidden className="size-4" />
-      </button>
-      {/* 바뀐 시각은 아래 "N시간 · 금액" 한 줄만 읽어 준다 (두 번 읽지 않게) */}
-      <span className="min-w-[3.2em] text-center text-body font-bold tabular-nums">
-        {hourLabel(hour)}
-      </span>
-      <button
-        type="button"
-        aria-label={`${label} 한 시간 미루기`}
-        aria-disabled={!canLater || undefined}
-        className={step}
-        onClick={() => canLater && onStep(edge, 1)}
-      >
-        <Plus aria-hidden className="size-4" />
-      </button>
-    </fieldset>
-  );
-}
-
-function TextField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  maxLength,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  maxLength: number;
-}) {
-  return (
-    <label className="block min-w-0">
-      <span className="text-caption text-ink-muted">{label}</span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        maxLength={maxLength}
-        className="block h-touch-min w-full min-w-0 scroll-mb-28 border-0 border-b border-field-border bg-transparent p-0 text-body text-ink placeholder:text-ink-muted focus:border-b-2 focus:border-ink focus:outline-none"
-      />
-    </label>
   );
 }

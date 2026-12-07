@@ -11,6 +11,7 @@ import {
 } from '@shared/time/kst';
 
 import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/lib/booking-window';
+import type { HourRange } from '@client/lib/hour-range';
 import { remainingLabel } from '@client/lib/kst-format';
 
 import { hourRangeLabel } from './quick';
@@ -162,16 +163,13 @@ export function bookingText(
   };
 }
 
-/** 고른 시간 범위 (from 칸부터 to 시 앞까지) */
-export type HourSpan = { from: number; to: number };
-
 /** 끌기: 누른 칸(anchor)과 지금 칸 사이 전부. 누르기만 하면 1시간 */
-export function dragRange(anchorHour: number, currentHour: number): HourSpan {
+export function dragRange(anchorHour: number, currentHour: number): HourRange {
   return { from: Math.min(anchorHour, currentHour), to: Math.max(anchorHour, currentHour) + 1 };
 }
 
 /** 시작·끝 −/+: 문 연 시간 안에서, 1시간보다 짧아지지 않게 */
-export function stepRange(range: HourSpan, edge: 'from' | 'to', delta: number): HourSpan {
+export function stepRange(range: HourRange, edge: 'from' | 'to', delta: number): HourRange {
   if (edge === 'from') {
     return { ...range, from: Math.min(Math.max(range.from + delta, FIRST_HOUR), range.to - 1) };
   }

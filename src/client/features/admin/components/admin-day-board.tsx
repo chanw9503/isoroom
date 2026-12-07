@@ -10,6 +10,7 @@ import {
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
 
+import type { HourRange } from '@client/lib/hour-range';
 import { cn } from '@client/lib/cn';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
@@ -23,7 +24,6 @@ import {
   type BoardCell,
   type BoardPosition,
   type BoardRow,
-  type HourSpan,
 } from '../utils/board';
 import { ADMIN_STATUS_LABEL } from '../utils/format';
 import { hourRangeLabel } from '../utils/quick';
@@ -39,10 +39,10 @@ export type AdminDayBoardProps = {
   selectedId: string | undefined;
   onOpenBooking: (bookingId: string) => void;
   /** 빠른 입력 창에서 고르고 있는 범위 (이 날짜일 때만). 창이 열려 있으면 검은 막대로 보인다 */
-  draft: (HourSpan & { roomId: string }) | null;
+  draft: (HourRange & { roomId: string }) | null;
   isDraftOpen: boolean;
   /** 빈 칸을 고르면: 방, 범위, 닫은 뒤 초점을 돌려줄 칸 */
-  onPickRange: (roomId: string, span: HourSpan, cell: HTMLElement) => void;
+  onPickRange: (roomId: string, span: HourRange, cell: HTMLElement) => void;
   /** 아트홀 빈 칸을 눌렀을 때 */
   onInquiryCell: () => void;
 };
@@ -107,7 +107,7 @@ export function AdminDayBoard({
     onPick: pick,
   });
 
-  function pick(rowIndex: number, span: HourSpan) {
+  function pick(rowIndex: number, span: HourRange) {
     const row = rows[rowIndex];
     const col = row?.cells.findIndex((c) => c.hour === span.from) ?? -1;
     const first = cellAt({ row: rowIndex, col });
@@ -399,7 +399,7 @@ function BoardCellView({
 }
 
 /** 빠른 입력으로 고르고 있는 범위. 겹치면 빨갛게 (저장은 입력 창이 막는다) */
-function GhostBar({ span, isClash }: { span: HourSpan; isClash: boolean }) {
+function GhostBar({ span, isClash }: { span: HourRange; isClash: boolean }) {
   return (
     <div
       id="quick-ghost"

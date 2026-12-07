@@ -110,18 +110,33 @@ function useGhostPosition(
       const left = Math.max(EDGE_GAP, Math.min(ghost.left, window.innerWidth - width - EDGE_GAP));
       const below = window.innerHeight - ghost.bottom - EDGE_GAP * 2;
       const above = ghost.top - EDGE_GAP * 2;
-      setPosition(
+      const next: CSSProperties =
         below >= above
           ? { left, top: ghost.bottom + EDGE_GAP, maxHeight: below }
-          : { left, bottom: window.innerHeight - ghost.top + EDGE_GAP, maxHeight: above },
+          : { left, bottom: window.innerHeight - ghost.top + EDGE_GAP, maxHeight: above };
+      // 같은 자리면 다시 그리지 않는다
+      setPosition((prev) =>
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.bottom === next.bottom &&
+        prev.maxHeight === next.maxHeight
+          ? prev
+          : next,
       );
     }
+    // 스크롤은 한 화면 그리기에 한 번만 잰다
+    let frame = 0;
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    }
     place();
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
     };
   }, [isActive, popupRef, draft]);
 
