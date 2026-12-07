@@ -24,16 +24,13 @@ const toolInput = input.tool_input ?? {};
 const cwd = process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd();
 
 // 점검 기록은 pre-pr.mjs 명령으로만 쓴다
-const touchedPath = toolInput.file_path ?? toolInput.notebook_path ?? '';
-if (
-  /^(Write|Edit|MultiEdit|NotebookEdit)$/.test(toolName) &&
-  touchedPath.includes(STATE_DIR_NAME)
-) {
-  block('PR 전 점검 기록은 직접 고칠 수 없습니다. `node .claude/hooks/pre-pr.mjs`로 기록하세요.');
-}
-
 const command = typeof toolInput.command === 'string' ? toolInput.command : '';
-if (toolName === 'Bash' && command.includes(STATE_DIR_NAME)) {
+const touchedPath = toolInput.file_path ?? toolInput.notebook_path ?? '';
+const touchesState =
+  (/^(Write|Edit|MultiEdit|NotebookEdit)$/.test(toolName) &&
+    touchedPath.includes(STATE_DIR_NAME)) ||
+  (toolName === 'Bash' && command.includes(STATE_DIR_NAME));
+if (touchesState) {
   block('PR 전 점검 기록은 직접 고칠 수 없습니다. `node .claude/hooks/pre-pr.mjs`로 기록하세요.');
 }
 

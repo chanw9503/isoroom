@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { CHECK_SCRIPTS } from './pre-pr-state.mjs';
+
 const GATE = join(import.meta.dirname, 'pre-pr-gate.mjs');
 const CLI = join(import.meta.dirname, 'pre-pr.mjs');
-const CHECK_SCRIPTS = ['format:check', 'lint', 'lint:fixtures', 'typecheck', 'test'];
 
 let repo: string;
 

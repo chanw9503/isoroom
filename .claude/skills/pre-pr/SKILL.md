@@ -70,7 +70,7 @@ Claude Code 기본 스킬 `/simplify`를 실행해 바뀐 코드의 중복·불�
 node .claude/hooks/pre-pr.mjs check
 ```
 
-format:check → lint → lint:fixtures → typecheck → test를 돌리고, 모두 통과하면 지금 커밋을 기록한다. 실패하면 `superpowers:systematic-debugging`으로 원인을 찾아 고치고, 커밋하고, 다시 돌린다. 테스트를 지우거나 `skip`하지 않는다 (절대 규칙 9).
+CI "검사" 작업과 같은 명령(format:check → lint → lint:fixtures → typecheck → test:coverage → build → check:bundle)을 돌리고, 모두 통과하면 지금 커밋을 기록한다. 실패하면 `superpowers:systematic-debugging`으로 원인을 찾아 고치고, 커밋하고, 다시 돌린다. 테스트를 지우거나 `skip`하지 않는다 (절대 규칙 9).
 검사 뒤에 커밋을 더 하면 기록이 무효가 되어 다시 돌려야 한다.
 
 ## 6. PR 만들기
