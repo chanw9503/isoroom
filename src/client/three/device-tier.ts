@@ -39,20 +39,31 @@ export function decideTier(info: DeviceInfo): DeviceTier {
 
 export type RenderSettings = { antialias: boolean; dpr: number };
 
-const MAX_DPR: Record<DeviceTier, number> = { low: 1, mid: 1.5, high: 2 };
+const MAX_DPR: Record<DeviceTier, number> = { low: 1.5, mid: 2, high: 2 };
 
-/** 등급별 화질. 저·중은 테두리 부드럽게 하기를 끄고 해상도 배율 1~1.5 */
+/** 등급별 화질 (ADR 36). 저사양만 테두리 부드럽게 하기를 끄고 배율 1.5까지, 나머지는 켜고 2까지 */
 export function renderSettings(tier: DeviceTier, devicePixelRatio: number): RenderSettings {
   return {
-    antialias: tier === 'high',
+    antialias: tier !== 'low',
     dpr: Math.max(1, Math.min(devicePixelRatio, MAX_DPR[tier])),
   };
 }
 
 type NavigatorWithHints = Navigator & {
   deviceMemory?: number;
-  connection?: { saveData?: boolean };
+  connection?: { saveData?: boolean; effectiveType?: string };
 };
+
+/** 브라우저가 알려 주는 회선 정보. 데이터 절약 모드와 회선 종류(크롬 계열만) */
+export function readConnection(): { saveData: boolean; effectiveType: string | undefined } {
+  const connection = (navigator as NavigatorWithHints).connection;
+  return { saveData: connection?.saveData === true, effectiveType: connection?.effectiveType };
+}
+
+/** 손가락이 주 입력인 기기인지 (`pointer: coarse`) */
+export function isCoarsePointer(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
 
 /**
  * 이 기기가 3D를 쓸 수 있는지와 기기 정보를 잰다. 잠깐 WebGL2 문맥을 만들었다가 바로 놓는다.
@@ -60,13 +71,12 @@ type NavigatorWithHints = Navigator & {
  */
 export function probeDevice(): { support: DeviceSupport; info: DeviceInfo } {
   const nav = navigator as NavigatorWithHints;
-  const saveData = nav.connection?.saveData === true;
+  const { saveData } = readConnection();
   const info: DeviceInfo = {
     gpu: null,
     memoryGb: nav.deviceMemory,
     cores: nav.hardwareConcurrency || undefined,
-    isCoarsePointer:
-      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
+    isCoarsePointer: isCoarsePointer(),
   };
   if (typeof WebGL2RenderingContext === 'undefined') {
     return { support: { webgl2: false, saveData }, info };
@@ -79,4 +89,13 @@ export function probeDevice(): { support: DeviceSupport; info: DeviceInfo } {
   info.gpu = typeof renderer === 'string' ? renderer : null;
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return { support: { webgl2: true, saveData }, info };
+}
+
+/** 그리는 점(가로×세로×배율²) 상한. 중간 등급 GPU 메모리 예산 안에 들게 (ADR 36) */
+const MAX_DRAW_PIXELS = 600_000;
+
+/** 캔버스가 넓으면(가로 폰, 태블릿) 그리는 점 수가 상한을 넘지 않게 배율을 낮춘다. 1 아래로는 내리지 않는다 */
+export function capDprForSize(dpr: number, width: number, height: number): number {
+  const area = Math.max(1, width * height);
+  return Math.max(1, Math.min(dpr, Math.sqrt(MAX_DRAW_PIXELS / area)));
 }

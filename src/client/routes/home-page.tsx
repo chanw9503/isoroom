@@ -1,5 +1,6 @@
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Box, ReceiptText } from 'lucide-react';
+import { useEffect } from 'react';
 
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
@@ -9,6 +10,7 @@ import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
 import { StudioIntro } from '../features/studio-intro/components/studio-intro';
 import { useClock } from '../shared/hooks/use-clock';
+import { preloadSceneWhenIdle } from '../three/preload-scene';
 
 const homeRoute = getRouteApi('/');
 
@@ -23,6 +25,9 @@ export function HomePage() {
   const when = parseWhenSearch(search, clock);
   // 주소에 날짜 없이 들어왔는데 오늘 칸이 다 지나서 내일로 넘어간 경우만 알린다
   const showClosedNote = search.date === undefined && isTodayOver(clock);
+
+  // 방을 누르면 3D가 바로 뜨게, 층 지도가 다 뜬 뒤 쉬는 틈에 3D 코드를 받아 둔다
+  useEffect(() => preloadSceneWhenIdle(), []);
 
   function handleWhenChange(next: When) {
     void navigate({ to: '/', search: { date: next.date, hour: next.hour } });

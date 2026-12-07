@@ -8,7 +8,7 @@ export type FreeHourPillsProps = {
   onSelect: (hour: number) => void;
 };
 
-/** 고른 시간부터 그날 비어 있는 시간 알약. 누르면 그 시간으로 시간 고르기 */
+/** 고른 시간부터 그날 비어 있는 시간 알약. 한 줄에 4개씩 접어 보여 준다 (옆으로 밀지 않음). 누르면 그 시간으로 시간 고르기 */
 export function FreeHourPills({ label, hours, onSelect }: FreeHourPillsProps) {
   if (hours.length === 0) {
     return (
@@ -16,12 +16,15 @@ export function FreeHourPills({ label, hours, onSelect }: FreeHourPillsProps) {
     );
   }
   return (
-    <fieldset
-      aria-label={label}
-      className="-mx-5 flex min-w-0 gap-2 overflow-x-auto border-0 px-5 pb-1"
-    >
+    <fieldset aria-label={label} className="m-0 grid min-w-0 grid-cols-4 gap-2 border-0 p-0">
       {hours.map((hour) => (
-        <Button key={hour} variant="outline" size="pill" onClick={() => onSelect(hour)}>
+        <Button
+          key={hour}
+          variant="outline"
+          size="pill"
+          className="px-0 tabular-nums"
+          onClick={() => onSelect(hour)}
+        >
           {hourLabel(hour)}
         </Button>
       ))}

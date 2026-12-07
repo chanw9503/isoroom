@@ -16,11 +16,11 @@ export function RoomViewMobile({ back, photo, facts, freeHours, cta }: RoomViewM
         {photo}
         <div className="absolute top-1 left-1">{back}</div>
       </div>
-      <main className="flex flex-1 flex-col gap-7 px-5 pt-5 pb-28">
+      <main className="flex flex-1 flex-col gap-7 px-5 pt-5 pb-[calc(112px+env(safe-area-inset-bottom))]">
         {facts}
         {freeHours}
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-(--z-bar) bg-card px-5 pt-3.5 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-(--z-bar) border-t border-rule bg-card px-5 pt-3.5 pb-[calc(16px+env(safe-area-inset-bottom))]">
         {cta}
       </div>
     </div>

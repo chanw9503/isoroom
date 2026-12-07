@@ -12,7 +12,7 @@ import { cn } from '@client/shared/lib/cn';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { describeScene } from './describe-scene';
-import { decideTier, probeDevice } from './device-tier';
+import { decideTier, isCoarsePointer, probeDevice } from './device-tier';
 import { LOAD_TIMEOUT_MS, LOST_RECOVER_MS } from './scene-fallback';
 import { reportSceneTelemetry, telemetryPayload } from './scene-telemetry';
 import { isTap } from './tap';
@@ -130,12 +130,12 @@ export function SceneSlot({
 }
 
 /**
- * 돌려 보는 법 안내. 한 번 돌려 보면(끌기, 두 손가락) 사라지고,
- * 폰에서 한 손가락으로 톡 누르면 다시 보인다 (한 손가락은 페이지 스크롤이라 3D가 안 돌아서).
+ * 돌려 보는 법 안내. 한 번 돌려 보면(끌기, 옆으로 밀기) 사라지고,
+ * 폰에서 톡 누르면 다시 보인다 (돌리려던 게 아니라 눌러 본 것이므로).
  */
 function RotateHint({ target }: { target: RefObject<HTMLElement | null> }) {
   const [isVisible, setIsVisible] = useState(true);
-  const isTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const isTouch = isCoarsePointer();
 
   useEffect(() => {
     const element = target.current;
@@ -143,14 +143,14 @@ function RotateHint({ target }: { target: RefObject<HTMLElement | null> }) {
     const pointers = new Map<number, { x: number; y: number }>();
     const handleDown = (event: globalThis.PointerEvent) => {
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size >= 2) setIsVisible(false);
     };
     const handleUp = (event: globalThis.PointerEvent) => {
       const start = pointers.get(event.pointerId);
       pointers.delete(event.pointerId);
       if (!start) return;
       const wasTap = isTap(start, { x: event.clientX, y: event.clientY });
-      if (!wasTap && event.pointerType === 'mouse') setIsVisible(false);
+      // 손가락이 위아래로 가서 페이지가 스크롤되면 브라우저가 pointercancel을 보낸다: 그때는 돌린 게 아님
+      if (!wasTap && event.type === 'pointerup') setIsVisible(false);
       if (wasTap && event.pointerType === 'touch') setIsVisible(true);
     };
     element.addEventListener('pointerdown', handleDown);
@@ -166,7 +166,7 @@ function RotateHint({ target }: { target: RefObject<HTMLElement | null> }) {
   if (!isVisible) return null;
   return (
     <p className="pointer-events-none absolute right-3 bottom-3 m-0 rounded-full bg-card/90 px-3 py-1.5 text-caption text-ink-sub shadow-sm">
-      {isTouch ? '두 손가락으로 돌려요' : '끌어서 돌려 보세요'}
+      {isTouch ? '옆으로 밀어 돌려 보세요' : '끌어서 돌려 보세요'}
     </p>
   );
 }
