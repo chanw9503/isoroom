@@ -36,6 +36,19 @@ describe('사장님 예약판', () => {
       expect(row.cells.find((c) => c.hour === 13)?.state).toBe('past');
     });
 
+    it('끝난 칸에 예약이 있었으면 그 예약을 함께 가진다 (키보드로 상세를 열 수 있게)', () => {
+      // 준비
+      const morning = adminBookingOf({ id: 'm', startHour: 10, endHour: 12, status: 'confirmed' });
+      // 실행
+      const row = rowOf('p1', [morning]);
+      // 확인
+      const cell = row.cells.find((c) => c.hour === 11);
+      expect(cell?.state).toBe('past');
+      expect(cell && 'booking' in cell ? cell.booking?.id : undefined).toBe('m');
+      const empty = row.cells.find((c) => c.hour === 13);
+      expect(empty && 'booking' in empty ? empty.booking : undefined).toBeUndefined();
+    });
+
     it('지금 시각이 든 칸(14시)은 아직 빈 칸이다', () => {
       // 실행
       const row = rowOf('p1', []);

@@ -17,6 +17,7 @@ import { BookingDetail } from '../features/admin/components/booking-detail';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
 import { livePending } from '../features/admin/utils/pending';
+import { isQuickDate, QUICK_WINDOW_DAYS } from '../features/admin/utils/quick';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
 import { useNow } from '../hooks/use-now';
@@ -149,7 +150,11 @@ export function AdminBookingsPage() {
             nowPercent={nowLinePercent(date, clock)}
             selectedId={selectedId}
             onOpenBooking={openBooking}
-            onPickFree={(roomId, hour) => openQuick({ date, roomId, hour })}
+            onPickFree={(roomId, hour) =>
+              isQuickDate(date, clock)
+                ? openQuick({ date, roomId, hour })
+                : toast(`빠른 입력은 오늘부터 ${QUICK_WINDOW_DAYS}일 안에서만 할 수 있어요`)
+            }
             onInquiryCell={() => toast('아트홀은 문의를 승인해서 받아요')}
           />
         ) : (
