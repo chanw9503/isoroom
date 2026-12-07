@@ -11,12 +11,13 @@ import { useClock } from '@client/hooks/use-clock';
 import { bookableDates } from '@client/lib/booking-window';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
+import { nextRange } from '@client/lib/hour-range';
 import { openHoursOf } from '@client/lib/room-day';
 
 import { useRoomDay } from '../hooks/use-room-day';
 import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
-import { meetsMinHours, nextRange } from '../utils/range';
+import { meetsMinHours } from '../utils/range';
 import { DayError } from './day-error';
 import { HourGrid } from './hour-grid';
 import { SlotTakenNotice } from './slot-taken-notice';
