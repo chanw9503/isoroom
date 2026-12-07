@@ -38,3 +38,4 @@
 | [032](0032-control-border-contrast.md) | 테두리로 구분하는 버튼은 흰 바탕과 3:1 이상 | 채택 |
 | [033](0033-owner-room-time-board.md) | 사장님 예약 화면은 방 × 시간 예약판, 빠른 입력은 판에서 바로 | 채택 |
 | [034](0034-client-shared-folder.md) | 화면 공용 코드는 src/client/shared, 사진은 public | 채택 |
+| [035](0035-mobile-3d-touch-and-quality.md) | 폰 3D는 한 손가락으로 돌리고, 중간 등급도 선명하게 그린다 | 채택 |
