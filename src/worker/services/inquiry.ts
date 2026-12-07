@@ -1,4 +1,5 @@
-import type { AdminBooking } from '@shared/schemas/admin';
+import type { AdminBooking, AdminInquiry } from '@shared/schemas/admin';
+import type { InquiryStatus } from '@shared/constants/booking-status';
 import { payerName } from '@shared/payer-name';
 import { normalizePhone } from '@shared/phone';
 import { slotStartAt, type Clock } from '@shared/time/kst';
@@ -12,6 +13,7 @@ import {
   approveInquiryStatements,
   createInquiryStatements,
   findInquiry,
+  findInquiriesWithBooking,
   findInquiryByIdempotencyKey,
   rejectInquiryStatements,
 } from '../repositories/inquiries';
@@ -215,4 +217,33 @@ export async function rejectInquiry(
   }
   if (changesOf(results.at(-1)) === 0) throw new AppError('INVALID_STATE');
   return { inquiryId: inquiry.id, status: 'rejected' };
+}
+
+/** 사장님 아트홀 문의 목록 (한 상태, 최근 접수순). 읽기만 하고 판정하지 않는다 */
+export async function listInquiries(
+  db: Db,
+  clock: Clock,
+  { studioId, status }: { studioId: string; status: InquiryStatus },
+): Promise<AdminInquiry[]> {
+  const rows = await findInquiriesWithBooking(db, studioId, status);
+  const now = clock.now();
+  return rows.map(({ inquiry, roomName, booking }) => ({
+    id: inquiry.id,
+    roomId: inquiry.roomId,
+    roomName,
+    desiredDate: inquiry.desiredDate,
+    desiredStartHour: inquiry.desiredStartHour,
+    desiredEndHour: inquiry.desiredEndHour,
+    purpose: inquiry.purpose,
+    headcount: inquiry.headcount,
+    equipmentNote: inquiry.equipmentNote,
+    customerName: inquiry.customerName,
+    phone: inquiry.phoneNormalized,
+    email: inquiry.email,
+    status: inquiry.status,
+    rejectReason: inquiry.rejectReason,
+    decidedAt: inquiry.decidedAt,
+    createdAt: inquiry.createdAt,
+    booking: booking ? toAdminBooking(booking, roomName, now) : null,
+  }));
 }
