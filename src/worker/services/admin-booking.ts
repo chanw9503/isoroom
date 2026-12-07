@@ -15,6 +15,7 @@ import {
   findBookingEvents,
   findBookingsInRange,
   findBookingsOfDate,
+  findLivePendingBookings,
   quickBookingStatements,
   type BookingRow,
 } from '../repositories/bookings';
@@ -124,6 +125,21 @@ export async function listBookingsInRange(
   }
   const now = clock.now();
   return (await findBookingsInRange(db, studioId, from, to)).map(({ booking, roomName }) =>
+    toAdminBooking(booking, roomName, now),
+  );
+}
+
+/**
+ * 입금 대기 목록 (입금 확인 탭): 날짜와 상관없이 기한 전 입금 대기만, 기한 임박순.
+ * 기한 조건은 입금 확인(confirmStatements)과 같다: 기한 > 지금.
+ */
+export async function listPendingBookings(
+  db: Db,
+  clock: Clock,
+  { studioId }: { studioId: string },
+): Promise<AdminBooking[]> {
+  const now = clock.now();
+  return (await findLivePendingBookings(db, studioId, now)).map(({ booking, roomName }) =>
     toAdminBooking(booking, roomName, now),
   );
 }
