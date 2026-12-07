@@ -2,18 +2,27 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-07, M4 PR 4(아트홀 승인) 올린 뒤 (병합 대기)
-- main: `0ebea11` (PR #70 병합, M4 PR 3)
+- 마지막 갱신: 2026-12-07, M4 사장님 예약판 PR 4개 병합 뒤
+- main: `1eb4c5b` (PR #84 병합)
 
 ## 한눈에 보기
 
-- **지금:** M4 사장님 화면. 계획 [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)의 PR 4개 중 PR 1(#67)·PR 2(#68)·PR 3(#70)과 테두리 색 PR(#69, ADR 32)은 main에 있다. PR 4 아트홀 승인(#66)이 병합을 기다린다. DB 변경 없음.
-- **사장님 주소 결정 (ADR 31):** 같은 코드를 `isoroom-admin` Worker로 한 번 더 배포하고 그 Worker 전체를 Cloudflare Access로 잠근다. 관리자 API는 `ADMIN_ENABLED=1`인 사장님 Worker에서만 열린다.
-- **디자인 리뷰를 받으며 진행 (사용자 요청):** 시안 → `design:design-critique`·`design:accessibility-review` 리뷰(새 에이전트, 내 결론을 주지 않고) → 시안 고침 → 만든 화면 스크린샷으로 다시 리뷰 → 반영. 시안은 캔버스 아티팩트 4-x번, 만든 화면 사진은 프로젝트 파일 `isoroom/screens/m4/pr4/built/`.
-- **PR 4로 되는 것:** 메뉴 "아트홀"(접수 건수 표시) → 접수·승인·거절 거르기 → 문의를 열면 희망 날짜·시간과 금액(요금 × 시간)이 채워진 승인 폼. 끝난 뒤 1시간은 빗금 "정리 시간", 다른 예약과 겹치면 "겹침"과 이유, 승인 막힘. 승인하면 손님에게 보낼 안내 문장(계좌·입금자명·기한·예약번호)과 "안내 복사"·"문자로 보내기". 거절은 이유가 있어야 보냄(지금은 손님에게 자동으로 가지 않음, 메일은 M5). 서버는 `GET /api/admin/inquiries?status=`를 더했고, 승인 응답에 입금 계좌(`payment`)를 함께 준다.
-- **다음:** PR 4 병합 → 사람이 사장님 Worker와 Access 설정(아직이면) → 폰으로 입금 확인·빠른 입력·아트홀 승인 한 번씩 (M4 완료 기준) → 에픽 #5 닫기 → M5 메일.
+- **지금:** M4 사장님 화면의 코드 작업은 끝났다. 첫 계획 [m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)(#67·#68·#70·#66)에 이어, 두 번째 계획 [m4-owner-board](superpowers/plans/2026-12-07-m4-owner-board.md)(ADR 33)의 PR 4개도 main에 있다. 작업 이슈 #72~#75 닫힘. DB 변경 없음.
+- **예약판으로 되는 것 (ADR 33):**
+  - 하루 보기: 방 × 시간 판. 예약 막대(확정·입금 대기 색 구분, 남은 시간 표시), 위쪽 요약(오늘 예약 수, 가장 급한 입금 대기).
+  - 주 보기: "하루 / 주" 전환(주소 `view=week`). 날짜를 누르면 그 날 하루 보기.
+  - 빠른 입력: 빈 칸을 누르거나 끌어서 시간을 고르고 저장. 저장 뒤 "되돌리기".
+  - 빠른 입력을 "입금 기다림"으로 저장 (#84). 이름·연락처 필수(사장님 결정). 기한과 입금자명은 서버가 손님 신청과 같게 정한다. 같은 번호의 입금 대기가 있으면 `PENDING_LIMIT`, 시작 30분 전이 지났으면 `BOOKING_CLOSED`를 창 안에 안내.
+- **남은 시간 표시는 한 곳에서:** `pending.ts`(`deadlineLeft`, `leftTone`)와 `kst-format.ts`(`deadlineLabel`, `leftLabel`). 예약판·급한 카드·목록이 같이 쓴다.
+- **PR 전 점검 (사용자 요청):** 매 PR마다 `design-reviewer` → `frontend-reviewer` → (서버가 바뀌면) `booking-rules-reviewer` → 반영 → `/simplify` → `pre-pr.mjs check`. 리뷰에서 받아들인 것과 거절한 것은 PR의 AI 활용 칸에 적었다.
+- **다음:** 사람이 사장님 Worker와 Access 설정(아직이면) → 폰으로 입금 확인·빠른 입력(확정·입금 대기)·아트홀 승인 한 번씩 (M4 완료 기준) → 에픽 #5 닫기 → M5 메일.
 - **확인:** 로컬은 `pnpm dev` 뒤 `http://localhost:5173/admin` (`.dev.vars`의 `ADMIN_AUTH_BYPASS=local`). 운영은 사장님 Worker 주소에서 이메일 코드로 로그인한 뒤 같은 화면.
 - **주의:** M3 실제 기기 확인(사람)은 아직이다. 아래 "사람이 할 일" 참고.
+- **함께 진행 중:** 다른 작업에서 화면 공통 폴더 정리(`refactor/client-shared-folders`)를 main 기준으로 올린다. 병합되면 `@client/…` import 경로가 바뀔 수 있다.
+
+## M4 예약판 다음에 미룬 것
+
+- `/simplify`에서 미룸: 입금 대기 필수값을 Zod 분기 스키마(`discriminatedUnion('status')`)로 표현, 창 안 안내 상자를 공통 부품으로(빠른 입력·아트홀 승인 폼이 같은 모양을 따로 가짐), 연락처 정리·입금 대기 칸 만들기 헬퍼(신청·문의 승인·빠른 입력 세 곳).
 
 ## 봇 검사(Turnstile)는 계속 쓴다
 
@@ -51,10 +60,11 @@
 | --- | --- |
 | 제품, 범위 | [PRD](product/prd.md), [로드맵](product/roadmap.md) |
 | 구조, 데이터, 3D | [overview](architecture/overview.md), [data-model](architecture/data-model.md), [3d](architecture/3d.md) |
-| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 31 사장님 전용 주소](adr/0031-separate-admin-worker.md), [ADR 30 3D 성능 기록은 정해진 숫자만 로그에](adr/0030-3d-performance-log.md), [ADR 29 가구·악기·사람도 코드로](adr/0029-procedural-furniture-and-people.md) |
+| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 33 사장님 예약판](adr/0033-owner-room-time-board.md), [ADR 31 사장님 전용 주소](adr/0031-separate-admin-worker.md), [ADR 30 3D 성능 기록은 정해진 숫자만 로그에](adr/0030-3d-performance-log.md), [ADR 29 가구·악기·사람도 코드로](adr/0029-procedural-furniture-and-people.md) |
 | 화면 부품 목록 | [component-inventory](design/component-inventory.md) |
 | 디자인 시스템 (토큰, 브랜드 북, 부품 미리보기 14개) | https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK |
 | 시안 캔버스 (예약 흐름, M2 PR 2·3 시안 포함) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
+| M4 예약판 계획 (PR 4개, 테스트 목록) | [2026-12-07-m4-owner-board](superpowers/plans/2026-12-07-m4-owner-board.md) |
 | M4 계획 (PR 4개, 테스트 목록) | [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md) |
 | M4 사장님 화면 시안 (폰 A1~A6·C1~C4, PC B1~B4) | 시안 캔버스의 "M4 사장님 화면 (시안)" |
 | M3 계획 (PR 3개, 테스트 목록) | [2026-12-07-m3-room-3d](superpowers/plans/2026-12-07-m3-room-3d.md) |
@@ -104,4 +114,6 @@
 - **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
 - 같은 손님(연락처)에게 입금 대기 예약이 있으면 아트홀 승인도 `PENDING_LIMIT`로 막힌다. 로컬에서 승인 화면을 여러 번 찍을 때는 문의마다 연락처를 다르게 넣는다.
 - 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.
+- **겹쳐 쌓은 PR은 아래 PR이 병합되면 위 PR의 대상을 main으로 바꾼다.** 안 바꾸면 위 PR이 이미 병합된 브랜치로 들어간다 (M4 #82가 그랬고 #83으로 다시 올림).
+- 입금 대기 예약은 DB 제약상 연락처(`phone_normalized`)와 기한이 꼭 있어야 한다 (`bookings_pending_fields`). 입금 대기를 만드는 새 경로를 더할 때 확인한다.
 - React Compiler 린트: `form.watch` 대신 `useEffect` 안의 `form.subscribe`. 렌더 중 ref 읽기 금지. 쿼리 키에 쓰는 값은 모두 키에 넣는다(토큰 포함).
