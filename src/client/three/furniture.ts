@@ -8,7 +8,12 @@ import {
   type Object3D,
 } from 'three';
 
-import type { PlacedItem, SingleItemKind } from '@shared/room-scene-layout';
+import {
+  GRAND_BENCH_OFFSET,
+  UPRIGHT_BENCH_OFFSET,
+  type PlacedItem,
+  type SingleItemKind,
+} from '@shared/room-scene-layout';
 
 import { materials, rugMaterials } from './materials';
 import { box, cylinder, group } from './shapes';
@@ -60,10 +65,7 @@ function bench(p: Object3D, x: number, z: number) {
   }
 }
 
-/** 업라이트 피아노 의자가 건반 앞쪽(+z)으로 떨어진 거리 */
-export const UPRIGHT_BENCH_OFFSET = 0.29 + 0.8;
-/** 그랜드 피아노 의자는 건반 쪽(-z) */
-export const GRAND_BENCH_OFFSET = -0.82;
+export { GRAND_BENCH_OFFSET, UPRIGHT_BENCH_OFFSET };
 
 const BUILDERS: Record<SingleItemKind, (parent: Object3D, item: PlacedItem) => void> = {
   upright(g, it) {

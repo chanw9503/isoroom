@@ -9,6 +9,8 @@ import { CAMERA_FOV, ORBIT_LIMITS, cameraFit, orbitPosition } from './camera-fit
 import { renderSettings } from './device-tier';
 import { createFrameMeter, nextDpr, type FrameMeter } from './frame-meter';
 import { SCENE_BACKGROUND } from './materials';
+import { buildPlayer } from './player-model';
+import { PLAYER_FPS, choosePlayer, poseWeights, shouldAnimate } from './player-pose';
 import { buildRoom, disposeRoom } from './room-builder';
 
 const DPR_CHECK_MS = 3_000;
@@ -23,6 +25,7 @@ export default function SceneHost() {
   const room = useSceneStore((s) => s.room);
   const phase = useSceneStore((s) => s.status.phase);
   const tier = useSceneStore((s) => s.tier);
+  const isOccupied = useSceneStore((s) => s.isOccupied);
   const dispatch = useSceneStore((s) => s.dispatch);
   const [holder] = useState(() => {
     const div = document.createElement('div');
@@ -67,6 +70,7 @@ export default function SceneHost() {
       <directionalLight color="#fff1dc" intensity={2.2} position={[6, 10, 8]} />
       {room && <RoomModel room={room} />}
       {room && <OrbitRig room={room} />}
+      {room && isOccupied && <Player key={room.roomId} room={room} />}
       <FrameProbe meter={meter} />
       <DprGovernor meter={meter} />
     </Canvas>,
@@ -90,7 +94,7 @@ function RoomModel({ room }: { room: SceneRoom }) {
 
 /**
  * 돌려 보기. 폰은 두 손가락(돌리기·당기기), 한 손가락은 페이지 스크롤에 양보한다.
- * PC는 끌어서 돌리고, 마우스 휠은 페이지 스크롤로 두며 트랙패드 오므리기(ctrl+휠)만 당겨 보기다.
+ * PC는 끌어서 돌리고, 3D 위에서 휠을 굴리면 당겨 본다 (3D 밖에서는 페이지 스크롤).
  * 처음 자리는 방 전체가 보이는 "비스듬히" 각도이고, 방을 바꾸면 다시 맞춘다.
  */
 function OrbitRig({ room }: { room: SceneRoom }) {
@@ -115,15 +119,8 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     element.style.touchAction = 'pan-y';
     const redraw = () => invalidate();
     orbit.addEventListener('change', redraw);
-    // 휠은 페이지 스크롤에 양보 (캡처 단계에서 컨트롤까지 안 가게 막음)
-    const container = element.parentElement;
-    const passWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey) event.stopPropagation();
-    };
-    container?.addEventListener('wheel', passWheel, { capture: true });
     controlsRef.current = orbit;
     return () => {
-      container?.removeEventListener('wheel', passWheel, { capture: true });
       orbit.removeEventListener('change', redraw);
       orbit.dispose();
       controlsRef.current = null;
@@ -153,6 +150,68 @@ function OrbitRig({ room }: { room: SceneRoom }) {
   return null;
 }
 
+/**
+ * 연주하는 사람 (고른 시간에 방이 차 있을 때). 15fps로 10초만 움직이고 멈춘다.
+ * 고사양만 계속, 동작 줄이기·숨긴 화면·깨진 3D면 멈춘다. 그리는 것은 invalidate로만.
+ */
+function Player({ room }: { room: SceneRoom }) {
+  const getState = useThree((s) => s.get);
+  const tier = useSceneStore((s) => s.tier) ?? 'low';
+  const { scene } = room;
+
+  useEffect(() => {
+    const placement = choosePlayer(scene);
+    if (!placement) return;
+    const { scene: root, invalidate } = getState();
+    const player = buildPlayer(placement);
+    root.add(player.group);
+    invalidate();
+
+    const startedAt = performance.now();
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const canMove = () =>
+      shouldAnimate({
+        elapsedMs: performance.now() - startedAt,
+        tier,
+        reducedMotion: reducedMotion.matches,
+        hidden: document.hidden,
+        contextLost: getState().gl.getContext().isContextLost(),
+      });
+    const stop = () => {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    };
+    const tick = () => {
+      if (!canMove()) return stop();
+      const [first, second] = poseWeights(performance.now() - startedAt);
+      for (const mesh of player.meshes) {
+        const influences = mesh.morphTargetInfluences;
+        if (!influences) continue;
+        influences[0] = first;
+        influences[1] = second;
+      }
+      getState().invalidate();
+    };
+    const start = () => {
+      if (timer === null && canMove()) timer = setInterval(tick, 1000 / PLAYER_FPS);
+    };
+    const handleVisibility = () => (document.hidden ? stop() : start());
+    document.addEventListener('visibilitychange', handleVisibility);
+    start();
+
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      root.remove(player.group);
+      disposeRoom(player.group);
+      getState().invalidate();
+    };
+  }, [getState, scene, tier]);
+
+  return null;
+}
+
 /** 그린 장마다 시각을 적는다 (새 객체를 만들지 않음) */
 function FrameProbe({ meter }: { meter: FrameMeter }) {
   useFrame(() => meter.record(performance.now()));
@@ -167,7 +226,9 @@ function DprGovernor({ meter }: { meter: FrameMeter }) {
   useEffect(() => {
     const timer = setInterval(() => {
       const current = getState().viewport.dpr;
-      const next = nextDpr(current, meter.summary());
+      const summary = meter.summary();
+      if (summary.samples > 0) useSceneStore.getState().setFrameP90(summary.p90);
+      const next = nextDpr(current, summary);
       if (next < current) {
         setDpr(next);
         meter.reset();

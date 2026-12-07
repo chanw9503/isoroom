@@ -36,7 +36,7 @@ export function buildRoom(scene: RoomScene, size: RoomSize): Group {
   for (const item of placed) {
     if (!INSTANCED_KINDS.has(item.kind)) addItem(statics, item);
   }
-  for (const [material, geometry] of bake(statics)) room.add(new Mesh(geometry, material));
+  for (const [material, geometry] of bakeGroups(statics)) room.add(new Mesh(geometry, material));
 
   for (const kind of INSTANCED_KINDS) {
     const copies = placed.filter((item) => item.kind === kind);
@@ -54,7 +54,7 @@ function addInstances(room: Group, kind: SingleItemKind, copies: PlacedItem[]) {
   const up = new Vector3(0, 1, 0);
   const one = new Vector3(1, 1, 1);
   const position = new Vector3();
-  for (const [material, geometry] of bake(template)) {
+  for (const [material, geometry] of bakeGroups(template)) {
     const instances = new InstancedMesh(geometry, material, copies.length);
     copies.forEach((item, i) => {
       rotation.setFromAxisAngle(up, item.rotation);
@@ -73,7 +73,7 @@ function addInstances(room: Group, kind: SingleItemKind, copies: PlacedItem[]) {
  * 묶음 안의 메시를 재질별로 하나의 도형으로 합친다. 위치·법선만 남긴다 (텍스처 없음).
  * 원래 도형은 지운다.
  */
-function bake(root: Object3D): [Material, BufferGeometry][] {
+export function bakeGroups(root: Object3D): [Material, BufferGeometry][] {
   root.updateMatrixWorld(true);
   const toRoot = root.matrixWorld.clone().invert();
   const local = new Matrix4();

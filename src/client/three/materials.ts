@@ -50,6 +50,9 @@ export const materials = {
   seat: lambert('#415473'),
   curtain: lambert('#2f2b28', { doubleSide: true }),
   glow: lambert('#f3d9a6', { emissive: '#8c6a33' }),
+  /** 연주하는 사람 (얼굴 없는 마네킹, M3 시안에서 고름) */
+  mannequin: lambert('#d8cfc2'),
+  bow: lambert('#3a2a1c'),
 } satisfies Record<string, Material>;
 
 const rugCache = new Map<string, { top: MeshLambertMaterial; edge: MeshLambertMaterial }>();
