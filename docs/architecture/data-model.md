@@ -54,6 +54,7 @@ erDiagram
     TEXT equipment "JSON"
     TEXT layout_3d "JSON"
     TEXT gltf_url "nullable"
+    TEXT scene_3d "JSON, nullable"
     INTEGER sort_order
     INTEGER is_active "boolean"
     INTEGER created_at
@@ -184,6 +185,7 @@ erDiagram
 | equipment | TEXT(JSON) | NN, 기본 `'[]'` | 장비 목록 |
 | layout_3d | TEXT(JSON) | NN | 층 평면의 자리 `{x, z, width, depth}`(미터). 방 목록 API가 그대로 주고, 홈 지도와 3D가 같이 쓴다 |
 | gltf_url | TEXT | NULL | 3D 모델 파일이 있으면 |
+| scene_3d | TEXT(JSON) | NULL | 방 안 배치 (M3, ADR 29): 바닥 색, 문, 벽 장식, 가구·악기 위치. 형식은 `src/shared/schemas/room-scene.ts`. 방 보기 API(`GET /api/rooms/:roomId`)만 `scene3d`로 주고, 비어 있으면 화면은 사진 자리를 보여 준다. 방 목록 API에는 넣지 않는다. 형식이 틀린 값은 손님에게 내보내지 않고 비어 있는 것처럼 다룬다 (3D가 없어도 예약은 2D로 되므로). 칸 하나 더하기라 기존 방 줄은 그대로 (마이그레이션 `0002`) |
 | sort_order | INTEGER | NN | 목록 순서 |
 | is_active | INTEGER(boolean) | NN, 기본 1 | 예약 받는 방인지 |
 | created_at · updated_at | INTEGER | NN | |
