@@ -106,6 +106,7 @@ export const handlers = [
       { status: 201 },
     ),
   ),
+  http.post('/api/inquiries', () => HttpResponse.json({ inquiryId: 'inq-1' }, { status: 201 })),
   http.get('/api/bookings/:code', ({ params, request }) =>
     params.code === TEST_BOOKING_VIEW.code && request.headers.get('X-Booking-Token') === 'tok'
       ? HttpResponse.json(TEST_BOOKING_VIEW)
