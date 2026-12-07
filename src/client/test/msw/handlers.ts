@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import type { ErrorCode } from '@shared/errors/error-codes';
 import type { ProblemDetails } from '@shared/errors/problem-details';
 import type { Availability } from '@shared/schemas/availability';
+import type { AdminBooking, AdminBookingDetail } from '@shared/schemas/admin';
 import type { BookingPublic, BookingView } from '@shared/schemas/booking';
 import { slotStartAt } from '@shared/time/kst';
 import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
@@ -83,6 +84,94 @@ export function bookingPublicOf(view: BookingView): BookingPublic {
   return booking;
 }
 
+/** 사장님 화면의 예약 한 줄 (기본: 피아노 1, 12/7 19~21시, 웹 신청 입금 대기, 기한 12/7 18:30) */
+export function adminBookingOf(over: Partial<AdminBooking> = {}): AdminBooking {
+  return {
+    id: 'bk-1',
+    code: '20261234',
+    roomId: 'p1',
+    roomName: '피아노 1',
+    date: '2026-12-07',
+    startHour: 19,
+    endHour: 21,
+    status: 'pending_payment',
+    source: 'web',
+    customerName: '김하늘',
+    phone: '01023451234',
+    email: 'sky@example.com',
+    payerName: '김하늘1234',
+    headcount: 2,
+    amount: 16000,
+    depositDeadlineAt: slotStartAt('2026-12-07', 18) + 30 * 60_000,
+    memo: null,
+    createdAt: slotStartAt('2026-12-07', 17),
+    ...over,
+  };
+}
+
+/** 사장님 화면 기본 예약: 12/7 입금 대기 하나, 확정 둘. 12/9 확정 하나 */
+export const TEST_ADMIN_BOOKINGS: AdminBooking[] = [
+  adminBookingOf(),
+  adminBookingOf({
+    id: 'bk-2',
+    code: '20261235',
+    roomId: 'a',
+    roomName: '관현악 A',
+    startHour: 10,
+    endHour: 12,
+    status: 'confirmed',
+    source: 'naver',
+    customerName: '박서연',
+    phone: null,
+    email: null,
+    payerName: null,
+    headcount: null,
+    amount: 24000,
+    depositDeadlineAt: null,
+  }),
+  adminBookingOf({
+    id: 'bk-3',
+    code: '20261236',
+    roomId: 'p1',
+    startHour: 13,
+    endHour: 15,
+    status: 'confirmed',
+    source: 'phone',
+    customerName: null,
+    phone: null,
+    email: null,
+    payerName: null,
+    headcount: null,
+    depositDeadlineAt: null,
+  }),
+  adminBookingOf({
+    id: 'bk-4',
+    code: '20261237',
+    roomId: 'a',
+    roomName: '관현악 A',
+    date: '2026-12-09',
+    startHour: 14,
+    endHour: 16,
+    status: 'confirmed',
+    customerName: '이도윤',
+  }),
+];
+
+/** 예약 상세 (상태 이력 포함) */
+export function adminDetailOf(booking: AdminBooking): AdminBookingDetail {
+  return {
+    ...booking,
+    events: [
+      {
+        fromStatus: null,
+        toStatus: 'pending_payment',
+        actor: 'guest',
+        createdAt: booking.createdAt,
+      },
+    ],
+  };
+}
+
 export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDetails> {
   return HttpResponse.json(
     { type: 'about:blank', title: code, status, code, requestId: 'req-test' },
@@ -111,6 +200,21 @@ export const handlers = [
     ),
   ),
   http.post('/api/inquiries', () => HttpResponse.json({ inquiryId: 'inq-1' }, { status: 201 })),
+  http.get('/api/admin/me', () => HttpResponse.json({ email: 'owner@example.com' })),
+  http.get('/api/admin/bookings', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const date = query.get('date');
+    const from = query.get('from') ?? '';
+    const to = query.get('to') ?? '';
+    const bookings = TEST_ADMIN_BOOKINGS.filter((b) =>
+      date ? b.date === date : b.date >= from && b.date <= to,
+    );
+    return HttpResponse.json({ bookings });
+  }),
+  http.get('/api/admin/bookings/:id', ({ params }) => {
+    const booking = TEST_ADMIN_BOOKINGS.find((b) => b.id === params.id);
+    return booking ? HttpResponse.json(adminDetailOf(booking)) : problem(404, 'NOT_FOUND');
+  }),
   http.get('/api/bookings/:code', ({ params, request }) =>
     params.code === TEST_BOOKING_VIEW.code && request.headers.get('X-Booking-Token') === 'tok'
       ? HttpResponse.json(TEST_BOOKING_VIEW)

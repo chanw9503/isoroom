@@ -16,17 +16,44 @@ function isLocalRequest(url: string): boolean {
   return LOCAL_HOSTS.has(new URL(url).hostname);
 }
 
+/** 플랫폼이 넘겨 준 Access 신원 창구. 실행 맥락이 없는 호출(테스트의 app.request 등)에서는 없다 */
+function accessContextOf(c: Context<AppEnv>): CloudflareAccessContext | undefined {
+  try {
+    // Hono의 실행 맥락 타입에는 아직 access가 없어 Workers 타입의 모양으로 읽는다
+    const ctx: { waitUntil: unknown; access?: CloudflareAccessContext } = c.executionCtx;
+    return ctx.access;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * /api/admin/* 의 관리자 인증 (worker.md "관리자 인증"). Cloudflare Access가 붙여 주는
  * `Cf-Access-Jwt-Assertion` 토큰의 서명(팀 공개 키), 발급자(iss), 대상 앱(aud), 만료(exp)를 검증한다.
  * 설정이 없거나 검증이 하나라도 실패하면 401 UNAUTHENTICATED. 기본은 거부.
  *
- * 건너뛰기: ADMIN_AUTH_BYPASS=local 이고 요청 주소가 내 컴퓨터(localhost)일 때만.
+ * 사장님 Worker(ADMIN_ENABLED=1)에서만 연다 (ADR 31). Worker 단위 Access가 신원(ctx.access)을 넘겨 주면
+ * 그것을 먼저 쓰고, 없으면 토큰을 검사한다.
+ *
+ * 건너뛰기: 사장님 Worker이면서 ADMIN_AUTH_BYPASS=local 이고 요청 주소가 내 컴퓨터(localhost)일 때만.
+ * 로컬 개발 서버는 scripts/local-dev-worker.ts가 ADMIN_ENABLED를 켠다.
  * 미리보기·운영 주소에서는 설정이 실수로 들어가도 켜지지 않는다.
  */
 export const adminAuth = createMiddleware<AppEnv>(async (c, next) => {
+  // 관리자 API는 사장님 Worker(env.admin)에서만 연다. 손님 Worker는 무엇이 와도 거절 (ADR 31)
+  if (c.env.ADMIN_ENABLED !== '1') throw new AppError('UNAUTHENTICATED');
+
   if (c.env.ADMIN_AUTH_BYPASS === 'local' && isLocalRequest(c.req.url)) {
     c.set('ownerEmail', LOCAL_OWNER_EMAIL);
+    return next();
+  }
+
+  // Worker 단위 Access가 검증해 넘겨 준 신원이 있으면 그것을 쓴다 (요청으로는 꾸밀 수 없는 값)
+  const access = accessContextOf(c);
+  if (access) {
+    const identity = await access.getIdentity().catch(() => undefined);
+    if (!identity?.email) throw new AppError('UNAUTHENTICATED');
+    c.set('ownerEmail', identity.email);
     return next();
   }
 

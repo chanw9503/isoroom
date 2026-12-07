@@ -5,7 +5,8 @@
 ```mermaid
 flowchart LR
   guest[손님 폰·PC] --> worker
-  owner[사장님] -->|Cloudflare Access| worker
+  owner[사장님] -->|Cloudflare Access| admin[사장님 Worker<br/>isoroom-admin, 같은 코드]
+  admin --> d1
   subgraph worker[Cloudflare Worker 하나]
     spa[정적 화면 SPA]
     api[Hono API<br/>routes → services → repositories]
@@ -164,7 +165,7 @@ isoroom/
 | preview | `*.workers.dev` | preview D1 | 테스트 주소로만 발송 |
 | production | 구매한 도메인 | production D1 | 실제 발송 |
 
-사장님 인증은 Cloudflare Access가 `/admin/*`과 `/api/admin/*` 앞에서 먼저 막고, Worker도 Access가 붙여 주는 인증 토큰을 한 번 더 검사한다.
+사장님 화면은 같은 코드를 `isoroom-admin`이라는 Worker로 한 번 더 배포해 연다 (ADR 31). Cloudflare Access가 그 Worker 전체를 잠그고, Worker도 Access가 넘겨 준 신원(또는 인증 토큰)을 한 번 더 검사한다. 손님 Worker는 `ADMIN_ENABLED`가 없어 `/api/admin/*`을 항상 거절한다. 만료 처리(Cron)는 손님 Worker만 돌린다.
 
 ## 화면 방식과 검색 노출
 

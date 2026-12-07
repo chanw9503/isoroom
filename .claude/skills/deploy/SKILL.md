@@ -13,4 +13,5 @@ disable-model-invocation: true
 3. **비밀값**: 새 비밀값이 있으면 사람이 Cloudflare 대시보드나 `wrangler secret put`으로 등록한다. 파일에 쓰지 않는다.
 4. **병합**: 사람이 PR을 병합한다. main에 들어가면 Workers Builds가 운영에 배포한다.
 5. **배포 확인**: Cloudflare → isoroom → Deployments에서 빌드 성공, 운영 주소에서 `/api/health`와 첫 화면 확인.
+   - Worker가 둘이다 (ADR 31): 손님 `isoroom`, 사장님 `isoroom-admin`(빌드 변수 `CLOUDFLARE_ENV=admin`). main 병합 한 번에 둘 다 다시 빌드되는지, 사장님 주소가 로그인 화면(Access)부터 뜨는지 본다.
 6. **문제가 생기면**: Cloudflare에서 이전 버전으로 되돌린다. DB 되돌리기(Time Travel)는 사람이 판단한다.

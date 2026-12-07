@@ -1,0 +1,33 @@
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+
+import { ADMIN_NAV } from '../constants';
+
+export type AdminShellMobileProps = { children: ReactNode };
+
+/** 폰 사장님 틀: 내용 + 아래 탭 4개. 배치만 한다. */
+export function AdminShellMobile({ children }: AdminShellMobileProps) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <div className="flex flex-1 flex-col pb-[calc(74px+env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+      <nav
+        aria-label="사장님 메뉴"
+        className="fixed inset-x-0 bottom-0 z-(--z-bar) flex h-[calc(74px+env(safe-area-inset-bottom))] border-t border-rule bg-card pb-[calc(12px+env(safe-area-inset-bottom))]"
+      >
+        {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: true, includeSearch: false }}
+            className="flex flex-1 flex-col items-center justify-center gap-0.5 text-caption font-medium text-ink-muted data-[status=active]:font-bold data-[status=active]:text-ink"
+          >
+            <Icon aria-hidden className="size-6" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

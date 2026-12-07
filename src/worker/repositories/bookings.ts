@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { BookingStatus } from '@shared/constants/booking-status';
 
@@ -240,6 +240,35 @@ export async function findBookingsOfDate(db: Db, studioId: string, date: string)
     .innerJoin(rooms, eq(rooms.id, bookings.roomId))
     .where(and(eq(bookings.studioId, studioId), eq(bookings.date, date)))
     .orderBy(asc(bookings.startHour), asc(rooms.sortOrder), asc(bookings.createdAt));
+}
+
+/** 이 업체의 from~to(둘 다 포함) 예약 전부와 방 이름 (날짜 → 시작 시각순) */
+export async function findBookingsInRange(db: Db, studioId: string, from: string, to: string) {
+  return db
+    .select({ booking: bookings, roomName: rooms.name })
+    .from(bookings)
+    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .where(and(eq(bookings.studioId, studioId), gte(bookings.date, from), lte(bookings.date, to)))
+    .orderBy(
+      asc(bookings.date),
+      asc(bookings.startHour),
+      asc(rooms.sortOrder),
+      asc(bookings.createdAt),
+    );
+}
+
+/** 예약 하나의 상태 이력 (오래된 것부터) */
+export async function findBookingEvents(db: Db, studioId: string, bookingId: string) {
+  return db
+    .select({
+      fromStatus: bookingEvents.fromStatus,
+      toStatus: bookingEvents.toStatus,
+      actor: bookingEvents.actor,
+      createdAt: bookingEvents.createdAt,
+    })
+    .from(bookingEvents)
+    .where(and(eq(bookingEvents.studioId, studioId), eq(bookingEvents.bookingId, bookingId)))
+    .orderBy(asc(bookingEvents.id));
 }
 
 type OwnerAction = { studioId: string; bookingId: string; ownerEmail: string; now: number };

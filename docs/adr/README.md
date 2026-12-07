@@ -34,3 +34,4 @@
 | [028](0028-booking-card-room-scene.md) | 예약 카드에는 방 사진(없으면 방 그림)을 넣는다 | 채택 |
 | [029](0029-procedural-furniture-and-people.md) | 3D 방의 가구·악기·사람도 코드로 그린다 | 채택 |
 | [030](0030-3d-performance-log.md) | 3D 성능 기록은 정해진 숫자만 로그에 남긴다 (규칙 7의 예외) | 채택 |
+| [031](0031-separate-admin-worker.md) | 사장님 화면은 따로 배포한 사장님 전용 주소에서만 연다 | 채택 |

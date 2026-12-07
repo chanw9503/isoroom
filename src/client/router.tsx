@@ -97,6 +97,36 @@ const myBookingsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/my-bookings-page'), 'MyBookingsPage'),
 });
 
+/** 사장님 화면 (ADR 31). 사장님 주소에서만 관리자 API가 열린다. 3D 코드를 받지 않게 모두 따로 불러온다 */
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: lazyRouteComponent(() => import('./routes/admin-layout'), 'AdminLayout'),
+});
+
+/** 예약 확인: 고른 날짜(`?date=`)와 열린 예약(`?selected=`) */
+type AdminBookingsSearch = { date?: string; selected?: string };
+
+const adminBookingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/',
+  validateSearch: (search: Record<string, unknown>): AdminBookingsSearch => ({
+    date: typeof search.date === 'string' ? search.date : undefined,
+    selected: typeof search.selected === 'string' ? search.selected : undefined,
+  }),
+  component: lazyRouteComponent(() => import('./routes/admin-bookings-page'), 'AdminBookingsPage'),
+});
+
+const adminSoon = <TPath extends string>(path: TPath, title: string) =>
+  createRoute({
+    getParentRoute: () => adminRoute,
+    path,
+    component: lazyRouteComponent(async () => {
+      const { AdminSoonPage } = await import('./routes/admin-soon-page');
+      return { Page: () => <AdminSoonPage title={title} /> };
+    }, 'Page'),
+  });
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   roomRoute,
@@ -105,6 +135,12 @@ const routeTree = rootRoute.addChildren([
   roomInquiryRoute,
   bookingRoute,
   myBookingsRoute,
+  adminRoute.addChildren([
+    adminBookingsRoute,
+    adminSoon('/pending', '입금 대기'),
+    adminSoon('/quick', '빠른 입력'),
+    adminSoon('/inquiries', '아트홀 문의'),
+  ]),
 ]);
 
 export function createAppRouter(

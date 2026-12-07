@@ -1,4 +1,9 @@
-import { adminBookingListSchema, adminBookingSchema } from '@shared/schemas/admin';
+import {
+  adminBookingDetailSchema,
+  adminBookingListSchema,
+  adminBookingSchema,
+  adminMeSchema,
+} from '@shared/schemas/admin';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
 import { env } from 'cloudflare:workers';
@@ -7,8 +12,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
 import { insertBooking, insertRoom, insertStudio } from '../../support/builders';
 
+/** 사장님 Worker(env.admin)의 설정: 관리자 API를 열고 Access 값을 넣은 상태 (ADR 31) */
 const accessEnv = {
   ...env,
+  ADMIN_ENABLED: '1',
   ACCESS_TEAM_DOMAIN: TEST_ACCESS.teamDomain,
   ACCESS_AUD: TEST_ACCESS.aud,
 };
@@ -30,6 +37,9 @@ describe('사장님 예약 API', () => {
 
   it.each([
     ['GET', '/api/admin/bookings?date=2026-12-07'],
+    ['GET', '/api/admin/bookings?from=2026-12-07&to=2026-12-13'],
+    ['GET', '/api/admin/bookings/any'],
+    ['GET', '/api/admin/me'],
     ['POST', '/api/admin/bookings'],
     ['POST', '/api/admin/bookings/any/confirm'],
     ['POST', '/api/admin/bookings/any/cancel'],
@@ -134,5 +144,67 @@ describe('사장님 예약 API', () => {
       status: 'confirmed',
       source: 'naver',
     });
+  });
+  it('목록은 from·to로 여러 날짜를 받고, 날짜와 범위를 함께 주거나 하나만 주면 400 VALIDATION이다', async () => {
+    // 준비
+    const headers = await authHeaders();
+
+    // 실행
+    const range = await app.request(
+      '/api/admin/bookings?from=2026-12-07&to=2026-12-13',
+      { headers },
+      accessEnv,
+    );
+    const both = await app.request(
+      '/api/admin/bookings?date=2026-12-07&from=2026-12-07&to=2026-12-13',
+      { headers },
+      accessEnv,
+    );
+    const onlyFrom = await app.request(
+      '/api/admin/bookings?from=2026-12-07',
+      { headers },
+      accessEnv,
+    );
+
+    // 확인
+    expect(range.status).toBe(200);
+    expect(adminBookingListSchema.parse(await range.json())).toHaveProperty('bookings');
+    expect(both.status).toBe(400);
+    expect(onlyFrom.status).toBe(400);
+  });
+
+  it('인증되면 예약 상세를 이력과 함께 주고, 없는 예약이면 404 NOT_FOUND다', async () => {
+    // 준비
+    const db = getDb(env);
+    const room = await insertRoom(db, { studioId: env.STUDIO_ID, id: `${env.STUDIO_ID}_detail` });
+    const booking = await insertBooking(db, {
+      studioId: env.STUDIO_ID,
+      roomId: room.id,
+      date: '2099-01-02',
+    });
+    const headers = await authHeaders();
+
+    // 실행
+    const found = await app.request(`/api/admin/bookings/${booking.id}`, { headers }, accessEnv);
+    const missing = await app.request('/api/admin/bookings/nope', { headers }, accessEnv);
+
+    // 확인
+    expect(found.status).toBe(200);
+    expect(adminBookingDetailSchema.parse(await found.json())).toMatchObject({
+      id: booking.id,
+      events: [],
+    });
+    expect(missing.status).toBe(404);
+  });
+  it('인증되면 /api/admin/me 가 사장님 이메일을 준다', async () => {
+    // 준비
+    const headers = await authHeaders();
+
+    // 실행
+    const res = await app.request('/api/admin/me', { headers }, accessEnv);
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(adminMeSchema.parse(await res.json())).toEqual({ email: 'owner@example.com' });
   });
 });

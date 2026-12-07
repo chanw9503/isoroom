@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BOOKING_SOURCES, BOOKING_STATUSES } from '../constants/booking-status';
+import { ACTORS, BOOKING_SOURCES, BOOKING_STATUSES } from '../constants/booking-status';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const hoursSchema = z.array(z.number().int()).min(1).max(12);
@@ -30,9 +30,33 @@ export const adminBookingSchema = z.object({
 
 export type AdminBooking = z.infer<typeof adminBookingSchema>;
 
-export const adminBookingListQuerySchema = z.object({ date: dateSchema });
+/** 사장님 화면이 한 번에 볼 수 있는 가장 긴 날짜 범위 (PC 주간 표는 7일) */
+export const ADMIN_RANGE_MAX_DAYS = 14;
+
+/** 그날 하나(`?date=`) 또는 여러 날짜(`?from=&to=`, 둘 다 포함). 둘을 섞으면 VALIDATION */
+export const adminBookingListQuerySchema = z.union([
+  z.strictObject({ date: dateSchema }),
+  z.strictObject({ from: dateSchema, to: dateSchema }),
+]);
+
+export type AdminBookingListQuery = z.infer<typeof adminBookingListQuerySchema>;
 
 export const adminBookingListSchema = z.object({ bookings: z.array(adminBookingSchema) });
+
+/** 예약 상태 이력 한 줄. 사장님 이메일은 보여주지 않고 누가 했는지(손님·사장님·자동)만 */
+export const adminBookingEventSchema = z.object({
+  fromStatus: z.string().nullable(),
+  toStatus: z.string(),
+  actor: z.enum(ACTORS),
+  createdAt: z.number().int(),
+});
+
+/** 예약 상세: 예약 한 줄 + 상태 이력(오래된 것부터) */
+export const adminBookingDetailSchema = adminBookingSchema.extend({
+  events: z.array(adminBookingEventSchema),
+});
+
+export type AdminBookingDetail = z.infer<typeof adminBookingDetailSchema>;
 
 /** 빠른 입력에 쓸 수 있는 출처. 웹 신청(web)과 시간 막기(block)는 여기로 들어오지 않는다. */
 export const QUICK_SOURCES = ['naver', 'phone', 'dm', 'walk_in', 'other'] as const;
@@ -64,3 +88,6 @@ export const rejectInquiryBodySchema = z.strictObject({
 });
 
 export type RejectInquiryBody = z.infer<typeof rejectInquiryBodySchema>;
+
+/** 지금 들어온 사장님 (Access가 확인한 이메일) */
+export const adminMeSchema = z.object({ email: z.string() });
