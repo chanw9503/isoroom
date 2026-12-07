@@ -6,7 +6,7 @@ import { availabilityQueries } from '../api/queries/availability-queries';
 import { buttonVariants } from '../components/ui/button';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
 import { FreeHourPills } from '../features/room-view/components/free-hour-pills';
-import { PhotoPlaceholder } from '../features/room-view/components/photo-placeholder';
+import { RoomVisual } from '../features/room-view/components/room-visual';
 import { RoomFacts } from '../features/room-view/components/room-facts';
 import { RoomNotFound } from '../features/room-view/components/room-not-found';
 import { useRoom } from '../features/room-view/hooks/use-room';
@@ -66,7 +66,7 @@ export function RoomPage() {
           <ChevronLeft aria-hidden className="size-5.5" />
         </Link>
       }
-      photo={<PhotoPlaceholder className="h-72" />}
+      photo={<RoomVisual room={room} className="h-72" />}
       facts={<RoomFacts room={room} />}
       freeHours={
         <section className="flex flex-col gap-3">

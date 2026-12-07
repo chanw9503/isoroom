@@ -1,0 +1,82 @@
+/**
+ * 기기 등급(저·중·고)과 등급별 화질. 3D 캔버스를 만들기 **전에** 정한다 (docs/architecture/3d.md).
+ * 실행 중에는 화질을 낮추기만 한다 (frame-meter.ts의 nextDpr).
+ */
+
+export type DeviceTier = 'low' | 'mid' | 'high';
+
+export type DeviceInfo = {
+  /** WebGL이 알려 주는 GPU 이름. 브라우저가 숨기면 null */
+  gpu: string | null;
+  /** navigator.deviceMemory (GB, 크롬 계열만) */
+  memoryGb: number | undefined;
+  /** navigator.hardwareConcurrency */
+  cores: number | undefined;
+  /** 손가락이 주 입력인 기기 (`pointer: coarse`) */
+  isCoarsePointer: boolean;
+};
+
+export type DeviceSupport = { webgl2: boolean; saveData: boolean };
+
+const LOW_MEMORY_GB = 2;
+const LOW_CORES = 4;
+/** 저가 폰 GPU, 오래된 내장 그래픽, 소프트웨어 렌더러 */
+const WEAK_GPU =
+  /mali-(?:[gt]?[0-9]{1,2}\b|4|t)|adreno \(tm\) [1-5]\d{2}\b|powervr|swiftshader|llvmpipe|software|intel\(r\) hd graphics [2-5]\d{2}\b/i;
+/** 마우스로 쓰는 데스크톱의 외장·최신 내장 GPU */
+const DESKTOP_GPU = /nvidia|geforce|radeon|apple m\d|intel.*(?:iris xe|arc)/i;
+
+export function decideTier(info: DeviceInfo): DeviceTier {
+  const isLowMemory = info.memoryGb !== undefined && info.memoryGb <= LOW_MEMORY_GB;
+  const isFewCores = info.cores !== undefined && info.cores <= LOW_CORES;
+  const isWeakGpu = info.gpu !== null && WEAK_GPU.test(info.gpu);
+  if (isLowMemory || isFewCores || isWeakGpu) return 'low';
+
+  const isDesktopGpu = info.gpu !== null && DESKTOP_GPU.test(info.gpu);
+  if (isDesktopGpu && !info.isCoarsePointer) return 'high';
+  return 'mid';
+}
+
+export type RenderSettings = { antialias: boolean; dpr: number };
+
+const MAX_DPR: Record<DeviceTier, number> = { low: 1, mid: 1.5, high: 2 };
+
+/** 등급별 화질. 저·중은 테두리 부드럽게 하기를 끄고 해상도 배율 1~1.5 */
+export function renderSettings(tier: DeviceTier, devicePixelRatio: number): RenderSettings {
+  return {
+    antialias: tier === 'high',
+    dpr: Math.max(1, Math.min(devicePixelRatio, MAX_DPR[tier])),
+  };
+}
+
+type NavigatorWithHints = Navigator & {
+  deviceMemory?: number;
+  connection?: { saveData?: boolean };
+};
+
+/**
+ * 이 기기가 3D를 쓸 수 있는지와 기기 정보를 잰다. 잠깐 WebGL2 문맥을 만들었다가 바로 놓는다.
+ * 테스트 환경(jsdom)처럼 WebGL2가 없으면 문맥을 만들지 않는다.
+ */
+export function probeDevice(): { support: DeviceSupport; info: DeviceInfo } {
+  const nav = navigator as NavigatorWithHints;
+  const saveData = nav.connection?.saveData === true;
+  const info: DeviceInfo = {
+    gpu: null,
+    memoryGb: nav.deviceMemory,
+    cores: nav.hardwareConcurrency || undefined,
+    isCoarsePointer:
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
+  };
+  if (typeof WebGL2RenderingContext === 'undefined') {
+    return { support: { webgl2: false, saveData }, info };
+  }
+  const gl = document.createElement('canvas').getContext('webgl2') as WebGL2RenderingContext | null;
+  if (!gl) return { support: { webgl2: false, saveData }, info };
+
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer: unknown = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null;
+  info.gpu = typeof renderer === 'string' ? renderer : null;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return { support: { webgl2: true, saveData }, info };
+}

@@ -8,7 +8,7 @@ import { GuestForm } from '../features/booking-flow/components/guest-form';
 import { meetsMinHours, parseRangeSearch } from '../features/booking-flow/utils/range';
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
-import { PhotoPlaceholder } from '../features/room-view/components/photo-placeholder';
+import { RoomVisual } from '../features/room-view/components/room-visual';
 import { RoomFacts } from '../features/room-view/components/room-facts';
 import { RoomNotFound } from '../features/room-view/components/room-not-found';
 import { useRoom } from '../features/room-view/hooks/use-room';
@@ -76,7 +76,7 @@ export function RoomInfoPage() {
       <RoomViewDesktop
         header={<SiteHeader studioName={STUDIO_NAME} />}
         back={back}
-        photo={<PhotoPlaceholder className="h-[440px] rounded-xl" />}
+        photo={<RoomVisual room={room} className="h-[440px] rounded-xl" />}
         facts={<RoomFacts room={room} />}
         panel={form}
       />
