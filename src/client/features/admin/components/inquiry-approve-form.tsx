@@ -14,7 +14,7 @@ import { dateLabel, deadlineLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
-import { useApproveInquiry } from '../hooks/use-inquiry-decision';
+import { APPROVE_HANDLED, useApproveInquiry } from '../hooks/use-inquiry-decision';
 import {
   approvalBlock,
   approvalCells,
@@ -36,11 +36,13 @@ export type InquiryApproveFormProps = {
 };
 
 /** 서버가 막았을 때 폼 위에 띄우는 안내 */
-type ServerNotice = 'SLOT_TAKEN' | 'BOOKING_CLOSED' | 'INVALID_STATE';
+type ServerNotice = (typeof APPROVE_HANDLED)[number];
 
 const SERVER_NOTICE: Record<ServerNotice, string> = {
   SLOT_TAKEN: '방금 다른 예약이 들어왔어요. 시간칸을 새로 받았어요. 다른 시간을 골라 주세요.',
   BOOKING_CLOSED: '시작이 1시간도 안 남아 승인할 수 없어요',
+  PENDING_LIMIT:
+    '이 손님은 입금 대기 중인 예약이 이미 있어요. 그 예약이 확정되거나 끝난 뒤 승인할 수 있어요.',
   INVALID_STATE: '이미 처리됐거나 개인정보가 지워진 문의예요. 목록을 새로 받았어요.',
 };
 
@@ -132,14 +134,7 @@ export function InquiryApproveForm({
       {
         onSuccess: onApproved,
         onError: (error) => {
-          if (
-            error instanceof ApiError &&
-            (error.code === 'SLOT_TAKEN' ||
-              error.code === 'BOOKING_CLOSED' ||
-              error.code === 'INVALID_STATE')
-          ) {
-            setNotice(error.code);
-          }
+          if (error instanceof ApiError && isServerNotice(error.code)) setNotice(error.code);
         },
         onSettled: () => {
           isSubmitting.current = false;
@@ -307,4 +302,8 @@ export function InquiryApproveForm({
       </div>
     </section>
   );
+}
+
+function isServerNotice(code: string): code is ServerNotice {
+  return (APPROVE_HANDLED as readonly string[]).includes(code);
 }

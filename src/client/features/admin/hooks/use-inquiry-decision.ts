@@ -7,8 +7,13 @@ import type { ClientErrorCode } from '@client/api/api-client';
 import { adminQueries } from '../api/admin-queries';
 import { approveInquiry, rejectInquiry } from '../api/admin-mutations';
 
-/** 승인 폼이 직접 안내하는 코드: 방금 찬 시간, 시작 1시간 전, 이미 처리된 문의 */
-const APPROVE_HANDLED: ClientErrorCode[] = ['SLOT_TAKEN', 'BOOKING_CLOSED', 'INVALID_STATE'];
+/** 승인 폼이 직접 안내하는 코드: 방금 찬 시간, 시작 1시간 전, 같은 손님의 입금 대기, 이미 처리된 문의 */
+export const APPROVE_HANDLED = [
+  'SLOT_TAKEN',
+  'BOOKING_CLOSED',
+  'PENDING_LIMIT',
+  'INVALID_STATE',
+] as const satisfies readonly ClientErrorCode[];
 const REJECT_HANDLED: ClientErrorCode[] = ['INVALID_STATE'];
 
 /**
@@ -20,7 +25,7 @@ export function useApproveInquiry() {
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: ApproveInquiryBody }) =>
       approveInquiry(id, body),
-    meta: { handledCodes: APPROVE_HANDLED },
+    meta: { handledCodes: [...APPROVE_HANDLED] },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: adminQueries.inquiries() });
       void queryClient.invalidateQueries({ queryKey: adminQueries.bookings() });
