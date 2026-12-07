@@ -93,20 +93,20 @@ describe('기기 등급', () => {
 });
 
 describe('등급별 화질', () => {
-  it('저사양은 테두리 부드럽게 하기를 끄고 해상도 배율을 1로 둔다', () => {
+  it('저사양은 테두리 부드럽게 하기를 끄고 해상도 배율을 1.5 이하로 둔다 (ADR 35)', () => {
     // 준비 · 실행
     const settings = renderSettings('low', 3);
 
     // 확인
-    expect(settings).toEqual({ antialias: false, dpr: 1 });
+    expect(settings).toEqual({ antialias: false, dpr: 1.5 });
   });
 
-  it('중간은 테두리 부드럽게 하기를 끄고 해상도 배율을 1.5 이하로 둔다', () => {
+  it('중간은 폰 화면에서 선이 깨져 보이지 않게 테두리 부드럽게 하기를 켜고 해상도 배율을 2 이하로 둔다 (ADR 35)', () => {
     // 준비 · 실행
     const settings = renderSettings('mid', 3);
 
     // 확인
-    expect(settings).toEqual({ antialias: false, dpr: 1.5 });
+    expect(settings).toEqual({ antialias: true, dpr: 2 });
   });
 
   it('고사양은 테두리 부드럽게 하기를 켜고 해상도 배율을 2 이하로 둔다', () => {
