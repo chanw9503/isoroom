@@ -12,7 +12,8 @@
 - 화면 공용 코드를 `src/client/shared/` 한 곳에 모은다: `ui/`(shadcn 원본), `components/`(공용 조합), `hooks/`, `lib/`, `icons/`(직접 그린 SVG 아이콘, 아이콘 하나에 파일 하나).
 - `src/shared/`(화면·서버가 같이 쓰는 순수 코드)는 그대로 둔다. 이름은 같지만 위치로 구분한다: `@shared/…` = 화면·서버 공통, `@client/shared/…` = 화면 공통.
 - `src/client/shared/`는 `features`, `routes`, `three`를 가져오지 않는다 (린트 `isoroom/import-boundaries`).
-- 사진은 `public/images/<묶음>/`에 두고 `/images/…` 주소로 쓴다.
+- `src/client` 바로 아래 폴더는 `api`, `features`, `routes`, `shared`, `stores`, `styles`, `test`, `three`만 둔다. 다른 폴더(옛 `components/`, `hooks/`, `lib/` 등)를 다시 만들면 같은 린트가 막는다.
+- 사진은 `public/images/<묶음>/`에 두고 `/images/…` 주소로 쓴다. 주소 오타는 빌드가 못 잡으므로 `scripts/public-images.test.ts`가 파일이 있는지 확인한다.
 - `api/`, `stores/`, `three/`, `routes/`, `features/`는 그대로 둔다. ADR 0011의 3단(ui / 공용 조합 / 기능)도 그대로다.
 
 ## 검토한 대안

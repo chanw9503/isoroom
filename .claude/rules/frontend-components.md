@@ -16,7 +16,7 @@ paths:
 | 공용 조합 | `shared/components/` | 두 기능 이상에서 쓰는 조합 (`responsive-dialog`, `status-badge`) |
 | 기본 부품 | `shared/ui/` | shadcn이 만든 원본. 직접 수정은 최소한 |
 | 공용 훅·함수 | `shared/hooks/`, `shared/lib/` | 두 기능 이상에서 쓰는 React 훅, React 없는 순수 함수 |
-| 아이콘 | `shared/icons/` | 직접 그린 SVG 아이콘 (하나에 파일 하나, `icon-base.ts` 틀). 흔한 아이콘은 `lucide-react` |
+| 아이콘 | `shared/icons/` | 직접 그린 SVG 아이콘 (하나에 파일 하나, `icon-base.ts` 틀). 한 기능만 써도 처음부터 여기에 둔다 (승격 규칙의 예외). 흔한 아이콘은 `lucide-react` |
 | 공용 데이터 | `api/queries/` | 여러 기능이 같이 쓰는 쿼리 (빈 시간, 방 목록) |
 
 가져다 쓸 수 있는 방향 (린트로 검사):
@@ -25,9 +25,10 @@ paths:
 | --- | --- | --- |
 | `routes/` | 전부 | — |
 | `features/A` | 자기 기능, `client/shared`, `api`, `stores`, `three`(손님 기능만), `src/shared` | 다른 `features/B` |
-| `three/` | `api`, `stores`, `lib`, `shared` | `features` |
-| `client/shared/` | 서로, `src/shared` | `features`, `routes`, `three` |
+| `three/` | `api`, `stores`, `client/shared`, `src/shared` | `features`, `routes` |
+| `client/shared/` | 서로, `api`, `stores`, `src/shared` | `features`, `routes`, `three` |
 
+- `src/client` 바로 아래에는 `api`, `features`, `routes`, `shared`, `stores`, `styles`, `test`, `three`만 둔다. 다른 폴더를 만들면 린트가 막는다.
 - 처음엔 기능 폴더에 만들고, 두 번째 기능에서 쓰게 될 때 `shared/`(또는 `api/queries/`)로 올린다. 쿼리 팩토리를 복사하지 않는다.
 - 다른 기능의 컴포넌트가 필요하면 페이지가 조립하고 자리(props)로 넘긴다. 같은 기능 안의 컴포넌트는 직접 쓴다.
 - `shared/hooks/`: React 상태·효과 (`use-` 로 시작). `shared/lib/`: React 없는 순수 함수.

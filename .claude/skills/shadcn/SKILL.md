@@ -12,8 +12,8 @@ A framework for building ui, components and design systems. Components are added
 > **IMPORTANT (아이소룸):** CLI는 항상 `pnpm dlx shadcn@4.24`로 실행한다 (버전 고정, `.claude/skills/new-component/SKILL.md`).
 >
 > **이 프로젝트의 규칙이 이 스킬보다 먼저다:**
-> - 토스트는 이미 쓰는 `sonner`(`components/ui/sonner.tsx`)를 유지한다. 아래 "Base UI는 `toast.add()`" 규칙은 따르지 않는다.
-> - 색은 `src/client/styles/tokens.css` 이름만. `components/ui/` 원본은 직접 수정을 최소한으로 (`.claude/rules/frontend-components.md`).
+> - 토스트는 이미 쓰는 `sonner`(`src/client/shared/ui/sonner.tsx`)를 유지한다. 아래 "Base UI는 `toast.add()`" 규칙은 따르지 않는다.
+> - 색은 `src/client/styles/tokens.css` 이름만. `shared/ui/` 원본은 직접 수정을 최소한으로 (`.claude/rules/frontend-components.md`).
 > - 프리셋 적용(`apply`, `init --preset`)·`--overwrite`·디자인 시스템 새로 만들기는 사람에게 먼저 묻는다.
 
 ## Current Project Context

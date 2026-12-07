@@ -12,6 +12,8 @@ argument-hint: <컴포넌트 이름과 하는 일>
    - 주소·데이터 미리 불러오기·기능 조립이 필요한가 → `src/client/routes/`
    - 한 기능 안에서만 쓰는가 → `src/client/features/<기능>/components/`
    - 두 기능 이상이 같은 조합을 쓰는가 → `src/client/shared/components/`
+   - 직접 그린 SVG 아이콘인가 → `src/client/shared/icons/<이름>-icon.tsx` (`icon-base.ts` 틀 사용, 한 기능만 써도 여기)
+   - 두 기능 이상이 쓰는 React 훅·순수 함수인가 → `src/client/shared/hooks/`, `src/client/shared/lib/`
    - shadcn 원본 부품인가 → `pnpm dlx shadcn@4.24 add <이름>` (직접 만들지 않는다). 부품 고르기·조합·폼 규칙은 `.claude/skills/shadcn/SKILL.md`
 2. **이름**: 파일 kebab-case, 컴포넌트 PascalCase. 모바일·PC 구조가 크게 다를 때만 `-mobile`·`-desktop`으로 나눈다 (규칙 문서의 대상 목록 안에서만).
 3. **Props**: 다른 기능의 컴포넌트가 필요하면 가져오지 말고 자리(props)로 받는다. 색은 `tokens.css` 이름만 쓴다.
