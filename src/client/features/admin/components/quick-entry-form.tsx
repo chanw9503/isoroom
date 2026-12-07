@@ -156,6 +156,16 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
     );
   }
 
+  const memoField = (
+    <QuickTextField
+      label="메모 (선택)"
+      value={memo}
+      onChange={setMemo}
+      placeholder="예: 네이버 예약번호"
+      maxLength={500}
+    />
+  );
+
   const header = (
     <div className="flex shrink-0 items-center justify-between gap-2 px-5 pt-3.5 lg:px-4 lg:pt-3">
       <Dialog.Title className="truncate text-[17px] leading-6 font-bold">
@@ -340,16 +350,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               </p>
             )}
           </div>
-          {isPending && (
-            <QuickTextField
-              label="연락처"
-              type="tel"
-              value={phone}
-              onChange={setPhone}
-              placeholder="010-0000-0000"
-              maxLength={30}
-            />
-          )}
+          {/* 입금 대기면 이름·연락처가 한 줄 (입금자명과 연락에 필요), 메모는 아래 */}
           <div className="grid grid-cols-[1fr_1.4fr] gap-3">
             <QuickTextField
               label={isPending ? '이름' : '이름 (선택)'}
@@ -358,14 +359,20 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               placeholder="손님 이름"
               maxLength={30}
             />
-            <QuickTextField
-              label="메모 (선택)"
-              value={memo}
-              onChange={setMemo}
-              placeholder="예: 네이버 예약번호"
-              maxLength={500}
-            />
+            {isPending ? (
+              <QuickTextField
+                label="연락처"
+                type="tel"
+                value={phone}
+                onChange={setPhone}
+                placeholder="010-0000-0000"
+                maxLength={30}
+              />
+            ) : (
+              memoField
+            )}
           </div>
+          {isPending && memoField}
         </div>
         <div className="flex shrink-0 gap-2 border-t border-rule px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:px-4 lg:pb-3">
           <Dialog.Close
