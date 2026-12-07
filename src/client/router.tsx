@@ -144,7 +144,6 @@ const routeTree = rootRoute.addChildren([
   adminRoute.addChildren([
     adminBookingsRoute,
     adminPendingRoute,
-    adminSoon('/quick', '빠른 입력'),
     adminSoon('/inquiries', '아트홀 문의'),
   ]),
 ]);

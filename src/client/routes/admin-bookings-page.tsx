@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CirclePlus, X } from 'lucide-react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 import { addDays, isValidKstDate, todayOf, type KstDate } from '@shared/time/kst';
@@ -13,6 +13,7 @@ import { AdminDayList } from '../features/admin/components/admin-day-list';
 import { AdminWeekTable } from '../features/admin/components/admin-week-table';
 import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
+import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { bookingsByCell, weekDates, weekStartOf } from '../features/admin/utils/week';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
@@ -110,6 +111,7 @@ function DesktopView({ date, today, selectedId }: ViewProps) {
   const end = dates[dates.length - 1] as KstDate;
   const week = useQuery(adminQueries.byRange(start, end));
   const rooms = useQuery(roomQueries.list());
+  const openQuick = useQuickBookingStore((s) => s.open);
   const goTo = (next: KstDate) => void navigate({ search: { date: next } });
 
   return (
@@ -141,6 +143,10 @@ function DesktopView({ date, today, selectedId }: ViewProps) {
           <Button variant="outline" size="sm" onClick={() => goTo(today)}>
             오늘
           </Button>
+          <Button size="sm" className="ml-auto" onClick={() => openQuick()}>
+            <CirclePlus aria-hidden className="size-4.5" />
+            빠른 입력
+          </Button>
         </div>
         <div className="flex-1 px-6 pb-6">
           {week.isError || rooms.isError ? (
@@ -157,6 +163,7 @@ function DesktopView({ date, today, selectedId }: ViewProps) {
               today={today}
               cells={bookingsByCell(week.data.bookings)}
               selectedId={selectedId}
+              onQuickEntry={(roomId, day) => openQuick({ roomId, date: day })}
             />
           ) : (
             <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>

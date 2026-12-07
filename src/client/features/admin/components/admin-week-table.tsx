@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { KstDate } from '@shared/time/kst';
@@ -19,16 +20,25 @@ const CHIP_STYLE: Record<AdminBooking['status'], string> = {
 };
 
 export type AdminWeekTableProps = {
-  rooms: readonly { id: string; name: string }[];
+  rooms: readonly { id: string; name: string; bookingMode: 'instant' | 'inquiry' }[];
   dates: readonly KstDate[];
   today: KstDate;
   cells: ReadonlyMap<string, AdminBooking[]>;
   /** 오른쪽 상세에 열린 예약 */
   selectedId: string | undefined;
+  /** 칸의 "+"를 누르면 그 방·날짜로 빠른 입력을 연다. 오늘 이후의 연습실 칸에만 보인다 */
+  onQuickEntry: (roomId: string, date: KstDate) => void;
 };
 
 /** PC 예약 확인: 방 × 7일 표. 칸에는 시간대, 이름(없으면 출처), 상태. */
-export function AdminWeekTable({ rooms, dates, today, cells, selectedId }: AdminWeekTableProps) {
+export function AdminWeekTable({
+  rooms,
+  dates,
+  today,
+  cells,
+  selectedId,
+  onQuickEntry,
+}: AdminWeekTableProps) {
   return (
     <table className="w-full table-fixed border-collapse">
       <thead>
@@ -60,7 +70,10 @@ export function AdminWeekTable({ rooms, dates, today, cells, selectedId }: Admin
             {dates.map((date) => (
               <td
                 key={date}
-                className={cn('border-l border-rule p-1.5', date === today && 'bg-surface/60')}
+                className={cn(
+                  'group border-l border-rule p-1.5',
+                  date === today && 'bg-surface/60',
+                )}
               >
                 <div className="flex flex-col gap-1">
                   {(cells.get(cellKey(room.id, date)) ?? []).map((booking) => (
@@ -82,6 +95,19 @@ export function AdminWeekTable({ rooms, dates, today, cells, selectedId }: Admin
                       <div className="font-bold">{ADMIN_STATUS_LABEL[booking.status]}</div>
                     </Link>
                   ))}
+                  {room.bookingMode === 'instant' && date >= today && (
+                    <button
+                      type="button"
+                      aria-label={`${room.name} ${dateLabel(date)} 빠른 입력`}
+                      onClick={() => onQuickEntry(room.id, date)}
+                      className={cn(
+                        'flex min-h-touch-min items-center justify-center rounded-sm text-ink-muted hover:bg-surface hover:text-ink',
+                        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                      )}
+                    >
+                      <Plus aria-hidden className="size-4.5" />
+                    </button>
+                  )}
                 </div>
               </td>
             ))}
