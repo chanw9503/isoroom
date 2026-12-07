@@ -4,6 +4,8 @@
  * 이 파일은 three를 가져오지 않는다.
  */
 
+import { readConnection } from './device-tier';
+
 type SceneHostModule = typeof import('./scene-host');
 
 let pending: Promise<SceneHostModule> | null = null;
@@ -30,17 +32,13 @@ export function shouldPreloadScene(env: {
   return env.hasWebgl2 && !env.saveData && !isSlow;
 }
 
-/** 쉬는 틈이 없는 브라우저(사파리)에서 기다리는 시간 */
+/** 쉬는 틈을 이만큼까지만 기다린다 (사파리는 쉬는 틈을 알려 주지 않아 이만큼 뒤에) */
 const IDLE_FALLBACK_MS = 1_500;
 
 function isPreloadWanted(): boolean {
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  };
   return shouldPreloadScene({
     hasWebgl2: typeof WebGL2RenderingContext !== 'undefined',
-    saveData: nav.connection?.saveData === true,
-    effectiveType: nav.connection?.effectiveType,
+    ...readConnection(),
   });
 }
 
@@ -53,29 +51,27 @@ export function preloadScene(): void {
   });
 }
 
+/** 화면이 쉬는 틈에 한 번 부른다 (쉬는 틈을 알려 주지 않는 사파리는 잠시 뒤). 돌려주는 함수로 취소한다 */
+function onIdle(callback: () => void): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(callback, { timeout: IDLE_FALLBACK_MS });
+    return () => cancelIdleCallback(id);
+  }
+  const timer = setTimeout(callback, IDLE_FALLBACK_MS);
+  return () => clearTimeout(timer);
+}
+
 /**
  * 첫 화면(사진·글꼴)을 다 받은 뒤(`load`) 쉬는 틈에 3D 코드를 받아 둔다 (층 지도).
  * 첫 화면과 회선을 나눠 쓰지 않게 한다. 돌려주는 함수로 취소한다.
  */
 export function preloadSceneWhenIdle(): () => void {
-  if (pending || !isPreloadWanted()) return () => {};
+  if (document.readyState === 'complete') return onIdle(preloadScene);
   let cancelIdle = () => {};
-  const scheduleIdle = () => {
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(preloadScene, { timeout: IDLE_FALLBACK_MS * 2 });
-      cancelIdle = () => cancelIdleCallback(id);
-      return;
-    }
-    const timer = setTimeout(preloadScene, IDLE_FALLBACK_MS);
-    cancelIdle = () => clearTimeout(timer);
-  };
-  if (document.readyState === 'complete') {
-    scheduleIdle();
-    return () => cancelIdle();
-  }
-  window.addEventListener('load', scheduleIdle, { once: true });
+  const handleLoad = () => (cancelIdle = onIdle(preloadScene));
+  window.addEventListener('load', handleLoad, { once: true });
   return () => {
-    window.removeEventListener('load', scheduleIdle);
+    window.removeEventListener('load', handleLoad);
     cancelIdle();
   };
 }

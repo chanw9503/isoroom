@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { CAMERA_FOV, ORBIT_LIMITS, cameraFit, orbitPosition } from './camera-fit';
-import { capDprForSize, renderSettings } from './device-tier';
+import { capDprForSize, isCoarsePointer, renderSettings } from './device-tier';
 import { createFrameMeter, nextDpr, type FrameMeter } from './frame-meter';
 import { introSwayAzimuth } from './intro-sway';
 import { SCENE_BACKGROUND } from './materials';
@@ -73,8 +73,7 @@ export default function SceneHost() {
       {room && <OrbitRig room={room} />}
       {room && isOccupied && <Player key={room.roomId} room={room} />}
       <FrameProbe meter={meter} />
-      <DprGovernor meter={meter} />
-      <DprSizeCap />
+      <DprGovernor meter={meter} maxDpr={settings.dpr} />
     </Canvas>,
     holder,
   );
@@ -120,7 +119,7 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     orbit.enableDamping = false;
     orbit.minAzimuthAngle = ORBIT_LIMITS.minAzimuth;
     orbit.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuth;
-    const isTouch = matchMedia('(pointer: coarse)').matches;
+    const isTouch = isCoarsePointer();
     orbit.minPolarAngle = isTouch ? ORBIT_LIMITS.polar : ORBIT_LIMITS.minPolar;
     orbit.maxPolarAngle = isTouch ? ORBIT_LIMITS.polar : ORBIT_LIMITS.maxPolar;
     orbit.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_ROTATE };
@@ -162,7 +161,7 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     if (!orbit || hasSwayed) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     hasSwayed = true;
-    const { camera, invalidate } = getState();
+    const { camera } = getState();
     const polar = orbit.getPolarAngle();
     const base = orbit.getAzimuthalAngle();
     let startedAt = 0;
@@ -171,8 +170,7 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     const place = (azimuth: number) => {
       const distance = camera.position.distanceTo(orbit.target);
       camera.position.setFromSphericalCoords(distance, polar, azimuth).add(orbit.target);
-      orbit.update();
-      invalidate();
+      orbit.update(); // 'change'가 다시 그리기를 부른다
     };
     const step = () => {
       const azimuth = introSwayAzimuth(base, performance.now() - startedAt);
@@ -268,10 +266,20 @@ function FrameProbe({ meter }: { meter: FrameMeter }) {
   return null;
 }
 
-/** 느리면 해상도 배율을 낮춘다. 다시 올리지 않는다 */
-function DprGovernor({ meter }: { meter: FrameMeter }) {
+/**
+ * 해상도 배율을 정한다: min(등급 상한, 캔버스 크기 상한, 느려서 낮춘 값).
+ * 느려서 낮춘 값은 다시 올리지 않고, 크기 상한은 캔버스 크기가 바뀔 때마다 다시 잰다 (가로로 돌렸다 돌아오면 원래대로).
+ */
+function DprGovernor({ meter, maxDpr }: { meter: FrameMeter; maxDpr: number }) {
   const setDpr = useThree((s) => s.setDpr);
   const getState = useThree((s) => s.get);
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const slowCapRef = useRef(maxDpr);
+
+  useEffect(() => {
+    setDpr(Math.min(slowCapRef.current, capDprForSize(maxDpr, width, height)));
+  }, [width, height, maxDpr, setDpr]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -280,28 +288,13 @@ function DprGovernor({ meter }: { meter: FrameMeter }) {
       if (summary.samples > 0) useSceneStore.getState().setFrameP90(summary.p90);
       const next = nextDpr(current, summary);
       if (next < current) {
+        slowCapRef.current = next;
         setDpr(next);
         meter.reset();
       }
     }, DPR_CHECK_MS);
     return () => clearInterval(timer);
   }, [meter, setDpr, getState]);
-
-  return null;
-}
-
-/** 캔버스가 넓어지면(가로 폰, 태블릿) 그리는 점 수 상한에 맞춰 배율을 낮춘다. 다시 올리지 않는다 (ADR 35) */
-function DprSizeCap() {
-  const width = useThree((s) => s.size.width);
-  const height = useThree((s) => s.size.height);
-  const setDpr = useThree((s) => s.setDpr);
-  const getState = useThree((s) => s.get);
-
-  useEffect(() => {
-    const current = getState().viewport.dpr;
-    const capped = capDprForSize(current, width, height);
-    if (capped < current) setDpr(capped);
-  }, [width, height, setDpr, getState]);
 
   return null;
 }

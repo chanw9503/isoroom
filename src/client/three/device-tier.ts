@@ -51,8 +51,19 @@ export function renderSettings(tier: DeviceTier, devicePixelRatio: number): Rend
 
 type NavigatorWithHints = Navigator & {
   deviceMemory?: number;
-  connection?: { saveData?: boolean };
+  connection?: { saveData?: boolean; effectiveType?: string };
 };
+
+/** 브라우저가 알려 주는 회선 정보. 데이터 절약 모드와 회선 종류(크롬 계열만) */
+export function readConnection(): { saveData: boolean; effectiveType: string | undefined } {
+  const connection = (navigator as NavigatorWithHints).connection;
+  return { saveData: connection?.saveData === true, effectiveType: connection?.effectiveType };
+}
+
+/** 손가락이 주 입력인 기기인지 (`pointer: coarse`) */
+export function isCoarsePointer(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
 
 /**
  * 이 기기가 3D를 쓸 수 있는지와 기기 정보를 잰다. 잠깐 WebGL2 문맥을 만들었다가 바로 놓는다.
@@ -60,13 +71,12 @@ type NavigatorWithHints = Navigator & {
  */
 export function probeDevice(): { support: DeviceSupport; info: DeviceInfo } {
   const nav = navigator as NavigatorWithHints;
-  const saveData = nav.connection?.saveData === true;
+  const { saveData } = readConnection();
   const info: DeviceInfo = {
     gpu: null,
     memoryGb: nav.deviceMemory,
     cores: nav.hardwareConcurrency || undefined,
-    isCoarsePointer:
-      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
+    isCoarsePointer: isCoarsePointer(),
   };
   if (typeof WebGL2RenderingContext === 'undefined') {
     return { support: { webgl2: false, saveData }, info };

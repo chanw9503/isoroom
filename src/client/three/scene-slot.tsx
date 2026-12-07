@@ -12,7 +12,7 @@ import { cn } from '@client/shared/lib/cn';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { describeScene } from './describe-scene';
-import { decideTier, probeDevice } from './device-tier';
+import { decideTier, isCoarsePointer, probeDevice } from './device-tier';
 import { LOAD_TIMEOUT_MS, LOST_RECOVER_MS } from './scene-fallback';
 import { reportSceneTelemetry, telemetryPayload } from './scene-telemetry';
 import { isTap } from './tap';
@@ -135,7 +135,7 @@ export function SceneSlot({
  */
 function RotateHint({ target }: { target: RefObject<HTMLElement | null> }) {
   const [isVisible, setIsVisible] = useState(true);
-  const isTouch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const isTouch = isCoarsePointer();
 
   useEffect(() => {
     const element = target.current;
