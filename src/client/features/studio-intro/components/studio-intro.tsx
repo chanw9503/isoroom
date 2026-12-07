@@ -33,7 +33,7 @@ export function StudioIntro({ name }: StudioIntroProps) {
 
   return (
     <section aria-label="업체 소개" className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-8">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:w-[52%] lg:shrink-0 lg:px-0">
+      <div className="grid grid-cols-2 gap-2 lg:flex lg:w-[52%] lg:shrink-0">
         {PHOTOS.map((photo, i) => (
           <img
             key={photo.src}
@@ -42,7 +42,7 @@ export function StudioIntro({ name }: StudioIntroProps) {
             width={photo.width}
             height={photo.height}
             fetchPriority={i === 0 ? 'high' : 'auto'}
-            className="h-32 w-[62%] shrink-0 rounded-xl bg-surface object-cover lg:h-56 lg:w-auto lg:flex-1"
+            className="h-36 w-full min-w-0 rounded-xl bg-surface object-cover lg:h-56 lg:w-auto lg:flex-1"
           />
         ))}
       </div>
