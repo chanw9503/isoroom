@@ -154,9 +154,9 @@ export function AdminBookingsPage() {
             onOpenBooking={openBooking}
             draft={quickDraft?.date === date ? quickDraft : null}
             isDraftOpen={isQuickOpen}
-            onPickRange={(roomId, span, anchor, cell) =>
+            onPickRange={(roomId, span, cell) =>
               isQuickDate(date, clock)
-                ? openQuick({ draft: { date, roomId, ...span }, anchor, returnFocus: cell })
+                ? openQuick({ draft: { date, roomId, ...span }, returnFocus: cell })
                 : toast(`빠른 입력은 오늘부터 ${QUICK_WINDOW_DAYS}일 안에서만 할 수 있어요`)
             }
             onInquiryCell={() => toast('아트홀은 문의를 승인해서 받아요')}

@@ -31,6 +31,7 @@ export type UseBoardSelectionOptions = {
 export function useBoardSelection({ lastPick, onPick }: UseBoardSelectionOptions) {
   const [picking, setPicking] = useState<Picking | null>(null);
   const dragRef = useRef<Picking | null>(null);
+  /** 마우스 끌기를 놓으며 이미 열었다. 뒤따르는 칸 click 한 번은 무시한다 */
   const isClickHandled = useRef(false);
 
   function anchorFor(row: number, hour: number, withShift: boolean): number {
@@ -52,44 +53,68 @@ export function useBoardSelection({ lastPick, onPick }: UseBoardSelectionOptions
     onPick(drag.row, dragRange(drag.anchorHour, drag.currentHour));
   });
 
-  // 판 밖에서 놓아도 끌기를 마친다
+  const cancelDrag = useEffectEvent(() => {
+    if (dragRef.current) update(null);
+  });
+
+  // 판 밖에서 놓아도 끌기를 마치고, 놓친 끌기(창 전환, 시스템 몸짓)는 버린다
   useEffect(() => {
     function handleUp() {
       finishDrag();
     }
+    function handleCancel() {
+      cancelDrag();
+    }
     window.addEventListener('pointerup', handleUp);
-    return () => window.removeEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    window.addEventListener('blur', handleCancel);
+    return () => {
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+      window.removeEventListener('blur', handleCancel);
+    };
   }, []);
 
   function handlePointerDown(event: PointerEvent, row: number, cell: BoardCell) {
+    // 새로 누를 때마다 지난 끌기 표시를 지운다 (끈 뒤 click이 칸이 아닌 줄에 떨어진 경우)
+    isClickHandled.current = false;
     if (event.button !== 0 || event.pointerType === 'touch' || cell.state !== 'free') return;
     // 끄는 동안 글자가 선택되지 않게
     event.preventDefault();
-    const anchorHour = anchorFor(row, cell.hour, event.shiftKey);
-    update({ row, anchorHour, currentHour: cell.hour });
+    update({ row, anchorHour: anchorFor(row, cell.hour, event.shiftKey), currentHour: cell.hour });
   }
 
-  function handlePointerEnter(row: number, cell: BoardCell) {
+  function handlePointerEnter(event: PointerEvent, row: number, cell: BoardCell) {
     const drag = dragRef.current;
     if (!drag || drag.row !== row) return;
+    // 버튼을 놓친 채 지나가는 마우스는 끌기가 아니다
+    if ((event.buttons & 1) === 0) {
+      update(null);
+      return;
+    }
     update({ ...drag, currentHour: cell.hour });
   }
 
-  /** 칸 누르기. 끌기로 이미 처리했으면 true (칸의 다른 동작을 하지 않는다) */
+  /** 빈 칸 하나 고르기 (터치·키보드·보조기기). Shift면 마지막 범위를 늘린다 */
+  function pickCell(row: number, cell: BoardCell, withShift: boolean) {
+    update(null);
+    onPick(row, dragRange(anchorFor(row, cell.hour, withShift), cell.hour));
+  }
+
+  /** 칸 click. 끌기로 이미 열었거나 빈 칸을 골랐으면 true (칸의 다른 동작을 하지 않는다) */
   function handleClick(event: { shiftKey: boolean }, row: number, cell: BoardCell): boolean {
     if (isClickHandled.current) {
       isClickHandled.current = false;
       return true;
     }
     if (cell.state !== 'free') return false;
-    // 터치·보조기기 누르기: 끌기 없이 1시간 (Shift면 늘리기)
-    onPick(row, dragRange(anchorFor(row, cell.hour, event.shiftKey), cell.hour));
+    pickCell(row, cell, event.shiftKey);
     return true;
   }
 
   /**
-   * 칸 키보드. Shift+←/→는 고르는 범위를 늘리고 옆 칸 시각을 돌려준다 (초점을 옮기도록).
-   * 고르는 중에 Enter면 그 범위로 연다. 처리했으면 true.
+   * 칸 키보드. Shift+←/→는 고르는 범위를 늘린다 (초점 옮기기는 판이 한다).
+   * Enter·Space는 고르는 중이면 그 범위, 빈 칸이면 1시간으로 연다. 처리를 끝냈으면 true.
    */
   function handleKeyDown(
     event: KeyboardEvent,
@@ -99,16 +124,22 @@ export function useBoardSelection({ lastPick, onPick }: UseBoardSelectionOptions
   ): boolean {
     const isExtend = event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
     if (isExtend) {
-      if (nextHour === null) return true;
       const current = picking && picking.row === row ? picking : null;
-      if (!current && cell.state !== 'free') return false;
+      if (nextHour === null || (!current && cell.state !== 'free')) return false;
       update({ row, anchorHour: current?.anchorHour ?? cell.hour, currentHour: nextHour });
       return false;
     }
-    if (event.key === 'Enter' && picking && picking.row === row) {
-      update(null);
-      onPick(row, dragRange(picking.anchorHour, picking.currentHour));
-      return true;
+    if (event.key === 'Enter' || event.key === ' ') {
+      if (picking && picking.row === row) {
+        update(null);
+        onPick(row, dragRange(picking.anchorHour, picking.currentHour));
+        return true;
+      }
+      if (cell.state === 'free') {
+        pickCell(row, cell, false);
+        return true;
+      }
+      return false;
     }
     if (event.key.startsWith('Arrow') || event.key === 'Escape') update(null);
     return false;

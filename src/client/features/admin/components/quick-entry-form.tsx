@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { CircleAlert, LoaderCircle, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { POLICY } from '@shared/constants/policy-defaults';
 import { QUICK_SOURCES } from '@shared/schemas/admin';
 import { addDays, todayOf, type KstDate } from '@shared/time/kst';
 
@@ -11,6 +12,7 @@ import { roomQueries } from '@client/api/queries/room-queries';
 import { DateCalendar } from '@client/components/common/date-calendar';
 import { Button, buttonVariants } from '@client/components/ui/button';
 import { useClock } from '@client/hooks/use-clock';
+import { FIRST_HOUR } from '@client/lib/booking-window';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
@@ -26,7 +28,6 @@ type QuickSource = (typeof QUICK_SOURCES)[number];
 type DateChoice = 'today' | 'tomorrow' | 'other';
 
 const SOURCE_OPTIONS = QUICK_SOURCES.map((value) => ({ value, label: SOURCE_LABEL[value] }));
-const FIRST_HOUR = 10;
 
 export type QuickEntryFormProps = {
   /** 저장되면: 새 예약 번호와 알림 문구 (되돌리기 알림은 창 바깥이 띄운다) */
@@ -178,6 +179,16 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
       </>
     );
   }
+  if (roomList.data && rooms.length === 0) {
+    return (
+      <>
+        {header}
+        <p className="px-5 py-10 text-center text-sub text-ink-sub">
+          빠른 입력할 수 있는 방이 없어요
+        </p>
+      </>
+    );
+  }
   if (!room || !draft) {
     return (
       <>
@@ -201,129 +212,159 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   return (
     <>
       {header}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-2 pb-3 lg:px-4">
-        {!isFromBoard && (
-          <ChoiceChips
-            label="방"
-            value={room.id}
-            onChange={(roomId) => change({ roomId })}
-            options={rooms.map((r) => ({ value: r.id, label: r.name }))}
-          />
-        )}
-        <ChoiceChips<DateChoice>
-          label="날짜"
-          value={dateChoice}
-          onChange={handleDate}
-          onReselect={(choice) => {
-            if (choice === 'other') setIsCalendarOpen(true);
-          }}
-          options={[
-            { value: 'today', label: '오늘' },
-            { value: 'tomorrow', label: '내일' },
-            {
-              value: 'other',
-              label: dateChoice === 'other' && !isCalendarOpen ? dateLabel(date) : '다른 날',
-            },
-          ]}
-        />
-        {isCalendarOpen && (
-          <DateCalendar
-            selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
-              addDays(dateWindow.first, i),
-            )}
-            selected={date}
-            onSelect={(next: KstDate) => {
-              setIsCalendarOpen(false);
-              change({ date: next });
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSave) handleSave();
+        }}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-2 pb-3 lg:px-4">
+          {!isFromBoard && (
+            <ChoiceChips
+              label="방"
+              value={room.id}
+              onChange={(roomId) => change({ roomId })}
+              options={rooms.map((r) => ({ value: r.id, label: r.name }))}
+            />
+          )}
+          <ChoiceChips<DateChoice>
+            label="날짜"
+            value={dateChoice}
+            onChange={handleDate}
+            onReselect={(choice) => {
+              if (choice === 'other') setIsCalendarOpen(true);
             }}
+            options={[
+              { value: 'today', label: '오늘' },
+              { value: 'tomorrow', label: '내일' },
+              {
+                value: 'other',
+                label: dateChoice === 'other' && !isCalendarOpen ? dateLabel(date) : '다른 날',
+              },
+            ]}
           />
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <HourStepper edge="from" label="시작" hour={draft.from} onStep={handleStep} />
-          <span aria-hidden className="text-ink-muted">
-            ~
-          </span>
-          <HourStepper edge="to" label="끝" hour={draft.to} onStep={handleStep} />
-          <p aria-live="polite" className="text-small font-semibold text-ink-sub tabular-nums">
-            {hours}시간 · {formatWon(room.hourlyRate * hours)}
-          </p>
-        </div>
-        {isSameAsTaken ? (
-          <div
-            ref={slotTakenRef}
-            role="alert"
-            tabIndex={-1}
-            className="flex items-start gap-2 rounded-lg bg-status-held-bg px-3 py-2.5 text-small font-semibold text-status-held-ink"
-          >
-            <CircleAlert aria-hidden className="mt-0.5 size-4.5 shrink-0" />
-            {hourRangeLabel(draft.from, draft.to)}에 방금 다른 예약이 들어왔어요. 손님께 다른 시간을
-            여쭤 주세요.
+          {isCalendarOpen && (
+            <DateCalendar
+              selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
+                addDays(dateWindow.first, i),
+              )}
+              selected={date}
+              onSelect={(next: KstDate) => {
+                setIsCalendarOpen(false);
+                change({ date: next });
+              }}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <HourStepper
+              edge="from"
+              label="시작"
+              hour={draft.from}
+              canEarlier={draft.from > FIRST_HOUR}
+              canLater={draft.from < draft.to - 1}
+              onStep={handleStep}
+            />
+            <span aria-hidden className="text-ink-muted">
+              ~
+            </span>
+            <HourStepper
+              edge="to"
+              label="끝"
+              hour={draft.to}
+              canEarlier={draft.to - 1 > draft.from}
+              canLater={draft.to < POLICY.closeHour}
+              onStep={handleStep}
+            />
+            <p aria-live="polite" className="text-small font-semibold text-ink-sub tabular-nums">
+              {hours}시간 · {formatWon(room.hourlyRate * hours)}
+            </p>
           </div>
-        ) : (
-          isClash && (
+          {isSameAsTaken ? (
             <div
+              ref={slotTakenRef}
               role="alert"
-              className="flex items-center gap-2 rounded-lg bg-danger/8 px-3 py-2.5 text-small font-semibold text-danger"
+              tabIndex={-1}
+              className="flex items-start gap-2 rounded-lg bg-status-held-bg px-3 py-2.5 text-small font-semibold text-status-held-ink"
             >
-              <CircleAlert aria-hidden className="size-4.5 shrink-0" />
-              이미 있는 예약과 겹쳐요. 시간을 바꿔 주세요.
+              <CircleAlert aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+              {hourRangeLabel(draft.from, draft.to)}에 방금 다른 예약이 들어왔어요. 손님께 다른
+              시간을 여쭤 주세요.
             </div>
-          )
-        )}
-        <ChoiceChips
-          label="어디서 받은 예약인가요?"
-          value={source}
-          onChange={setSource}
-          options={SOURCE_OPTIONS}
-        />
-        <div className="grid grid-cols-[1fr_1.4fr] gap-3">
-          <TextField
-            label="이름 (선택)"
-            value={name}
-            onChange={setName}
-            placeholder="손님 이름"
-            maxLength={30}
+          ) : (
+            isClash && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-lg bg-danger/8 px-3 py-2.5 text-small font-semibold text-danger"
+              >
+                <CircleAlert aria-hidden className="size-4.5 shrink-0" />
+                이미 있는 예약과 겹쳐요. 시간을 바꿔 주세요.
+              </div>
+            )
+          )}
+          <ChoiceChips
+            label="어디서 받은 예약인가요?"
+            value={source}
+            onChange={setSource}
+            options={SOURCE_OPTIONS}
           />
-          <TextField
-            label="메모 (선택)"
-            value={memo}
-            onChange={setMemo}
-            placeholder="예: 네이버 예약번호"
-            maxLength={500}
-          />
+          <div className="grid grid-cols-[1fr_1.4fr] gap-3">
+            <TextField
+              label="이름 (선택)"
+              value={name}
+              onChange={setName}
+              placeholder="손님 이름"
+              maxLength={30}
+            />
+            <TextField
+              label="메모 (선택)"
+              value={memo}
+              onChange={setMemo}
+              placeholder="예: 네이버 예약번호"
+              maxLength={500}
+            />
+          </div>
         </div>
-      </div>
-      <div className="flex shrink-0 gap-2 border-t border-rule px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:px-4 lg:pb-3">
-        <Dialog.Close
-          className={buttonVariants({ variant: 'outline', className: 'flex-1 lg:flex-none' })}
-        >
-          취소
-        </Dialog.Close>
-        <Button className="flex-2 lg:flex-none" disabled={!canSave} onClick={handleSave}>
-          {save.isPending && <LoaderCircle aria-hidden className="size-4.5 animate-spin" />}
-          확정으로 저장
-        </Button>
-      </div>
+        <div className="flex shrink-0 gap-2 border-t border-rule px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:px-4 lg:pb-3">
+          <Dialog.Close
+            type="button"
+            className={buttonVariants({ variant: 'outline', className: 'flex-1 lg:flex-none' })}
+          >
+            취소
+          </Dialog.Close>
+          <Button type="submit" className="flex-2 lg:flex-none" disabled={!canSave}>
+            {save.isPending && <LoaderCircle aria-hidden className="size-4.5 animate-spin" />}
+            확정으로 저장
+          </Button>
+        </div>
+      </form>
     </>
   );
 }
 
-/** 시작·끝 시각과 −/+. 눌러도 초점이 그 버튼에 남는다 (창을 다시 그리지 않는다) */
+/**
+ * 시작·끝 시각과 −/+. 눌러도 초점이 그 버튼에 남는다 (창을 다시 그리지 않는다).
+ * 끝에 닿으면 버튼은 aria-disabled로 알린다 (disabled면 초점이 사라진다).
+ */
 function HourStepper({
   edge,
   label,
   hour,
+  canEarlier,
+  canLater,
   onStep,
 }: {
   edge: keyof HourSpan;
   label: string;
   hour: number;
+  canEarlier: boolean;
+  canLater: boolean;
   onStep: (edge: keyof HourSpan, delta: number) => void;
 }) {
   const step = buttonVariants({
     variant: 'outline',
     size: 'icon',
-    className: 'size-touch-min lg:size-9',
+    className: 'size-touch-min aria-disabled:cursor-not-allowed aria-disabled:opacity-40 lg:size-9',
   });
   return (
     <fieldset className="m-0 flex items-center gap-1.5 border-0 p-0">
@@ -331,19 +372,22 @@ function HourStepper({
       <button
         type="button"
         aria-label={`${label} 한 시간 당기기`}
+        aria-disabled={!canEarlier || undefined}
         className={step}
-        onClick={() => onStep(edge, -1)}
+        onClick={() => canEarlier && onStep(edge, -1)}
       >
         <Minus aria-hidden className="size-4" />
       </button>
-      <output className="min-w-[3.2em] text-center text-body font-bold tabular-nums">
+      {/* 바뀐 시각은 아래 "N시간 · 금액" 한 줄만 읽어 준다 (두 번 읽지 않게) */}
+      <span className="min-w-[3.2em] text-center text-body font-bold tabular-nums">
         {hourLabel(hour)}
-      </output>
+      </span>
       <button
         type="button"
         aria-label={`${label} 한 시간 미루기`}
+        aria-disabled={!canLater || undefined}
         className={step}
-        onClick={() => onStep(edge, 1)}
+        onClick={() => canLater && onStep(edge, 1)}
       >
         <Plus aria-hidden className="size-4" />
       </button>

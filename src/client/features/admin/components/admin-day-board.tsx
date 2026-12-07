@@ -15,7 +15,6 @@ import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { useBoardSelection } from '../hooks/use-board-selection';
-import type { QuickAnchor } from '../stores/quick-booking-store';
 import {
   BOARD_HOURS,
   bookingText,
@@ -42,8 +41,8 @@ export type AdminDayBoardProps = {
   /** 빠른 입력 창에서 고르고 있는 범위 (이 날짜일 때만). 창이 열려 있으면 검은 막대로 보인다 */
   draft: (HourSpan & { roomId: string }) | null;
   isDraftOpen: boolean;
-  /** 빈 칸을 고르면: 방, 범위, 입력 창을 붙일 자리, 닫은 뒤 초점을 돌려줄 칸 */
-  onPickRange: (roomId: string, span: HourSpan, anchor: QuickAnchor, cell: HTMLElement) => void;
+  /** 빈 칸을 고르면: 방, 범위, 닫은 뒤 초점을 돌려줄 칸 */
+  onPickRange: (roomId: string, span: HourSpan, cell: HTMLElement) => void;
   /** 아트홀 빈 칸을 눌렀을 때 */
   onInquiryCell: () => void;
 };
@@ -110,18 +109,11 @@ export function AdminDayBoard({
 
   function pick(rowIndex: number, span: HourSpan) {
     const row = rows[rowIndex];
-    const firstCol = row?.cells.findIndex((c) => c.hour === span.from) ?? -1;
-    const first = cellAt({ row: rowIndex, col: firstCol });
-    const last = cellAt({ row: rowIndex, col: firstCol + (span.to - span.from) - 1 }) ?? first;
-    if (!row || !first || !last) return;
-    const start = first.getBoundingClientRect();
-    setFocus({ row: rowIndex, col: firstCol });
-    onPickRange(
-      row.room.id,
-      span,
-      { left: start.left, top: start.top, bottom: last.getBoundingClientRect().bottom },
-      first,
-    );
+    const col = row?.cells.findIndex((c) => c.hour === span.from) ?? -1;
+    const first = cellAt({ row: rowIndex, col });
+    if (!row || !first) return;
+    setFocus({ row: rowIndex, col });
+    onPickRange(row.room.id, span, first);
   }
 
   function activate(row: BoardRow, cell: BoardCell) {
@@ -145,7 +137,8 @@ export function AdminDayBoard({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      handleClick({ shiftKey: false }, rowIndex, cell);
+      const row = rows[rowIndex];
+      if (row) activate(row, cell);
       return;
     }
     if (!next) return;
@@ -162,7 +155,11 @@ export function AdminDayBoard({
   return (
     <div
       style={{ ['--hours' as string]: BOARD_HOURS }}
-      className="relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]"
+      className={cn(
+        'relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]',
+        // 끄는 동안 글자가 선택되지 않게
+        selection.pickingSpan && 'select-none',
+      )}
     >
       <div
         ref={scrollRef}
@@ -248,7 +245,9 @@ export function AdminDayBoard({
                         onPointerDown={(event) =>
                           selection.handlePointerDown(event, rowIndex, cell)
                         }
-                        onPointerEnter={() => selection.handlePointerEnter(rowIndex, cell)}
+                        onPointerEnter={(event) =>
+                          selection.handlePointerEnter(event, rowIndex, cell)
+                        }
                       >
                         {bar && (
                           <BoardBookingBar
@@ -349,7 +348,7 @@ function BoardCellView({
   onClick: (event: { shiftKey: boolean }) => void;
   onKeyDown: (event: KeyboardEvent) => void;
   onPointerDown: (event: PointerEvent) => void;
-  onPointerEnter: () => void;
+  onPointerEnter: (event: PointerEvent) => void;
   children?: ReactNode;
 }) {
   const isFree = cell.state === 'free';
