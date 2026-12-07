@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { ADMIN_NAV, type AdminNavCounts } from '../constants';
-import { NavCount } from './nav-count';
+import { NavCount, NavCountLabel } from './nav-count';
 
 export type AdminShellDesktopProps = {
   studioName: string;
@@ -32,7 +32,10 @@ export function AdminShellDesktop({ studioName, email, counts, children }: Admin
             className="flex h-touch-min items-center gap-2.5 rounded-md px-3 text-sub font-medium text-ink hover:bg-surface data-[status=active]:bg-surface data-[status=active]:font-bold"
           >
             <Icon aria-hidden className="size-5" />
-            <span className="flex-1">{longLabel}</span>
+            <span className="flex-1">
+              {longLabel}
+              <NavCountLabel count={counts?.[to]} />
+            </span>
             <NavCount count={counts?.[to]} />
           </Link>
         ))}

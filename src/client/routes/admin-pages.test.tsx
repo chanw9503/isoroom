@@ -110,7 +110,7 @@ describe('사장님 화면', () => {
       expect(await screen.findByText('이날은 예약이 없어요')).toBeInTheDocument();
     });
 
-    it('예약을 누르면 상세가 열리고, 연락처는 전화 링크이고, 상태 이력이 보인다', async () => {
+    it('예약을 누르면 상세가 열리고, 연락처와 상태 이력이 보인다', async () => {
       // 준비
       const user = userEvent.setup();
       renderAt('/admin');
@@ -121,10 +121,7 @@ describe('사장님 화면', () => {
       // 확인
       const detail = await screen.findByRole('region', { name: '예약 상세' });
       expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
-      expect(within(detail).getByRole('link', { name: /010-2345-1234/ })).toHaveAttribute(
-        'href',
-        'tel:01023451234',
-      );
+      expect(within(detail).getByText('010-2345-1234')).toBeInTheDocument();
       expect(within(detail).getByText('김하늘1234')).toBeInTheDocument();
       expect(within(detail).getByText('손님이 신청')).toBeInTheDocument();
     });

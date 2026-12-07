@@ -19,11 +19,25 @@ export type PendingListProps = {
 /** 입금 대기 목록. 폰은 줄마다 아래에 넓은 버튼, PC는 한 줄 표처럼 (시안 A3·B2) */
 export function PendingList({ bookings, clock, onConfirm }: PendingListProps) {
   return (
-    <ul aria-label="입금 대기 목록" className="border-t border-rule">
-      {bookings.map((booking) => (
-        <PendingRow key={booking.id} booking={booking} clock={clock} onConfirm={onConfirm} />
-      ))}
-    </ul>
+    <>
+      {/* PC에서만 보이는 열 제목. 각 줄이 값을 그대로 읽어 주므로 읽기 프로그램에서는 숨긴다 */}
+      <div
+        aria-hidden
+        data-testid="pending-columns"
+        className="hidden border-b border-rule px-2 pb-2 text-caption text-ink-muted lg:grid lg:grid-cols-[minmax(10rem,1.2fr)_2fr_8rem_9rem_auto] lg:items-end lg:gap-3"
+      >
+        <span>보낼 때 이름</span>
+        <span>방 · 일시</span>
+        <span className="text-right">금액</span>
+        <span className="text-right">기한</span>
+        <span className="w-[5.5rem]" />
+      </div>
+      <ul aria-label="입금 대기 목록" className="border-t border-rule lg:border-t-0">
+        {bookings.map((booking) => (
+          <PendingRow key={booking.id} booking={booking} clock={clock} onConfirm={onConfirm} />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -60,6 +74,7 @@ function PendingRow({
       <Button
         className="col-span-2 mt-2.5 w-full lg:order-5 lg:col-span-1 lg:mt-0 lg:w-auto"
         size="default"
+        aria-label={`${name} 입금 확인`}
         onClick={() => onConfirm(booking)}
       >
         입금 확인

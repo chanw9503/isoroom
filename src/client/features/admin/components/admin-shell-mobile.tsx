@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { ADMIN_NAV, type AdminNavCounts } from '../constants';
-import { NavCount } from './nav-count';
+import { NavCount, NavCountLabel } from './nav-count';
 
 export type AdminShellMobileProps = {
   /** 메뉴 옆 건수 (입금 대기 등) */
@@ -33,6 +33,7 @@ export function AdminShellMobile({ counts, children }: AdminShellMobileProps) {
               <NavCount count={counts?.[to]} className="absolute -top-1.5 -right-2.5" />
             </span>
             {label}
+            <NavCountLabel count={counts?.[to]} />
           </Link>
         ))}
       </nav>
