@@ -90,4 +90,40 @@ test.describe('예약 신청과 입금 안내', () => {
         .first(),
     ).toBeVisible();
   });
+
+  test('손님이 신청한 예약을 사장님이 입금 확인하면 손님 화면이 "확정"이 된다', async ({
+    page,
+  }, testInfo) => {
+    // 준비: 손님이 신청한다 (로컬·CI는 사장님 화면 인증을 건너뛴다, ADR 31)
+    const room = ROOM_BY_PROJECT[testInfo.project.name] ?? ROOM_BY_PROJECT.desktop!;
+    await page.route('https://challenges.cloudflare.com/turnstile/**', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),
+    );
+    const last4 = randomDigits(4);
+    await page.goto(`/rooms/${room.id}/time`);
+    await pickLaterDay(page);
+    await pickFirstFreeHour(page);
+    await page.getByLabel('입금자명').fill('확인손님');
+    await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${last4}`);
+    await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('button', { name: '예약 신청하기' }).click();
+    await expect(page.getByRole('heading', { name: /원을 입금해 주세요$/ })).toBeVisible();
+    const bookingUrl = page.url();
+
+    // 실행: 사장님이 입금 대기에서 연락처 끝 4자리로 찾아 입금을 확인한다
+    await page.goto('/admin/pending');
+    await page.getByRole('searchbox', { name: '이름 또는 연락처 끝 4자리' }).fill(last4);
+    const list = page.getByRole('list', { name: '입금 대기 목록' });
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await list.getByRole('button', { name: '입금 확인' }).click();
+    await page
+      .getByRole('alertdialog', { name: /입금을 확인했나요\?$/ })
+      .getByRole('button', { name: '입금 확인' })
+      .click();
+    await expect(page.getByText(/님 예약을 확정했어요$/)).toBeVisible();
+
+    // 확인: 손님 화면이 확정으로 바뀐다
+    await page.goto(bookingUrl);
+    await expect(page.getByRole('heading', { name: '예약이 확정됐어요' })).toBeVisible();
+  });
 });
