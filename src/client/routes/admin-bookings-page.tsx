@@ -14,14 +14,15 @@ import { AdminDayBoard } from '../features/admin/components/admin-day-board';
 import { BoardSummary } from '../features/admin/components/board-summary';
 import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
+import { UrgentPendingCard } from '../features/admin/components/urgent-pending-card';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
-import { livePending } from '../features/admin/utils/pending';
+import { deadlineLeft, livePending } from '../features/admin/utils/pending';
 import { isQuickDate, QUICK_WINDOW_DAYS } from '../features/admin/utils/quick';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
 import { useNow } from '../hooks/use-now';
-import { dateLabel, monthDayLabel, remainingLabel } from '../lib/kst-format';
+import { dateLabel, monthDayLabel } from '../lib/kst-format';
 
 /** 예약 확인: 방 × 시간 예약판 (ADR 33). 고른 날짜와 열린 예약은 주소(`?date=&selected=`)에 남는다. */
 export function AdminBookingsPage() {
@@ -131,10 +132,13 @@ export function AdminBookingsPage() {
             dayCount={rows.reduce((sum, row) => sum + row.bars.length, 0)}
             pendingCount={livePendings.length}
             urgentLeft={
-              urgent?.depositDeadlineAt ? remainingLabel(clock, urgent.depositDeadlineAt) : null
+              urgent?.depositDeadlineAt ? deadlineLeft(clock, urgent.depositDeadlineAt) : null
             }
             freeNow={isToday ? freeRoomsNow(rows, clock) : null}
           />
+        )}
+        {!isDesktop && urgent && (
+          <UrgentPendingCard booking={urgent} clock={clock} boardDate={date} />
         )}
         {day.isError || rooms.isError ? (
           <LoadFailed

@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -90,7 +90,8 @@ describe('사장님 화면', () => {
 
       // 확인
       const pending = await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ });
-      expect(within(pending).getByText('입금 대기 · 3시간 35분 남음')).toBeInTheDocument();
+      // 막대 색이 입금 대기를 알리므로 글은 남은 시간만
+      expect(within(pending).getByText('3시간 35분 남음 · 18:30까지')).toBeInTheDocument();
       const confirmed = screen.getByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
       expect(within(confirmed).getByText('10:00~12:00 · 네이버')).toBeInTheDocument();
     });
@@ -102,7 +103,9 @@ describe('사장님 화면', () => {
       // 확인
       expect(await screen.findByText('오늘 3건')).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: /입금 대기 1건 · 가장 급한 것 3시간 35분 남음/ }),
+        screen.getByRole('link', {
+          name: /입금 대기 1건 · 가장 급한 것 3시간 35분 남음 · 18:30까지/,
+        }),
       ).toHaveAttribute('href', '/admin/pending');
       expect(screen.getByText(/지금 넣을 수 있는 방/)).toBeInTheDocument();
     });
@@ -260,6 +263,63 @@ describe('사장님 화면', () => {
       expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
       expect(screen.getByRole('grid', { name: /방별 시간표/ })).toBeInTheDocument();
       expect(screen.getByRole('navigation', { name: '사장님 메뉴' })).toBeInTheDocument();
+    });
+  });
+  describe('급한 입금 대기와 막대 요약', () => {
+    it('폰에서는 판 위에 가장 급한 입금 대기 카드가 있고, 누르면 그 예약 상세가 열린다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+      const card = await screen.findByRole('link', { name: /^가장 급한 입금 대기/ });
+      // 막대와 같은 이름, 보고 있는 날짜면 날짜는 빼고 두 줄로
+      expect(card).toHaveTextContent('김하늘 · 피아노 1 19:00~21:00');
+      expect(card).not.toHaveTextContent('김하늘1234');
+      expect(card).not.toHaveTextContent('12월');
+      expect(card).toHaveTextContent('3시간 35분 남음 · 18:30까지');
+
+      // 실행
+      await user.click(card);
+
+      // 확인
+      const detail = await screen.findByRole('region', { name: '예약 상세' });
+      expect(within(detail).getByRole('heading', { name: '김하늘' })).toBeInTheDocument();
+    });
+
+    it('PC에서는 급한 입금 대기 카드가 없다 (요약 줄에 있다)', async () => {
+      // 준비
+      useDesktopWidth();
+
+      // 실행
+      renderAt('/admin');
+      await screen.findByRole('grid', { name: /방별 시간표/ });
+
+      // 확인
+      expect(screen.queryByRole('link', { name: /^가장 급한 입금 대기/ })).not.toBeInTheDocument();
+    });
+
+    it('PC에서 막대 위에 마우스를 올리면 이름·출처·시간·금액·상태 요약이 뜨고, Esc로 사라진다', async () => {
+      // 준비
+      useDesktopWidth();
+      const user = userEvent.setup();
+      renderAt('/admin');
+      const bar = await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ });
+
+      // 실행
+      await user.hover(bar);
+
+      // 확인
+      const tip = await screen.findByRole('tooltip');
+      expect(tip).toHaveTextContent('김하늘');
+      expect(tip).toHaveTextContent('웹');
+      expect(tip).toHaveTextContent('19:00~21:00');
+      expect(tip).toHaveTextContent('16,000원');
+      expect(tip).toHaveTextContent('입금 대기 · 3시간 35분 남음 · 18:30까지');
+
+      // 실행
+      await user.keyboard('{Escape}');
+
+      // 확인
+      await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
     });
   });
 });

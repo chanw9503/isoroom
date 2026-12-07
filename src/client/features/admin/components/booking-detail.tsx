@@ -4,11 +4,13 @@ import type { ReactNode } from 'react';
 import type { AdminBookingDetail } from '@shared/schemas/admin';
 import { kstTimeOf, type Clock } from '@shared/time/kst';
 
-import { dateLabel, deadlineLabel, hourLabel, remainingLabel } from '@client/lib/kst-format';
+import { cn } from '@client/lib/cn';
+import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 import { buttonVariants } from '@client/components/ui/button';
 
 import { eventLabel, nameLabel, phoneLabel, SOURCE_LABEL } from '../utils/format';
+import { leftTone, pendingLeft } from '../utils/pending';
 import { AdminStatusBadge } from './admin-status-badge';
 
 export type BookingDetailProps = {
@@ -21,10 +23,7 @@ export type BookingDetailProps = {
 
 /** 예약 상세: 손님 정보, 일시, 금액, 입금자명, 출처, 상태 이력 */
 export function BookingDetail({ booking, clock, leading, actions }: BookingDetailProps) {
-  const left =
-    booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
-      ? remainingLabel(clock, booking.depositDeadlineAt)
-      : null;
+  const left = pendingLeft(booking, clock);
 
   return (
     <section aria-label="예약 상세" className="flex flex-1 flex-col">
@@ -34,12 +33,11 @@ export function BookingDetail({ booking, clock, leading, actions }: BookingDetai
         <AdminStatusBadge status={booking.status} />
       </header>
 
-      {left && booking.depositDeadlineAt !== null && (
+      {left && (
         <p className="mx-5 flex items-center gap-2.5 rounded-xl bg-status-held-bg px-4 py-3.5 text-sub">
-          <Clock3 aria-hidden className="size-5 text-status-held-ink" />
+          <Clock3 aria-hidden className={cn('size-5', leftTone(left.isUrgent))} />
           <span>
-            입금 기한 <b>{deadlineLabel(clock, booking.depositDeadlineAt).replace('까지', '')}</b> ·{' '}
-            <b className="text-status-held-ink">{left}</b>
+            입금 기한 <b className={leftTone(left.isUrgent)}>{left.label}</b>
           </span>
         </p>
       )}

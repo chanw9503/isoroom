@@ -104,8 +104,8 @@ describe('사장님 입금 대기', () => {
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['이도윤5521', '김하늘1234']);
     expect(within(rows[0]!).getByText('24,000원')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('관현악 A · 12월 9일 (수) 14:00~16:00')).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('1시간 50분 남음')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('3시간 35분 남음')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText('1시간 50분 남음 · 16:45까지')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('3시간 35분 남음 · 18:30까지')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '입금 대기', level: 1 })).toBeInTheDocument();
   });
 

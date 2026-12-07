@@ -2,13 +2,12 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock } from '@shared/time/kst';
 
 import { Button } from '@client/components/ui/button';
-import { dateLabel, deadlineLabel, hourLabel, remainingLabel } from '@client/lib/kst-format';
+import { cn } from '@client/lib/cn';
+import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { payerLabel } from '../utils/format';
-
-/** 이보다 많이 남았으면 "오늘 21:00까지"처럼 기한 시각으로 보여준다 */
-const SHOW_CLOCK_AFTER_MS = 6 * 60 * 60_000;
+import { deadlineLeft, leftTone } from '../utils/pending';
 
 export type PendingListProps = {
   bookings: AdminBooking[];
@@ -51,9 +50,8 @@ function PendingRow({
   onConfirm: (booking: AdminBooking) => void;
 }) {
   const name = payerLabel(booking);
-  const deadline = booking.depositDeadlineAt ?? 0;
-  const isFarDeadline = deadline - clock.now() > SHOW_CLOCK_AFTER_MS;
-  const left = isFarDeadline ? deadlineLabel(clock, deadline) : remainingLabel(clock, deadline);
+  const left =
+    booking.depositDeadlineAt === null ? null : deadlineLeft(clock, booking.depositDeadlineAt);
 
   return (
     <li
@@ -68,8 +66,13 @@ function PendingRow({
         {booking.roomName} · {dateLabel(booking.date)} {hourLabel(booking.startHour)}~
         {hourLabel(booking.endHour)}
       </span>
-      <span className="text-right text-small font-semibold text-status-held-ink lg:order-4">
-        {left}
+      <span
+        className={cn(
+          'text-right text-small font-semibold lg:order-4',
+          leftTone(left?.isUrgent ?? false),
+        )}
+      >
+        {left?.label}
       </span>
       <Button
         className="col-span-2 mt-2.5 w-full lg:order-5 lg:col-span-1 lg:mt-0 lg:w-auto"
