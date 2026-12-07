@@ -1,57 +1,74 @@
 import { describe, expect, it } from 'vitest';
 
 import { adminBookingOf } from '../../../test/msw/handlers';
-import { bookingsByCell, weekDates, weekStartOf } from './week';
+import { weekCell, weekCellLabel, weekDates } from './week';
 
-describe('사장님 주간 표', () => {
-  describe('주의 시작', () => {
-    it('월요일이면 그날, 일요일이면 앞 월요일이 주의 시작이다', () => {
-      // 확인: 12/7은 월요일, 12/13은 일요일
-      expect(weekStartOf('2026-12-07')).toBe('2026-12-07');
-      expect(weekStartOf('2026-12-13')).toBe('2026-12-07');
-      expect(weekStartOf('2026-12-10')).toBe('2026-12-07');
-    });
-
-    it('주가 달을 넘어가도 이어진 7일을 준다', () => {
-      // 확인
-      expect(weekDates('2026-12-28')).toEqual([
-        '2026-12-28',
-        '2026-12-29',
-        '2026-12-30',
-        '2026-12-31',
-        '2027-01-01',
-        '2027-01-02',
-        '2027-01-03',
-      ]);
-    });
+describe('사장님 주 보기', () => {
+  it('보는 날부터 이어진 7일을 준다 (달을 넘어가도)', () => {
+    // 확인
+    expect(weekDates('2026-12-28')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
   });
 
-  describe('칸 배치', () => {
-    it('예약을 방·날짜 칸에 시작 시각순으로 넣는다', () => {
-      // 준비
-      const late = adminBookingOf({ id: 'late', startHour: 19 });
-      const early = adminBookingOf({ id: 'early', startHour: 10 });
-      const otherDay = adminBookingOf({ id: 'other', date: '2026-12-08' });
+  it('그 방 그날의 12시간을 확정·입금 대기·빈 칸으로 나눈다 (취소·만료와 다른 방·다른 날은 빈 칸)', () => {
+    // 준비: 피아노 1, 12/7. 10~12 확정, 19~21 입금 대기
+    const bookings = [
+      adminBookingOf({ id: 'c', status: 'confirmed', startHour: 10, endHour: 12 }),
+      adminBookingOf({ id: 'p', status: 'pending_payment', startHour: 19, endHour: 21 }),
+      adminBookingOf({ id: 'x', status: 'cancelled', startHour: 14, endHour: 15 }),
+      adminBookingOf({ id: 'e', status: 'expired', startHour: 15, endHour: 16 }),
+      adminBookingOf({ id: 'o', roomId: 'a', status: 'confirmed', startHour: 12, endHour: 13 }),
+      adminBookingOf({ id: 'd', date: '2026-12-08', status: 'confirmed', startHour: 16 }),
+    ];
 
-      // 실행
-      const cells = bookingsByCell([late, otherDay, early]);
+    // 실행
+    const { strip } = weekCell(bookings, 'p1', '2026-12-07');
 
-      // 확인
-      expect(cells.get('p1|2026-12-07')?.map((b) => b.id)).toEqual(['early', 'late']);
-      expect(cells.get('p1|2026-12-08')?.map((b) => b.id)).toEqual(['other']);
-      expect(cells.get('a|2026-12-07')).toBeUndefined();
-    });
+    // 확인: 10시부터 21시까지 12칸
+    expect(strip).toEqual([
+      'busy', // 10
+      'busy', // 11
+      'free', // 12
+      'free', // 13
+      'free', // 14 취소
+      'free', // 15 만료
+      'free', // 16
+      'free', // 17
+      'free', // 18
+      'held', // 19
+      'held', // 20
+      'free', // 21
+    ]);
+  });
 
-    it('취소·만료된 예약은 칸에 넣지 않는다 (그 시간은 비어 있다)', () => {
-      // 준비
-      const cancelled = adminBookingOf({ id: 'c', status: 'cancelled' });
-      const expired = adminBookingOf({ id: 'e', status: 'expired' });
+  it('"N건 · N시간 · 대기 N"으로 센다', () => {
+    // 준비
+    const bookings = [
+      adminBookingOf({ id: 'c', status: 'confirmed', startHour: 10, endHour: 12 }),
+      adminBookingOf({ id: 'p', status: 'pending_payment', startHour: 19, endHour: 21 }),
+    ];
 
-      // 실행
-      const cells = bookingsByCell([cancelled, expired]);
+    // 실행
+    const cell = weekCell(bookings, 'p1', '2026-12-07');
 
-      // 확인
-      expect(cells.size).toBe(0);
-    });
+    // 확인
+    expect(cell).toMatchObject({ count: 2, hours: 4, pending: 1 });
+    expect(weekCellLabel(cell)).toBe('2건 · 4시간 · 대기 1');
+  });
+
+  it('입금 대기가 없으면 "N건 · N시간", 예약이 없으면 "비어 있음"이다', () => {
+    // 준비
+    const confirmed = adminBookingOf({ status: 'confirmed', startHour: 10, endHour: 11 });
+
+    // 실행 · 확인
+    expect(weekCellLabel(weekCell([confirmed], 'p1', '2026-12-07'))).toBe('1건 · 1시간');
+    expect(weekCellLabel(weekCell([], 'p1', '2026-12-07'))).toBe('비어 있음');
   });
 });

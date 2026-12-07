@@ -265,6 +265,64 @@ describe('사장님 화면', () => {
       expect(screen.getByRole('navigation', { name: '사장님 메뉴' })).toBeInTheDocument();
     });
   });
+  describe('주 보기', () => {
+    it('"주"를 누르면 보는 날부터 7일을 방마다 한 칸씩 "N건 · N시간 · 대기 N"으로 보이고, 주소에 남는다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      const queries = captureListQueries();
+      const { router } = renderAt('/admin');
+      await screen.findByRole('grid', { name: /방별 시간표/ });
+
+      // 실행
+      await user.click(screen.getByRole('button', { name: '주' }));
+
+      // 확인
+      const week = await screen.findByRole('table', { name: /주간 예약, 12월 7일 \(월\)부터 7일/ });
+      expect(
+        within(week).getByRole('button', { name: '피아노 1 12월 7일 (월) 2건 · 4시간 · 대기 1' }),
+      ).toBeInTheDocument();
+      expect(
+        within(week).getByRole('button', { name: '관현악 A 12월 13일 (일) 비어 있음' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '주' })).toHaveAttribute('aria-pressed', 'true');
+      expect(router.state.location.search).toMatchObject({ view: 'week' });
+      expect(queries).toContain('?from=2026-12-07&to=2026-12-13');
+    });
+
+    it('주 보기 칸을 누르면 그날 하루 판이 열리고 주소의 날짜가 바뀐다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      const { router } = renderAt('/admin?view=week');
+      const cell = await screen.findByRole('button', {
+        name: /^관현악 A 12월 9일 \(수\) 1건 · 2시간$/,
+      });
+
+      // 실행
+      await user.click(cell);
+
+      // 확인
+      expect(
+        await screen.findByRole('grid', { name: '방별 시간표, 12월 9일 (수)' }),
+      ).toBeInTheDocument();
+      expect(router.state.location.search).toEqual({ date: '2026-12-09' });
+    });
+
+    it('주 보기에서 다음을 누르면 7일 뒤로 간다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin?view=week');
+      await screen.findByRole('table', { name: /주간 예약/ });
+
+      // 실행
+      await user.click(screen.getByRole('button', { name: '다음 주' }));
+
+      // 확인
+      expect(
+        await screen.findByRole('table', { name: /주간 예약, 12월 14일 \(월\)부터 7일/ }),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe('급한 입금 대기와 막대 요약', () => {
     it('폰에서는 판 위에 가장 급한 입금 대기 카드가 있고, 누르면 그 예약 상세가 열린다', async () => {
       // 준비
