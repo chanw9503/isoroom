@@ -24,6 +24,16 @@ describe('입금 기한 표시', () => {
     expect(deadlineLabel(clock, slotStartAt('2026-12-07', 10))).toBe('내일 10:00까지');
   });
 
+  it('오늘을 빼라고 하면 오늘은 "18:00까지", 내일은 그대로 "내일 10:00까지"로 쓴다', () => {
+    // 실행 · 확인
+    expect(deadlineLabel(clock, slotStartAt('2026-12-06', 18), { omitToday: true })).toBe(
+      '18:00까지',
+    );
+    expect(deadlineLabel(clock, slotStartAt('2026-12-07', 10), { omitToday: true })).toBe(
+      '내일 10:00까지',
+    );
+  });
+
   it('그 뒤면 날짜와 요일을 쓴다', () => {
     // 실행 · 확인
     expect(deadlineLabel(clock, slotStartAt('2026-12-09', 10))).toBe('12월 9일 (수) 10:00까지');
