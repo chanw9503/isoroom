@@ -8,6 +8,7 @@ import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { CAMERA_FOV, ORBIT_LIMITS, cameraFit, orbitPosition } from './camera-fit';
 import { renderSettings } from './device-tier';
 import { createFrameMeter, nextDpr, type FrameMeter } from './frame-meter';
+import { introSwayAzimuth } from './intro-sway';
 import { SCENE_BACKGROUND } from './materials';
 import { buildPlayer } from './player-model';
 import { PLAYER_FPS, choosePlayer, poseWeights, shouldAnimate } from './player-pose';
@@ -92,8 +93,12 @@ function RoomModel({ room }: { room: SceneRoom }) {
   return <primitive object={model} />;
 }
 
+/** 이번 방문에 처음 뜰 때 흔들기를 했는지 (방을 옮겨 다녀도 한 번만) */
+let hasSwayed = false;
+
 /**
- * 돌려 보기. 폰은 두 손가락(돌리기·당기기), 한 손가락은 페이지 스크롤에 양보한다.
+ * 돌려 보기. 폰은 한 손가락을 옆으로 밀면 돌고, 위아래로 밀면 페이지가 스크롤된다 (`touch-action: pan-y`).
+ * 폰에서는 위아래 각도를 고정해서, 스크롤하려고 민 손가락이 방을 기울이지 않게 한다. 두 손가락은 당겨 보기.
  * PC는 끌어서 돌리고, 3D 위에서 휠을 굴리면 당겨 본다 (3D 밖에서는 페이지 스크롤).
  * 처음 자리는 방 전체가 보이는 "비스듬히" 각도이고, 방을 바꾸면 다시 맞춘다.
  */
@@ -112,9 +117,10 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     orbit.enableDamping = false;
     orbit.minAzimuthAngle = ORBIT_LIMITS.minAzimuth;
     orbit.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuth;
-    orbit.minPolarAngle = ORBIT_LIMITS.minPolar;
-    orbit.maxPolarAngle = ORBIT_LIMITS.maxPolar;
-    orbit.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE };
+    const isTouch = matchMedia('(pointer: coarse)').matches;
+    orbit.minPolarAngle = isTouch ? ORBIT_LIMITS.polar : ORBIT_LIMITS.minPolar;
+    orbit.maxPolarAngle = isTouch ? ORBIT_LIMITS.polar : ORBIT_LIMITS.maxPolar;
+    orbit.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_ROTATE };
     // OrbitControls가 'none'으로 바꾸므로 세로 스크롤을 다시 허용한다
     element.style.touchAction = 'pan-y';
     const redraw = () => invalidate();
@@ -146,6 +152,41 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     orbit.update();
     invalidate();
   }, [getState, roomId, width, depth, aspect]);
+
+  // 처음 뜰 때 방을 좌우로 한 번 흔든다 (사진이 아니라 3D라는 표시). 손님이 만지면 바로 멈춘다
+  useEffect(() => {
+    const orbit = controlsRef.current;
+    if (!orbit || hasSwayed) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    hasSwayed = true;
+    const { camera, invalidate } = getState();
+    const distance = camera.position.distanceTo(orbit.target);
+    const polar = orbit.getPolarAngle();
+    const base = orbit.getAzimuthalAngle();
+    const startedAt = performance.now();
+    let frame = 0;
+    const stop = () => cancelAnimationFrame(frame);
+    const step = () => {
+      const azimuth = introSwayAzimuth(base, performance.now() - startedAt);
+      const isLive = !document.hidden && !getState().gl.getContext().isContextLost();
+      if (azimuth === null || !isLive) {
+        camera.position.set(...orbitPosition(orbit.target.toArray(), distance, base, polar));
+        orbit.update();
+        invalidate();
+        return;
+      }
+      camera.position.set(...orbitPosition(orbit.target.toArray(), distance, azimuth, polar));
+      orbit.update();
+      invalidate();
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    orbit.addEventListener('start', stop);
+    return () => {
+      stop();
+      orbit.removeEventListener('start', stop);
+    };
+  }, [getState]);
 
   return null;
 }
