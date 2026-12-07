@@ -101,11 +101,11 @@ export function AdminWeekTable({
                       aria-label={`${room.name} ${dateLabel(date)} 빠른 입력`}
                       onClick={() => onQuickEntry(room.id, date)}
                       className={cn(
-                        'flex h-8 items-center justify-center rounded-sm text-ink-muted opacity-0 group-hover:opacity-100 hover:bg-surface focus-visible:opacity-100',
+                        'flex min-h-touch-min items-center justify-center rounded-sm text-ink-muted hover:bg-surface hover:text-ink',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                       )}
                     >
-                      <Plus aria-hidden className="size-4" />
+                      <Plus aria-hidden className="size-4.5" />
                     </button>
                   )}
                 </div>

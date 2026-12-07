@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { CircleAlert, Info, LoaderCircle } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { QUICK_SOURCES, type AdminBooking } from '@shared/schemas/admin';
-import { addDays, todayOf, weekdayOf, type KstDate } from '@shared/time/kst';
+import { addDays, kstTimeOf, todayOf, weekdayOf, type KstDate } from '@shared/time/kst';
 
 import { ApiError } from '@client/api/api-client';
 import { roomQueries } from '@client/api/queries/room-queries';
@@ -65,6 +65,12 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
   const [shownTaken, setShownTaken] = useState<AdminBooking | null>(null);
   const [slotTaken, setSlotTaken] = useState<HourRange | null>(null);
   const isSubmitting = useRef(false);
+  const slotTakenRef = useRef<HTMLDivElement>(null);
+
+  // 방금 찬 시간 안내가 뜨면 포커스를 옮긴다 (저장 버튼이 막혀 포커스가 사라지지 않게)
+  useEffect(() => {
+    if (slotTaken) slotTakenRef.current?.focus();
+  }, [slotTaken]);
 
   const roomList = useQuery(roomQueries.list());
   const day = useQuery({ ...adminQueries.byDate(date), placeholderData: keepPreviousData });
@@ -172,17 +178,23 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
         ? 'tomorrow'
         : 'other';
   const isOtherDate = dateChoice === 'other' && !isCalendarOpen;
+  const now = kstTimeOf(clock.now());
+  const nowLabel = `${String(now.hour).padStart(2, '0')}:${String(now.minute).padStart(2, '0')}`;
+  const canSave = range !== null && !isCalendarOpen && !save.isPending;
   const calendarDates = Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
     addDays(dateWindow.first, i),
   );
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1.5 pb-3 lg:px-7">
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-1.5 pb-3 lg:px-7">
         <ChoiceChips<DateChoice>
           label="날짜"
           value={dateChoice}
           onChange={handleDate}
+          onReselect={(choice) => {
+            if (choice === 'other') setIsCalendarOpen(true);
+          }}
           options={[
             { value: 'today', label: <ChipLabel main="오늘" sub={dayLabel(today)} /> },
             {
@@ -221,7 +233,9 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
         <div className="flex flex-col gap-2.5">
           {slotTaken && (
             <div
+              ref={slotTakenRef}
               role="alert"
+              tabIndex={-1}
               className="flex items-start gap-2 rounded-xl bg-status-held-bg px-3.5 py-3 text-sub font-semibold text-status-held-ink"
             >
               <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -235,8 +249,9 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
             </div>
           )}
           <div>
-            <div className="mb-1.5 text-caption text-ink-muted">
-              시간 · 시작 칸, 마지막 칸 (한 칸 = 1시간)
+            <div className="mb-1.5 flex justify-between text-caption text-ink-muted">
+              <span>시간 · 시작 칸, 마지막 칸 (한 칸 = 1시간)</span>
+              {date === today && <span>지금 {nowLabel}</span>}
             </div>
             <QuickHourGrid
               cells={cells}
@@ -276,20 +291,30 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
         </div>
       </div>
       <div className="flex shrink-0 flex-col gap-2 border-t border-rule px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] lg:flex-row lg:items-center lg:gap-4 lg:px-7 lg:pb-5.5">
-        <div aria-live="polite" className="text-small text-ink-sub lg:flex-1">
-          <b className="block text-body text-ink">
-            {room.name} · {dayLabel(date)}{' '}
-            {range
-              ? `${hourRangeLabel(range.from, range.to)} · ${range.to - range.from}시간`
-              : '· 시간을 골라 주세요'}
+        <div className="text-small text-ink-sub lg:flex-1">
+          <b aria-live="polite" className="block text-body text-ink">
+            {room.name} ·{' '}
+            {isCalendarOpen
+              ? '날짜를 골라 주세요'
+              : `${dayLabel(date)} ${
+                  range
+                    ? `${hourRangeLabel(range.from, range.to)} · ${range.to - range.from}시간`
+                    : '· 시간을 골라 주세요'
+                }`}
           </b>
-          {SOURCE_LABEL[source]} · {name.trim() || '이름 없음'}
-          {range && ` · ${formatWon(room.hourlyRate * (range.to - range.from))}`}
+          {/* 이 줄은 바뀔 때마다 읽지 않는다 (이름을 칠 때마다 다시 읽지 않게). 시간·몇 시간은 윗줄이 읽어 준다 */}
+          <p>
+            {SOURCE_LABEL[source]} · {name.trim() || '이름 없음'}
+            {range && ` · ${formatWon(room.hourlyRate * (range.to - range.from))}`}
+          </p>
         </div>
+        <Button variant="outline" className="hidden lg:inline-flex" onClick={onDone}>
+          닫기
+        </Button>
         <Button
           size="cta"
           className="lg:h-control lg:w-auto"
-          disabled={!range || save.isPending}
+          disabled={!canSave}
           onClick={handleSave}
         >
           {save.isPending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
@@ -335,7 +360,7 @@ function TextField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
-        className="block h-touch-min w-full min-w-0 border-0 border-b border-field-border bg-transparent p-0 text-body text-ink placeholder:text-ink-muted focus:border-b-2 focus:border-ink focus:outline-none"
+        className="block h-touch-min w-full min-w-0 scroll-mb-28 border-0 border-b border-field-border bg-transparent p-0 text-body text-ink placeholder:text-ink-muted focus:border-b-2 focus:border-ink focus:outline-none"
       />
     </label>
   );

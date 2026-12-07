@@ -12,6 +12,8 @@ export type ChoiceChipsProps<T extends string> = {
   options: readonly ChoiceChip<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** 이미 고른 알약을 다시 눌렀을 때 (예: 고른 날짜의 달력을 다시 열기) */
+  onReselect?: (value: T) => void;
 };
 
 /**
@@ -23,6 +25,7 @@ export function ChoiceChips<T extends string>({
   options,
   value,
   onChange,
+  onReselect,
 }: ChoiceChipsProps<T>) {
   const labelId = useId();
   return (
@@ -40,6 +43,9 @@ export function ChoiceChips<T extends string>({
           <Radio.Root
             key={option.value}
             value={option.value}
+            onClick={() => {
+              if (option.value === value) onReselect?.(option.value);
+            }}
             className={cn(
               'inline-flex h-touch-min items-center gap-1.5 rounded-full border border-control-border bg-card px-3.5 text-sub font-semibold whitespace-nowrap text-ink',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',

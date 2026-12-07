@@ -43,7 +43,7 @@ export function QuickHourGrid({ cells, range, isStale, onTap }: QuickHourGridPro
               isSelected
                 ? 'border-ink bg-ink text-on-ink'
                 : 'border-control-border bg-card text-ink',
-              cell.state === 'past' && 'border-rule font-normal text-ink-muted/70',
+              cell.state === 'past' && 'border-rule font-normal text-ink-muted',
               cell.state === 'taken' &&
                 cell.booking.status === 'confirmed' &&
                 'border-transparent bg-status-busy-bg font-medium',
@@ -58,7 +58,7 @@ export function QuickHourGrid({ cells, range, isStale, onTap }: QuickHourGridPro
               <span
                 aria-hidden
                 className={cn(
-                  'text-[11px] leading-3 font-semibold',
+                  'text-[12px] leading-3.5 font-semibold',
                   cell.state === 'taken' &&
                     cell.booking.status === 'confirmed' &&
                     'text-status-busy-ink',
