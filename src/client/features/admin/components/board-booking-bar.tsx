@@ -31,8 +31,9 @@ export function BoardBookingBar({
   const isPending = booking.status === 'pending_payment';
   const { name, range, left, isUrgent } = bookingText(booking, clock);
   const isShort = hours === 1;
+  // 입금 대기는 막대 색이 알리므로 글은 남은 시간만 (기한이 지났으면 상태)
   const sub = isPending
-    ? `입금 대기${left ? ` · ${left}` : ''}`
+    ? (left ?? ADMIN_STATUS_LABEL[booking.status])
     : isShort
       ? SOURCE_LABEL[booking.source]
       : `${range} · ${SOURCE_LABEL[booking.source]}`;
@@ -40,7 +41,7 @@ export function BoardBookingBar({
   const status = `${ADMIN_STATUS_LABEL[booking.status]}${left ? ` · ${left}` : ''}`;
 
   return (
-    // 마우스를 올리면 요약 (PC). 키보드·읽기 프로그램은 칸 이름에서 같은 내용을 듣는다
+    // 마우스를 올리면 요약 (PC). 키보드·읽기 프로그램은 칸 이름에서 상태·이름·시간·남은 시간을 듣고, 출처·금액은 상세에서 본다
     <Tooltip.Root>
       <Tooltip.Trigger
         delay={300}

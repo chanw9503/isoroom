@@ -40,9 +40,10 @@ const SHOW_DEADLINE_ONLY_AFTER_MS = minutes(6 * 60);
  * 판, 입금 대기 목록, 상세가 모두 이것을 쓴다. 기한이 지났으면 null.
  */
 export function deadlineLeft(clock: Clock, at: UtcMs): { label: string; isUrgent: boolean } | null {
+  const left = at - clock.now();
+  if (left <= 0) return null;
   const remaining = remainingLabel(clock, at);
   if (remaining === null) return null;
-  const left = at - clock.now();
   const until = deadlineLabel(clock, at);
   if (left > SHOW_DEADLINE_ONLY_AFTER_MS) return { label: until, isUrgent: false };
   return {

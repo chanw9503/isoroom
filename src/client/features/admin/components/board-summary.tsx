@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router';
 
+import { cn } from '@client/lib/cn';
+
 export type BoardSummaryProps = {
   /** "오늘" 또는 그 날짜 (`12월 8일`) */
   dayWord: string;
@@ -7,8 +9,8 @@ export type BoardSummaryProps = {
   isToday: boolean;
   dayCount: number;
   pendingCount: number;
-  /** 가장 급한 입금 대기의 남은 시간 (`35분 남음`). 없으면 null */
-  urgentLeft: string | null;
+  /** 가장 급한 입금 대기의 남은 시간 (`35분 남음 · 14:55까지`). 없으면 null */
+  urgentLeft: { label: string; isUrgent: boolean } | null;
   /** 지금 넣을 수 있는 방 수. 오늘이 아니면 null */
   freeNow: number | null;
 };
@@ -35,9 +37,12 @@ export function BoardSummary({
         {isToday ? '' : '전체 '}입금 대기 {pendingCount}건
         {urgentLeft && (
           // 폰은 판 위 급한 입금 대기 카드가 따로 알려 준다
+          // 앞 공백은 읽기 이름용 (span 안 첫 공백은 잘린다). inline-flex라 눈에는 안 보여서 ml-1로 띄운다
           <>
             {' '}
-            <span className="hidden lg:ml-1 lg:inline">· 가장 급한 것 {urgentLeft}</span>
+            <span className={cn('hidden lg:ml-1 lg:inline', urgentLeft.isUrgent && 'text-danger')}>
+              · 가장 급한 것 {urgentLeft.label}
+            </span>
           </>
         )}
       </Link>

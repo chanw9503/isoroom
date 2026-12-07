@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Tooltip } from '@base-ui/react/tooltip';
+
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
 
@@ -167,111 +169,116 @@ export function AdminDayBoard({
         className="relative [scroll-padding-inline-start:var(--rooms)] overflow-x-auto overscroll-x-contain rounded-xl border border-rule"
       >
         <div className="relative min-w-[calc(var(--rooms)+var(--hours)*var(--hour))]">
-          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- 표를 화살표로 칸을 옮기는 grid로 쓴다 (WAI-ARIA APG Data Grid 패턴, ADR 33) */}
-          <table role="grid" aria-label={`방별 시간표, ${dateLabel(date)}`} className="block">
-            <thead className="block">
-              <tr
-                // oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 줄 역할을 명시한다 (gridcell과 같은 이유)
-                role="row"
-                className={ROW_GRID}
-              >
-                <th
-                  // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
-                  role="columnheader"
-                  scope="col"
-                  className="sticky left-0 z-3 border-b border-rule bg-card px-3.5 py-2 text-left text-caption font-normal text-ink-muted"
-                >
-                  방
-                </th>
-                {rows[0]?.cells.map((cell) => (
-                  <th
-                    key={cell.hour}
-                    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
-                    role="columnheader"
-                    scope="col"
-                    className="border-b border-rule py-2 pl-1.5 text-left text-caption font-normal text-ink-muted tabular-nums"
-                  >
-                    {hourLabel(cell.hour)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="relative block">
-              {rows.map((row, rowIndex) => (
+          {/* 막대 툴팁을 한 번 띄운 뒤에는 옆 막대로 옮겨도 바로 뜬다 */}
+          <Tooltip.Provider>
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- 표를 화살표로 칸을 옮기는 grid로 쓴다 (WAI-ARIA APG Data Grid 패턴, ADR 33) */}
+            <table role="grid" aria-label={`방별 시간표, ${dateLabel(date)}`} className="block">
+              <thead className="block">
                 <tr
-                  key={row.room.id}
                   // oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 줄 역할을 명시한다 (gridcell과 같은 이유)
                   role="row"
                   className={ROW_GRID}
                 >
                   <th
                     // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
-                    role="rowheader"
-                    scope="row"
-                    className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
+                    role="columnheader"
+                    scope="col"
+                    className="sticky left-0 z-3 border-b border-rule bg-card px-3.5 py-2 text-left text-caption font-normal text-ink-muted"
                   >
-                    <span className="truncate text-sub font-bold">{row.room.name}</span>
-                    {row.room.bookingMode === 'inquiry' ? (
-                      <span className="truncate text-caption font-normal text-ink-muted">
-                        문의로 받음
-                      </span>
-                    ) : (
-                      <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
-                        시간당 {formatWon(row.room.hourlyRate)}
-                      </span>
-                    )}
+                    방
                   </th>
-                  {row.cells.map((cell, col) => {
-                    const bar = row.bars.find((b) => b.startHour === cell.hour);
-                    const isGhostStart = ghost?.row === rowIndex && ghost.from === cell.hour;
-                    return (
-                      <BoardCellView
-                        key={cell.hour}
-                        roomName={row.room.name}
-                        cell={cell}
-                        clock={clock}
-                        isSelected={bookingOf(cell)?.id === selectedId && selectedId !== undefined}
-                        pos={`${rowIndex}-${col}`}
-                        isTabStop={tabStop.row === rowIndex && tabStop.col === col}
-                        onFocus={() =>
-                          setFocus((prev) =>
-                            prev.row === rowIndex && prev.col === col
-                              ? prev
-                              : { row: rowIndex, col },
-                          )
-                        }
-                        onClick={(event) => handleClick(event, rowIndex, cell)}
-                        onKeyDown={(event) => handleKeyDown(event, rowIndex, cell)}
-                        onPointerDown={(event) =>
-                          selection.handlePointerDown(event, rowIndex, cell)
-                        }
-                        onPointerEnter={(event) =>
-                          selection.handlePointerEnter(event, rowIndex, cell)
-                        }
-                      >
-                        {bar && (
-                          <BoardBookingBar
-                            roomName={row.room.name}
-                            booking={bar.booking}
-                            hours={bar.hours}
-                            clock={clock}
-                            isSelected={bar.booking.id === selectedId}
-                            onOpen={() => onOpenBooking(bar.booking.id)}
-                          />
-                        )}
-                        {isGhostStart && ghost && (
-                          <GhostBar
-                            span={ghost}
-                            isClash={rangeClashes(row, { roomId: row.room.id, ...ghost })}
-                          />
-                        )}
-                      </BoardCellView>
-                    );
-                  })}
+                  {rows[0]?.cells.map((cell) => (
+                    <th
+                      key={cell.hour}
+                      // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
+                      role="columnheader"
+                      scope="col"
+                      className="border-b border-rule py-2 pl-1.5 text-left text-caption font-normal text-ink-muted tabular-nums"
+                    >
+                      {hourLabel(cell.hour)}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="relative block">
+                {rows.map((row, rowIndex) => (
+                  <tr
+                    key={row.room.id}
+                    // oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 줄 역할을 명시한다 (gridcell과 같은 이유)
+                    role="row"
+                    className={ROW_GRID}
+                  >
+                    <th
+                      // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- 표 부분을 block·grid로 배치해 Safari가 표 역할을 잃으므로 명시한다 (gridcell과 같은 이유)
+                      role="rowheader"
+                      scope="row"
+                      className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
+                    >
+                      <span className="truncate text-sub font-bold">{row.room.name}</span>
+                      {row.room.bookingMode === 'inquiry' ? (
+                        <span className="truncate text-caption font-normal text-ink-muted">
+                          문의로 받음
+                        </span>
+                      ) : (
+                        <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
+                          시간당 {formatWon(row.room.hourlyRate)}
+                        </span>
+                      )}
+                    </th>
+                    {row.cells.map((cell, col) => {
+                      const bar = row.bars.find((b) => b.startHour === cell.hour);
+                      const isGhostStart = ghost?.row === rowIndex && ghost.from === cell.hour;
+                      return (
+                        <BoardCellView
+                          key={cell.hour}
+                          roomName={row.room.name}
+                          cell={cell}
+                          clock={clock}
+                          isSelected={
+                            bookingOf(cell)?.id === selectedId && selectedId !== undefined
+                          }
+                          pos={`${rowIndex}-${col}`}
+                          isTabStop={tabStop.row === rowIndex && tabStop.col === col}
+                          onFocus={() =>
+                            setFocus((prev) =>
+                              prev.row === rowIndex && prev.col === col
+                                ? prev
+                                : { row: rowIndex, col },
+                            )
+                          }
+                          onClick={(event) => handleClick(event, rowIndex, cell)}
+                          onKeyDown={(event) => handleKeyDown(event, rowIndex, cell)}
+                          onPointerDown={(event) =>
+                            selection.handlePointerDown(event, rowIndex, cell)
+                          }
+                          onPointerEnter={(event) =>
+                            selection.handlePointerEnter(event, rowIndex, cell)
+                          }
+                        >
+                          {bar && (
+                            <BoardBookingBar
+                              roomName={row.room.name}
+                              booking={bar.booking}
+                              hours={bar.hours}
+                              clock={clock}
+                              isSelected={bar.booking.id === selectedId}
+                              onOpen={() => onOpenBooking(bar.booking.id)}
+                            />
+                          )}
+                          {isGhostStart && ghost && (
+                            <GhostBar
+                              span={ghost}
+                              isClash={rangeClashes(row, { roomId: row.room.id, ...ghost })}
+                            />
+                          )}
+                        </BoardCellView>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Tooltip.Provider>
           {nowPercent !== null && (
             <div
               aria-hidden
