@@ -39,6 +39,7 @@ describe('사장님 예약 API', () => {
     ['GET', '/api/admin/bookings?date=2026-12-07'],
     ['GET', '/api/admin/bookings?from=2026-12-07&to=2026-12-13'],
     ['GET', '/api/admin/bookings/any'],
+    ['GET', '/api/admin/bookings/pending'],
     ['GET', '/api/admin/me'],
     ['POST', '/api/admin/bookings'],
     ['POST', '/api/admin/bookings/any/confirm'],
@@ -206,5 +207,30 @@ describe('사장님 예약 API', () => {
     // 확인
     expect(res.status).toBe(200);
     expect(adminMeSchema.parse(await res.json())).toEqual({ email: 'owner@example.com' });
+  });
+
+  it('인증되면 입금 대기 목록을 주고, 예약 상세 주소(:id)로 잘못 가지 않는다', async () => {
+    // 준비: 실제 시계로 기한 전인 입금 대기
+    const db = getDb(env);
+    const room = await insertRoom(db, { studioId: env.STUDIO_ID, id: `${env.STUDIO_ID}_pending` });
+    const booking = await insertBooking(db, {
+      studioId: env.STUDIO_ID,
+      roomId: room.id,
+      date: '2099-01-03',
+      depositDeadlineAt: Number.MAX_SAFE_INTEGER,
+    });
+
+    // 실행
+    const res = await app.request(
+      '/api/admin/bookings/pending',
+      { headers: await authHeaders() },
+      accessEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(200);
+    const { bookings } = adminBookingListSchema.parse(await res.json());
+    expect(bookings.map((b) => b.id)).toContain(booking.id);
+    expect(bookings.every((b) => b.status === 'pending_payment')).toBe(true);
   });
 });
