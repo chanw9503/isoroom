@@ -466,6 +466,107 @@ describe('예약판 위 빠른 입력', () => {
       expect(within(dialog).getByRole('button', { name: '입금 대기로 저장' })).toBeDisabled();
     });
 
+    it('"입금 기다림"에서 이름·연락처는 필수로 표시되고, 비어 있으면 왜 저장할 수 없는지 알린다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+
+      // 실행
+      await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+
+      // 확인
+      expect(within(dialog).getByRole('textbox', { name: '이름' })).toBeRequired();
+      expect(within(dialog).getByRole('textbox', { name: '연락처' })).toBeRequired();
+      expect(
+        within(dialog).getByText('이름과 연락처를 넣으면 저장할 수 있어요'),
+      ).toBeInTheDocument();
+    });
+
+    it('연락처를 넣었다가 "입금 받음"으로 돌아가면 연락처와 상태를 보내지 않는다', async () => {
+      // 준비
+      useDesktopWidth();
+      const calls = useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+      await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+      await userEvent.type(
+        within(dialog).getByRole('textbox', { name: '연락처' }),
+        '010-2345-6789',
+      );
+
+      // 실행
+      await userEvent.click(radio(dialog, '입금', '입금 받음 (확정)'));
+      await userEvent.click(saveButton(dialog));
+
+      // 확인
+      await waitFor(() => expect(calls.bodies).toHaveLength(1));
+      expect(calls.bodies[0]).not.toHaveProperty('phone');
+      expect(calls.bodies[0]).not.toHaveProperty('status');
+    });
+
+    it.each([
+      ['PENDING_LIMIT', 409, '이 번호로 입금 대기 중인 예약이 이미 있어요'],
+      ['BOOKING_CLOSED', 422, '시작 30분 전이 지나 입금 대기로는 저장할 수 없어요'],
+    ] as const)(
+      '입금 대기 저장이 %s이면 창 안에 사장님용 안내가 뜬다',
+      async (code, status, text) => {
+        // 준비
+        useDesktopWidth();
+        useQuickServer();
+        server.use(http.post('/api/admin/bookings', () => problem(status, code)));
+        renderAt('/admin');
+        const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+        await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+        await userEvent.type(within(dialog).getByRole('textbox', { name: '이름' }), '한지우');
+        await userEvent.type(
+          within(dialog).getByRole('textbox', { name: '연락처' }),
+          '010-2345-6789',
+        );
+
+        // 실행
+        await userEvent.click(within(dialog).getByRole('button', { name: '입금 대기로 저장' }));
+
+        // 확인
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(text);
+      },
+    );
+
+    it('연락처가 틀렸다고 서버가 막으면 연락처 칸 아래에 안내가 뜬다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      server.use(
+        http.post('/api/admin/bookings', () =>
+          HttpResponse.json(
+            {
+              type: 'about:blank',
+              title: 'VALIDATION',
+              status: 400,
+              code: 'VALIDATION',
+              requestId: 'req-test',
+              fields: { phone: 'VALIDATION' },
+            },
+            { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
+          ),
+        ),
+      );
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+      await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+      await userEvent.type(within(dialog).getByRole('textbox', { name: '이름' }), '한지우');
+      await userEvent.type(within(dialog).getByRole('textbox', { name: '연락처' }), '123');
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '입금 대기로 저장' }));
+
+      // 확인
+      const phone = within(dialog).getByRole('textbox', { name: '연락처' });
+      await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
+      expect(phone).toHaveAccessibleDescription('연락처를 다시 확인해 주세요');
+    });
+
     it('이름 칸에서 Enter를 누르면 저장한다', async () => {
       // 준비
       useDesktopWidth();

@@ -337,6 +337,108 @@ describe('빠른 입력 "입금 대기로 저장"', () => {
     ).rejects.toMatchObject({ code: 'PENDING_LIMIT' });
   });
 
+  it('같은 번호의 기한 지난 입금 대기가 남아 있으면 그것을 만료시키고 저장한다 (정기 작업 전에도)', async () => {
+    // 준비: 다른 방·시간의 웹 입금 대기(기한 15:00), 같은 번호. 16:00에 빠른 입력
+    const { db, studio, room } = await setup();
+    const other = await insertRoom(db, { studioId: studio.id, hourlyRate: 8000 });
+    const old = await insertBooking(db, {
+      studioId: studio.id,
+      roomId: other.id,
+      date: DATE,
+      hours: [18],
+      phoneNormalized: '01023451234',
+    });
+    const later = fixedClock('2026-12-06 16:00');
+
+    // 실행
+    const result = await createQuickBooking(db, later, pending(room.id), ctx(studio.id));
+
+    // 확인
+    expect(result.status).toBe('pending_payment');
+    const [oldRow] = await db.select().from(bookings).where(eq(bookings.id, old.id));
+    expect(oldRow?.status).toBe('expired');
+  });
+
+  it('같은 번호로 입금 대기 빠른 입력이 동시에 두 번 오면 하나만 저장된다 (010… = +82…)', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행
+    const results = await Promise.allSettled([
+      createQuickBooking(db, clock, pending(room.id, { hours: [14] }), ctx(studio.id)),
+      createQuickBooking(
+        db,
+        clock,
+        pending(room.id, { hours: [17], phone: '+82 10-2345-1234' }),
+        ctx(studio.id),
+      ),
+    ]);
+
+    // 확인
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([
+      expect.objectContaining({ reason: expect.objectContaining({ code: 'PENDING_LIMIT' }) }),
+    ]);
+  });
+
+  it('같은 칸에 웹 신청과 입금 대기 빠른 입력이 동시에 오면 하나만 성공한다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행
+    const results = await Promise.allSettled([
+      createBooking(
+        db,
+        clock,
+        {
+          roomId: room.id,
+          date: DATE,
+          hours: [15],
+          name: '웹손님',
+          phone: '010-6666-0002',
+          email: 'w2@example.com',
+          headcount: 1,
+        },
+        {
+          studioId: studio.id,
+          idempotencyKey: crypto.randomUUID(),
+          tokenSecret: env.BOOKING_TOKEN_SECRET,
+        },
+      ),
+      createQuickBooking(db, clock, pending(room.id, { hours: [15] }), ctx(studio.id)),
+    ]);
+
+    // 확인
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([
+      expect.objectContaining({ reason: expect.objectContaining({ code: 'SLOT_TAKEN' }) }),
+    ]);
+  });
+
+  it('기한이 딱 지금이면 BOOKING_CLOSED이고, 1분이라도 남으면 저장된다', async () => {
+    // 준비: 14시 시작이면 기한은 13:30
+    const { db, studio, room } = await setup();
+    const today = todayOf(clock);
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(
+        db,
+        fixedClock('2026-12-06 13:30'),
+        pending(room.id, { date: today, hours: [14] }),
+        ctx(studio.id),
+      ),
+    ).rejects.toMatchObject({ code: 'BOOKING_CLOSED' });
+    await expect(
+      createQuickBooking(
+        db,
+        fixedClock('2026-12-06 13:29'),
+        pending(room.id, { date: today, hours: [14] }),
+        ctx(studio.id),
+      ),
+    ).resolves.toMatchObject({ status: 'pending_payment' });
+  });
+
   it('입금 대기로 저장해도 같은 시간이 두 번 팔리지 않는다 (SLOT_TAKEN)', async () => {
     // 준비
     const { db, studio, room } = await setup();
