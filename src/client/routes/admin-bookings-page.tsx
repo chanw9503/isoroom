@@ -2,58 +2,47 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, CirclePlus, X } from 'lucide-react';
 
+import { toast } from 'sonner';
+
 import type { AdminBooking } from '@shared/schemas/admin';
 import { addDays, isValidKstDate, todayOf, type KstDate } from '@shared/time/kst';
 
 import { roomQueries } from '../api/queries/room-queries';
-import { WeekStrip } from '../components/common/week-strip';
 import { Button, buttonVariants } from '../components/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
-import { AdminDayList } from '../features/admin/components/admin-day-list';
-import { AdminWeekTable } from '../features/admin/components/admin-week-table';
+import { AdminDayBoard } from '../features/admin/components/admin-day-board';
+import { BoardSummary } from '../features/admin/components/board-summary';
 import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
-import { bookingsByCell, weekDates, weekStartOf } from '../features/admin/utils/week';
+import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
+import { livePending } from '../features/admin/utils/pending';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
 import { useNow } from '../hooks/use-now';
-import { dateLabel, monthDayLabel } from '../lib/kst-format';
+import { dateLabel, remainingLabel } from '../lib/kst-format';
 
-/** 폰 주 띠에서 앞뒤로 넘겨 볼 수 있는 주 수 */
-const STRIP_WEEKS_BEFORE = 1;
-const STRIP_WEEKS_AFTER = 2;
-
-/** 예약 확인 (시안 4-1·4-2·4-7). 고른 날짜와 열린 예약은 주소(`?date=&selected=`)에 남는다. */
+/** 예약 확인: 방 × 시간 예약판 (ADR 33). 고른 날짜와 열린 예약은 주소(`?date=&selected=`)에 남는다. */
 export function AdminBookingsPage() {
   const isDesktop = useIsDesktop();
   const clock = useClock();
-  // 남은 시간 표시가 1분마다 줄도록 다시 그린다
+  // 지금 선과 남은 시간이 1분마다 움직이도록 다시 그린다
   useNow();
+  const navigate = useNavigate({ from: '/admin/' });
   const search = useSearch({ from: '/admin/' });
   const today = todayOf(clock);
   const date = search.date && isValidKstDate(search.date) ? search.date : today;
+  const selectedId = search.selected;
 
-  return isDesktop ? (
-    <DesktopView date={date} today={today} selectedId={search.selected} />
-  ) : (
-    <MobileView date={date} today={today} selectedId={search.selected} />
-  );
-}
+  const day = useQuery(adminQueries.byDate(date));
+  const rooms = useQuery(roomQueries.list());
+  const pending = useQuery(adminQueries.pending());
+  const openQuick = useQuickBookingStore((s) => s.open);
 
-type ViewProps = { date: KstDate; today: KstDate; selectedId: string | undefined };
+  const goTo = (next: KstDate) => void navigate({ search: { date: next } });
+  const openBooking = (id: string) => void navigate({ search: { date, selected: id } });
 
-function MobileView({ date, today, selectedId }: ViewProps) {
-  const clock = useClock();
-  const navigate = useNavigate({ from: '/admin/' });
-  const list = useQuery(adminQueries.byDate(date));
-  const stripStart = addDays(weekStartOf(today), -7 * STRIP_WEEKS_BEFORE);
-  const stripDates = Array.from(
-    { length: 7 * (1 + STRIP_WEEKS_BEFORE + STRIP_WEEKS_AFTER) },
-    (_, i) => addDays(stripStart, i),
-  );
-
-  if (selectedId) {
+  if (!isDesktop && selectedId) {
     return (
       <DetailPanel
         id={selectedId}
@@ -61,7 +50,7 @@ function MobileView({ date, today, selectedId }: ViewProps) {
           <Link
             to="/admin"
             search={{ date }}
-            aria-label="목록으로"
+            aria-label="예약판으로"
             className={buttonVariants({
               variant: 'ghost',
               size: 'icon',
@@ -75,102 +64,95 @@ function MobileView({ date, today, selectedId }: ViewProps) {
     );
   }
 
-  return (
-    <>
-      <header className="px-5 pt-8 pb-3">
-        <h1 className="text-page-title font-bold">예약</h1>
-        <p className="mt-0.5 text-small text-ink-muted">
-          {dateLabel(date)}
-          {date === today && ' · 오늘'}
-        </p>
-      </header>
-      <div className="border-b border-rule px-2 pb-2">
-        <WeekStrip
-          key={date}
-          dates={stripDates}
-          selected={date}
-          today={today}
-          onSelect={(next) => void navigate({ search: { date: next } })}
-        />
-      </div>
-      {list.isPending ? (
-        <p className="px-5 py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
-      ) : list.isError ? (
-        <LoadFailed onRetry={() => void list.refetch()} />
-      ) : (
-        <AdminDayList date={date} bookings={list.data.bookings} clock={clock} />
-      )}
-    </>
-  );
-}
-
-function DesktopView({ date, today, selectedId }: ViewProps) {
-  const navigate = useNavigate({ from: '/admin/' });
-  const start = weekStartOf(date);
-  const dates = weekDates(start);
-  const end = dates[dates.length - 1] as KstDate;
-  const week = useQuery(adminQueries.byRange(start, end));
-  const rooms = useQuery(roomQueries.list());
-  const openQuick = useQuickBookingStore((s) => s.open);
-  const goTo = (next: KstDate) => void navigate({ search: { date: next } });
+  const rows =
+    rooms.data && day.data ? boardRows(rooms.data.rooms, day.data.bookings, date, clock) : null;
+  const isToday = date === today;
+  const livePendings = livePending(pending.data?.bookings ?? [], clock.now());
+  const urgent = livePendings[0];
 
   return (
     <>
-      <main className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-2.5 px-6 pt-5.5 pb-4">
-          <h1 className="text-page-title font-bold">예약</h1>
-          <div className="ml-3 flex items-center">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="지난주"
-              onClick={() => goTo(addDays(start, -7))}
-            >
-              <ChevronLeft aria-hidden className="size-5" />
-            </Button>
-            <span className="text-body font-semibold">
-              {monthDayLabel(start)} – {Number(end.slice(8))}일
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="다음 주"
-              onClick={() => goTo(addDays(start, 7))}
-            >
-              <ChevronRight aria-hidden className="size-5" />
-            </Button>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => goTo(today)}>
-            오늘
+      <main className="flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 pb-6 lg:px-6 lg:pt-5">
+        <div className="flex flex-wrap items-center gap-1.5 lg:gap-2.5">
+          <h1 className="sr-only text-page-title font-bold lg:not-sr-only lg:mr-2 lg:text-section">
+            예약
+          </h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="이전 날"
+            className="size-touch-min lg:size-8"
+            onClick={() => goTo(addDays(date, -1))}
+          >
+            <ChevronLeft aria-hidden className="size-5" />
           </Button>
-          <Button size="sm" className="ml-auto" onClick={() => openQuick()}>
+          <span className="min-w-[9.5em] text-center text-body font-bold lg:text-sub">
+            {dateLabel(date)}
+            {isToday && ' · 오늘'}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="다음 날"
+            className="size-touch-min lg:size-8"
+            onClick={() => goTo(addDays(date, 1))}
+          >
+            <ChevronRight aria-hidden className="size-5" />
+          </Button>
+          {!isToday && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-transparent lg:h-8 lg:border-control-border lg:px-2.5"
+              onClick={() => goTo(today)}
+            >
+              오늘
+            </Button>
+          )}
+          <Button
+            size="sm"
+            className="ml-auto hidden lg:inline-flex lg:h-9"
+            onClick={() => openQuick({ date })}
+          >
             <CirclePlus aria-hidden className="size-4.5" />
             빠른 입력
           </Button>
         </div>
-        <div className="flex-1 px-6 pb-6">
-          {week.isError || rooms.isError ? (
-            <LoadFailed
-              onRetry={() => {
-                void week.refetch();
-                void rooms.refetch();
-              }}
-            />
-          ) : week.data && rooms.data ? (
-            <AdminWeekTable
-              rooms={rooms.data.rooms}
-              dates={dates}
-              today={today}
-              cells={bookingsByCell(week.data.bookings)}
-              selectedId={selectedId}
-              onQuickEntry={(roomId, day) => openQuick({ roomId, date: day })}
-            />
-          ) : (
-            <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
-          )}
-        </div>
+        {rows && (
+          <BoardSummary
+            dayWord={isToday ? '오늘' : '이날'}
+            dayCount={rows.reduce((sum, row) => sum + row.bars.length, 0)}
+            pendingCount={livePendings.length}
+            urgentLeft={
+              urgent?.depositDeadlineAt ? remainingLabel(clock, urgent.depositDeadlineAt) : null
+            }
+            freeNow={isToday ? freeRoomsNow(rows, clock) : null}
+          />
+        )}
+        {day.isError || rooms.isError ? (
+          <LoadFailed
+            onRetry={() => {
+              void day.refetch();
+              void rooms.refetch();
+            }}
+          />
+        ) : rows ? (
+          <AdminDayBoard
+            key={date}
+            rows={rows}
+            date={date}
+            clock={clock}
+            nowPercent={nowLinePercent(date, clock)}
+            selectedId={selectedId}
+            onOpenBooking={openBooking}
+            onPickFree={(roomId, hour) => openQuick({ date, roomId, hour })}
+            onInquiryCell={() => toast('아트홀은 문의를 승인해서 받아요')}
+          />
+        ) : (
+          <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
+        )}
       </main>
-      {selectedId && (
+      {isDesktop && selectedId && (
         <aside className="sticky top-0 flex h-dvh w-90 shrink-0 flex-col overflow-y-auto border-l border-rule">
           <DetailPanel
             id={selectedId}

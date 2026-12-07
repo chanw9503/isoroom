@@ -2,8 +2,8 @@ import { create } from 'zustand';
 
 import type { KstDate } from '@shared/time/kst';
 
-/** 창을 열 때 미리 골라 둘 값 (PC 주간 표의 빈 칸에서 열면 그 날짜·방) */
-export type QuickPreset = { date?: KstDate; roomId?: string };
+/** 창을 열 때 미리 골라 둘 값 (예약판의 빈 칸에서 열면 그 날짜·방·시간) */
+export type QuickPreset = { date?: KstDate; roomId?: string; hour?: number };
 
 type QuickBookingState = {
   /** 열려 있으면 미리 골라 둘 값, 닫혀 있으면 null */
