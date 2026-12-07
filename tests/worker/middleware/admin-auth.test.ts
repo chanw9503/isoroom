@@ -156,13 +156,25 @@ describe('관리자 인증', () => {
     // 실행
     const res = await call(null, {
       url: 'http://localhost:5173/admin/me',
-      bindings: { ...env, ADMIN_AUTH_BYPASS: 'local' },
+      bindings: { ...env, ADMIN_ENABLED: '1', ADMIN_AUTH_BYPASS: 'local' },
     });
 
     // 확인
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ email: 'local-owner@localhost' });
   });
+
+  it('손님 Worker(ADMIN_ENABLED 없음)에서는 건너뛰기 설정과 localhost여도 401이다', async () => {
+    // 실행
+    const res = await call(null, {
+      url: 'http://localhost:5173/admin/me',
+      bindings: { ...env, ADMIN_AUTH_BYPASS: 'local' },
+    });
+
+    // 확인
+    expect(await outcome(res)).toEqual(DENIED);
+  });
+
   it('손님 Worker(ADMIN_ENABLED 없음)에서는 올바른 토큰이어도 401이다', async () => {
     // 준비
     const { token } = await withKeys();

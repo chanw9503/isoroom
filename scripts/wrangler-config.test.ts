@@ -11,13 +11,9 @@ describe('Worker 설정', () => {
     expect(guest.vars).not.toHaveProperty('ADMIN_ENABLED');
   });
 
-  it('손님 Worker는 로컬 인증 건너뛰기 자리를 빈 값으로 두어 .dev.vars 값이 들어오게 한다', () => {
-    // 확인: secrets.required가 있으면 Wrangler는 vars나 required에 적힌 이름만 .dev.vars에서 읽는다
-    expect(guest.vars).toHaveProperty('ADMIN_AUTH_BYPASS', '');
-  });
-
-  it('사장님 Worker에는 로컬 인증 건너뛰기 자리가 없다', () => {
-    // 확인
+  it('배포 설정에는 로컬 인증 건너뛰기 값이 어디에도 없다', () => {
+    // 확인: 로컬 전용 값은 개발 서버(pnpm dev)에서만 자리를 둔다 (scripts/local-dev-worker.ts)
+    expect(guest.vars).not.toHaveProperty('ADMIN_AUTH_BYPASS');
     expect(admin.vars).not.toHaveProperty('ADMIN_AUTH_BYPASS');
   });
 
