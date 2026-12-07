@@ -10,9 +10,11 @@ import type { HourRange } from '../features/booking-flow/types';
 import { parseRangeSearch } from '../features/booking-flow/utils/range';
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
+import { HourNoticeCard } from '../features/room-view/components/hour-notice-card';
 import { RoomVisual } from '../features/room-view/components/room-visual';
 import { RoomFacts } from '../features/room-view/components/room-facts';
 import { RoomNotFound } from '../features/room-view/components/room-not-found';
+import { useHourNotice } from '../features/room-view/hooks/use-hour-notice';
 import { useRoom } from '../features/room-view/hooks/use-room';
 import { RoomViewDesktop } from '../features/room-view/room-view-desktop';
 import { useClock } from '../hooks/use-clock';
@@ -34,6 +36,8 @@ export function RoomTimePage() {
   const date = parseWhenSearch({ date: search.date, hour: search.from ?? 10 }, clock).date;
   const range = search.date === date ? parseRangeSearch(search, clock) : null;
   const { room, isMissing, isError, refetch } = useRoom(roomId);
+  // PC는 3D 옆 패널에서 시간을 고른다. 고른(또는 넘어온) 시간이 찬 칸이면 3D에 안내와 사람
+  const notice = useHourNotice(roomId, date, range?.from ?? search.from ?? null);
 
   if (isMissing) return <RoomNotFound />;
   if (!room) return <RoomPageSkeleton isError={isError} onRetry={refetch} />;
@@ -83,7 +87,14 @@ export function RoomTimePage() {
             <ChevronLeft aria-hidden className="size-4.5" />층 지도
           </Link>
         }
-        photo={<RoomVisual room={room} className="h-[440px] rounded-xl" />}
+        photo={
+          <RoomVisual
+            room={room}
+            className="h-[440px] rounded-xl"
+            isOccupied={notice !== null}
+            overlay={notice && <HourNoticeCard roomId={roomId} date={date} notice={notice} />}
+          />
+        }
         facts={<RoomFacts room={room} />}
         panel={picker}
       />

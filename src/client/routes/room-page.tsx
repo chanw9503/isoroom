@@ -6,9 +6,11 @@ import { availabilityQueries } from '../api/queries/availability-queries';
 import { buttonVariants } from '../components/ui/button';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
 import { FreeHourPills } from '../features/room-view/components/free-hour-pills';
+import { HourNoticeCard } from '../features/room-view/components/hour-notice-card';
 import { RoomVisual } from '../features/room-view/components/room-visual';
 import { RoomFacts } from '../features/room-view/components/room-facts';
 import { RoomNotFound } from '../features/room-view/components/room-not-found';
+import { useHourNotice } from '../features/room-view/hooks/use-hour-notice';
 import { useRoom } from '../features/room-view/hooks/use-room';
 import { RoomViewMobile } from '../features/room-view/room-view-mobile';
 import { useClock } from '../hooks/use-clock';
@@ -32,6 +34,7 @@ export function RoomPage() {
   const when = parseWhenSearch(search, clock);
   const { room, isMissing, isError, refetch } = useRoom(roomId);
   const day = useQuery(availabilityQueries.byDate(when.date));
+  const notice = useHourNotice(roomId, when.date, when.hour);
 
   if (isDesktop) {
     return (
@@ -66,7 +69,14 @@ export function RoomPage() {
           <ChevronLeft aria-hidden className="size-5.5" />
         </Link>
       }
-      photo={<RoomVisual room={room} className="h-72" />}
+      photo={
+        <RoomVisual
+          room={room}
+          className="h-72"
+          isOccupied={notice !== null}
+          overlay={notice && <HourNoticeCard roomId={roomId} date={when.date} notice={notice} />}
+        />
+      }
       facts={<RoomFacts room={room} />}
       freeHours={
         <section className="flex flex-col gap-3">
