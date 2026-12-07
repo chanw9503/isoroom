@@ -30,6 +30,8 @@ export default defineConfig({
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
+              // 마이그레이션 테스트 전용 빈 D1 (이전 마이그레이션까지만 적용해 보고 다음 것을 적용한다)
+              d1Databases: { MIGRATION_TEST_DB: 'migration-test' },
               bindings: {
                 TEST_MIGRATIONS: migrations,
                 // Turnstile 공개 테스트 키 ("항상 통과"). 실제 검사 서버 호출은 테스트에서 흉내 낸다
