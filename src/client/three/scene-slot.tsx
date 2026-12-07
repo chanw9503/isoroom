@@ -14,20 +14,34 @@ import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { describeScene } from './describe-scene';
 import { decideTier, probeDevice } from './device-tier';
 import { LOAD_TIMEOUT_MS, LOST_RECOVER_MS } from './scene-fallback';
+import { reportSceneTelemetry, telemetryPayload } from './scene-telemetry';
 import { isTap } from './tap';
 
 export type SceneSlotProps = {
   room: SceneRoom;
   /** 3D를 불러오는 동안, 그리고 3D가 안 될 때 보이는 자리 (방 사진 또는 사진 준비 중) */
   fallback: ReactNode;
+  /** 3D와 사진 자리 위 왼쪽 아래에 늘 보이는 안내 (예: 고른 시간이 예약됨) */
+  overlay?: ReactNode;
+  /** 고른 시간에 방이 차 있으면 3D에 연주하는 사람을 둔다 */
+  isOccupied?: boolean;
   className?: string;
 };
+
+/** 3D가 뜬 뒤 프레임 시간을 이만큼 모은 다음 성능 기록을 보낸다 */
+const TELEMETRY_DELAY_MS = 10_000;
 
 /**
  * 3D 방이 들어갈 자리. 앱에 하나뿐인 캔버스(scene-host)가 이 자리로 옮겨 와서 그린다.
  * 이 파일은 three를 가져오지 않는다: 3D 코드는 자리가 처음 열릴 때 따로 받는다.
  */
-export function SceneSlot({ room, fallback, className }: SceneSlotProps) {
+export function SceneSlot({
+  room,
+  fallback,
+  overlay,
+  isOccupied = false,
+  className,
+}: SceneSlotProps) {
   const slotRef = useRef<HTMLElement>(null);
   const phase = useSceneStore((s) => s.status.phase);
   const dispatch = useSceneStore((s) => s.dispatch);
@@ -49,6 +63,31 @@ export function SceneSlot({ room, fallback, className }: SceneSlotProps) {
     attach(slot, { roomId, name, width, depth, scene });
     return () => detach(slot);
   }, [roomId, name, width, depth, scene]);
+
+  useLayoutEffect(() => {
+    useSceneStore.getState().setOccupied(isOccupied);
+  }, [isOccupied]);
+
+  // 성능 기록 (ADR 30): 2D로 끝나면 바로, 3D가 뜨면 프레임 시간을 모은 뒤 (방문당 한 번)
+  useEffect(() => {
+    if (phase !== 'fallback' && phase !== 'ready') return;
+    const report = () => {
+      const { status, tier, frameP90 } = useSceneStore.getState();
+      const payload = telemetryPayload({
+        status,
+        tier,
+        p90Ms: frameP90,
+        viewportWidth: window.innerWidth,
+      });
+      if (payload) reportSceneTelemetry(payload);
+    };
+    if (phase === 'fallback') {
+      report();
+      return;
+    }
+    const timer = setTimeout(report, TELEMETRY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   useEffect(() => {
     if (phase === 'loading') {
@@ -85,6 +124,7 @@ export function SceneSlot({ room, fallback, className }: SceneSlotProps) {
         <figcaption className="sr-only">{describeScene(name, scene)}</figcaption>
       </figure>
       {isShowing3d && <RotateHint target={slotRef} />}
+      {overlay}
     </div>
   );
 }

@@ -91,6 +91,8 @@ export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDe
 }
 
 export const handlers = [
+  // 3D 성능 기록은 보내고 잊는다 (ADR 30)
+  http.post('/api/telemetry/3d', () => new HttpResponse(null, { status: 204 })),
   http.get('/api/rooms', () => HttpResponse.json({ rooms: TEST_ROOMS, floorLayout: TEST_FLOOR })),
   http.get('/api/rooms/:roomId', ({ params }) => {
     const room = TEST_ROOMS.find((r) => r.id === params.roomId);

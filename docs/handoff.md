@@ -2,37 +2,34 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-07, M2 PR 3 올린 뒤 (병합 대기)
-- main: `e574893` (PR #55 병합)
+- 마지막 갱신: 2026-12-07, M3 PR 3 올린 뒤 (병합 대기)
+- main: `d96df34` (PR #61 병합)
 
 ## 한눈에 보기
 
-- **지금:** M2 손님 화면의 마지막 PR 3(아트홀 문의, 내 예약 찾기, 홈 마무리, 이슈 [#51](https://github.com/chanw9503/isoroom/issues/51))이 병합을 기다린다. PR 1(#52), PR 2(#55)는 main에 있다.
-- **M2로 되는 것:** 손님이 층 지도에서 방을 고르고 → 방 보기 → 시간 고르기 → 예약자 정보 → 신청 → 입금 안내까지 폰·PC에서 2D로 끝까지 간다. 메일 링크(`/b/:code#t=토큰`)로 내 예약 상태를 본다. 아트홀은 시간을 고른 뒤 문의를 보낸다. `/my`에서 이 기기에서 신청한 예약을 다시 연다.
-- **다음:** PR 3 병합 → 인스타그램 앱 안 브라우저 확인(사람) → 에픽 [#3](https://github.com/chanw9503/isoroom/issues/3) 닫기(사람) → M3 3D 방 계획 쓰기 (`docs/superpowers/plans/`, 테스트 목록 포함).
-- **확인:** https://isoroom.chanw9503.workers.dev 에서 방 하나를 골라 신청까지 해 본다. `/api/health` → `{"status":"ok"}`.
-- **주의:** 메일은 아직 실제로 보내지 않는다 (M5). 그래서 화면은 "메일로 보냈어요" 대신 "이 화면 주소를 저장해 두세요"와 내 예약 찾기를 안내한다.
+- **지금:** M3 3D 방 보기의 마지막 PR 3(연주하는 사람, 예약됨 안내, 성능 기록, 이슈 [#59](https://github.com/chanw9503/isoroom/issues/59))이 병합을 기다린다. PR 1(#60), PR 2(#61)는 main에 있다.
+- **M3로 되는 것:** 방 보기 위쪽이 3D 방이다. 가구·악기·창·벽 장식을 업체 배치 데이터(`rooms.scene_3d`)로 코드가 그린다 (ADR 29). 폰은 두 손가락, PC는 끌어서 돌린다. 고른 시간이 찬 방이면 "예약됨 · 19:00~21:00"과 "다음 빈 시간" 안내, 그리고 연주하는 마네킹이 보인다. 3D가 안 되면 사진 자리로 예약이 끝까지 된다.
+- **다음:** PR 3 병합 → 실제 기기 확인(사람: Galaxy A15급, iPhone 11, 인스타그램 앱 안 브라우저) → 에픽 #4 닫기(사람) → M4 사장님 화면 계획.
+- **확인:** https://isoroom.chanw9503.workers.dev 에서 방 하나를 열어 3D가 뜨고 돌아가는지 본다. Workers 로그에서 `event: 'scene3d'` 줄로 손님 기기의 3D 결과를 본다 (ADR 30).
+- **주의:** 운영 DB에는 `scene_3d` 칸(마이그레이션 0002)과 샘플 배치가 들어가 있다 (사람이 2026-12-07에 적용, 파일은 프로젝트 파일 `ops/seed-prod-scene-3d.sql`). 실제 방과 배치가 맞는지는 사장님이 사진과 비교해야 한다.
 
 ## 봇 검사(Turnstile)는 계속 쓴다
 
-사용자가 한때 "봇 쓰지 말자"고 했지만, 원리를 듣고 **그대로 쓰기로 정했다** (2026-12-07). 사람이 운영에 위젯을 만들고, 빌드 변수 `VITE_TURNSTILE_SITE_KEY`와 서버 비밀값 `TURNSTILE_SECRET`을 넣은 뒤 다시 빌드했다. 빼는 ADR 초안은 버렸다.
+사용자가 한때 "봇 쓰지 말자"고 했지만, 원리를 듣고 **그대로 쓰기로 정했다** (2026-12-07). 사람이 운영에 위젯을 만들고, 빌드 변수 `VITE_TURNSTILE_SITE_KEY`와 서버 비밀값 `TURNSTILE_SECRET`을 넣은 뒤 다시 빌드했다.
 
-## M2에서 병합한 것
+## M3에서 병합한 것
 
 | PR | 무엇 |
 | --- | --- |
-| #48 | M1 마무리: 5분 자동 만료, 문의 중복 방지 키, ADR 27 |
-| #52 | M2-1 방 보기와 시간 고르기, M2 계획 문서 |
-| #54 | 홈에 업체 소개와 지도 아래 정보 |
-| #55 | M2-2 예약자 정보와 신청, 입금 안내·내 예약 확인, 예약 카드(ADR 28), 예약 한 바퀴 흐름 테스트 |
+| #60 | M3-1 3D 바탕: 캔버스 하나, 기기 등급, 깨짐 대응, 프레임 측정, CI 첫 화면 묶음 검사, ADR 29 |
+| #61 | M3-2 방 배치 데이터(`scene_3d`, 마이그레이션 0002), 방 보기 API `scene3d`, 가구·악기 코드로 그리기, 합치기·인스턴스, 돌려 보기 |
 
 ## PR 3에 들어간 것 (병합 대기)
 
-- 아트홀 문의 (`/rooms/:roomId/inquiry?date&from&to`): 이용 목적·인원·필요한 장비·연락처. 보낸 뒤 접수 화면. 실패하면 같은 중복 방지 키로 다시 보내는 버튼.
-- 내 예약 찾기 (`/my`): 이 기기에 저장된 예약 목록. 저장 공간이 막힌 브라우저에서는 빈 화면 안내.
-- 홈 머리말과 아래에 "내 예약 찾기" 링크. PC 층 지도에서 방에 마우스를 올리거나 키보드로 가면 작은 카드(인원·가격·지금부터 이어진 빈 시간).
-- 층 지도의 가장 넓은 빈 곳에 "복도" 글자.
-- "이 폰" 대신 "이 기기"로 씀 (PC에서도 쓰므로).
+- 고른 시간이 예약됨·예약 중이면 방 그림 왼쪽 아래 안내. "다음 빈 시간"을 누르면 그 시간으로 시간 고르기.
+- 연주하는 마네킹: 그랜드·업라이트 → 피아노 치기, 보면대 반원 → 서서 연주. 자세 3개를 모프로 오감. 15fps로 10초, 고사양만 계속, 동작 줄이기·숨김·깨짐이면 정지.
+- 성능 기록 `POST /api/telemetry/3d`: 정한 칸만 로그 한 줄 (ADR 30, 절대 규칙 7의 하나뿐인 예외. 사람이 결정).
+- PC 3D 위 휠은 당겨 보기 (승인된 계획대로. PR 2에서는 페이지 스크롤로 잘못 두었음).
 
 ## 사용자와 일하는 방식
 
@@ -52,10 +49,12 @@
 | --- | --- |
 | 제품, 범위 | [PRD](product/prd.md), [로드맵](product/roadmap.md) |
 | 구조, 데이터, 3D | [overview](architecture/overview.md), [data-model](architecture/data-model.md), [3d](architecture/3d.md) |
-| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 28 예약 카드에 방 사진(없으면 방 그림)](adr/0028-booking-card-room-scene.md), [ADR 27 아트홀 승인 마감 1시간, 입금자명 7자](adr/0027-hall-cutoff-and-payer-name.md) |
+| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 30 3D 성능 기록은 정해진 숫자만 로그에](adr/0030-3d-performance-log.md), [ADR 29 가구·악기·사람도 코드로](adr/0029-procedural-furniture-and-people.md) |
 | 화면 부품 목록 | [component-inventory](design/component-inventory.md) |
 | 디자인 시스템 (토큰, 브랜드 북, 부품 미리보기 14개) | https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK |
 | 시안 캔버스 (예약 흐름, M2 PR 2·3 시안 포함) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
+| M3 계획 (PR 3개, 테스트 목록) | [2026-12-07-m3-room-3d](superpowers/plans/2026-12-07-m3-room-3d.md) |
+| M3 3D 시안 (실제로 돌아가는 샘플 방 6개) | https://claude.ai/artifact/SYC3f87rrAwePQLFoiuAQe |
 | M2 계획 (PR 3개, 테스트 목록) | [2026-12-06-m2-guest-booking](superpowers/plans/2026-12-06-m2-guest-booking.md) |
 | M1 계획 (PR 4개, 테스트 목록) | [2026-12-06-m1-booking-core](superpowers/plans/2026-12-06-m1-booking-core.md) |
 | 홈 층 지도 계획 | [2026-12-06-home-floor-view](superpowers/plans/2026-12-06-home-floor-view.md) |
@@ -67,7 +66,8 @@
 
 | 언제 | 할 일 |
 | --- | --- |
-| PR 3 병합 뒤 | 인스타그램 앱 안 브라우저에서 예약 한 바퀴와 문의를 직접 해 보기. 에픽 #3 닫기 |
+| M3 PR 3 병합 뒤 | 실제 기기(Galaxy A15급, iPhone 11, 인스타그램 앱 안 브라우저)에서 3D 방 돌려 보기와 예약 한 바퀴. 에픽 #4 닫기 |
+| 실제 방 정보가 오면 | 배치(`scene`)를 실제 방에 맞게 고치기 (사진과 비교) |
 | 사진이 준비되면 | R2 저장소 만들기, 실제 방 사진·방 이름·인원·가격 주기 (작은 PR로 붙임) |
 | M4 | Cloudflare Access 설정 |
 | M5 | Resend 도메인 인증 |
@@ -81,7 +81,8 @@
 - `pnpm-workspace.yaml`의 `minimumReleaseAgeExclude` 목록 정리 (설치 당시 너무 새 버전이라 예외로 둔 것).
 - Cloudflare 빌드 로그에 "Packages awaiting approval: @tanstack/react-router skills". 빌드는 성공한다. 무엇인지 확인하고 `pnpm approve` 여부를 사람에게 묻는다.
 - 심볼(로고)은 초안이다. 따로 다듬는다.
-- 방 보기의 3D 자리는 아직 사진 자리(없으면 방 그림)다. M3 범위.
+- 관현악실 보면대 6개가 반원으로 붙어 검은 띠처럼 보인다 (시안과 같은 모양. 사람이 거슬리면 간격을 넓힌다).
+- 3D 묶음(방 보기에서만 받음)이 953kB / gzip 252kB다. 실제 기기에서 첫 3D까지 시간을 재 볼 것.
 
 ## 알아둘 함정
 
@@ -90,7 +91,9 @@
 - 테스트에서 CSS 원문을 `?raw`로 읽으려면 `vitest.config.ts` client 프로젝트의 `css.include`에 그 파일이 있어야 한다 (없으면 빈 문자열).
 - 버튼에 `outline-none`을 넣으면 Tailwind v4에서 `focus-visible:outline-2`가 보이지 않는다.
 - 디자인 시스템 산출물을 고칠 때: 바꾼 파일만 보내고, 목차 파일(`project/design-system.json`)은 마지막에 다시 읽은 뒤 `lastChange`만 고친다. 바로 앞 버전과 비교해 사람이 손으로 고친 곳이 있으면 지키고 알린다.
-- 이 작업 공간에서 Node 26은 `/opt/node26/package/bin`에 있다. 명령 앞에 `export PATH=/opt/node26/package/bin:$PATH`.
+- Node 26이 `/opt/node26/package/bin`에 있으면 명령 앞에 `export PATH=/opt/node26/package/bin:$PATH`. 없는 작업 공간도 있었다 (Node 22로 돌아감).
+- **DB 칸을 더하는 PR은 운영 DB 마이그레이션을 병합 전에** 해야 한다. 새 코드가 그 칸을 읽으므로 순서가 바뀌면 방 보기가 500이 된다 (PR #61 때 실제로 겪음).
+- 3D 화면 사진은 Playwright Chrome에 `--use-angle=swiftshader --enable-unsafe-swiftshader`를 줘야 그려진다. 예약된 시간 화면은 `page.route`로 빈 시간표 응답을 바꿔 찍는다.
 - **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
 - 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.
 - React Compiler 린트: `form.watch` 대신 `useEffect` 안의 `form.subscribe`. 렌더 중 ref 읽기 금지. 쿼리 키에 쓰는 값은 모두 키에 넣는다(토큰 포함).

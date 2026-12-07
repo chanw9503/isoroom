@@ -33,3 +33,4 @@
 | [027](0027-hall-cutoff-and-payer-name.md) | 아트홀 승인은 시작 1시간 전까지, 입금자명은 이름 3자 + 번호 4자리 | 채택 |
 | [028](0028-booking-card-room-scene.md) | 예약 카드에는 방 사진(없으면 방 그림)을 넣는다 | 채택 |
 | [029](0029-procedural-furniture-and-people.md) | 3D 방의 가구·악기·사람도 코드로 그린다 | 채택 |
+| [030](0030-3d-performance-log.md) | 3D 성능 기록은 정해진 숫자만 로그에 남긴다 (규칙 7의 예외) | 채택 |

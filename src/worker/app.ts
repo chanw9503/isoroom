@@ -10,6 +10,7 @@ import { publicAvailability } from './routes/public-availability';
 import { publicBookings } from './routes/public-bookings';
 import { publicInquiries } from './routes/public-inquiries';
 import { publicRooms } from './routes/public-rooms';
+import { publicTelemetry } from './routes/public-telemetry';
 
 /** 공통 미들웨어와 에러 처리를 붙인 Hono 앱. 테스트에서도 이 함수로 앱을 만든다. */
 export function createBaseApp(): Hono<AppEnv> {
@@ -28,6 +29,7 @@ export const app = createBaseApp()
   .route('/', publicAvailability)
   .route('/', publicBookings)
   .route('/', publicInquiries)
+  .route('/', publicTelemetry)
   // 사장님 API: 인증을 먼저 통과해야 한다 (기본은 거부)
   .use('/admin/*', adminAuth)
   .route('/', adminBookings)

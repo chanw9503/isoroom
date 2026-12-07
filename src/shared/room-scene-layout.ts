@@ -12,6 +12,10 @@ export const SEAT_AISLE = 0.8;
 export const SEAT_ROW_SPACING = 0.95;
 /** 반원에서 보면대가 의자보다 가운데에 가까운 거리 */
 export const RING_STAND_INSET = 0.55;
+/** 업라이트 피아노 의자가 피아노 앞쪽(+z)으로 떨어진 거리 */
+export const UPRIGHT_BENCH_OFFSET = 0.29 + 0.8;
+/** 그랜드 피아노 의자는 건반 쪽(-z) */
+export const GRAND_BENCH_OFFSET = -0.82;
 /** 반원은 앞뒤로 조금 납작하다 (방이 보통 가로로 길어서) */
 const RING_SQUASH = 0.85;
 /** 반원이 차지하는 각도 (앞쪽 반원의 양 끝을 조금 남김) */

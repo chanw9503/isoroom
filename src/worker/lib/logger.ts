@@ -1,4 +1,5 @@
 import { statusOf, type ErrorCode } from '@shared/errors/error-codes';
+import type { SceneTelemetry } from '@shared/schemas/telemetry';
 
 export type FailureLogEntry = {
   requestId: string;
@@ -32,5 +33,22 @@ export function logFailure(entry: FailureLogEntry): void {
     route,
     ...(errorName === undefined ? {} : { errorName }),
     ...(bookingId === undefined ? {} : { bookingId }),
+  });
+}
+
+/**
+ * 3D 성능 기록 한 줄 (ADR 30: 절대 규칙 7의 하나뿐인 예외).
+ * 검사를 통과한 정해진 칸만 받는다. 문의 코드·주소·헤더는 넣지 않는다.
+ */
+export function logSceneTelemetry(entry: SceneTelemetry): void {
+  const { tier, outcome, reason, p90Ms, losses, viewport } = entry;
+  console.info({
+    event: 'scene3d',
+    tier,
+    outcome,
+    ...(reason === undefined ? {} : { reason }),
+    ...(p90Ms === undefined ? {} : { p90Ms }),
+    losses,
+    viewport,
   });
 }

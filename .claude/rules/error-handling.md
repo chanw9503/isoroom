@@ -29,7 +29,7 @@ paths:
 
 - services는 `throw new AppError('CODE')`만. HTTP 변환은 `app.onError` 한 곳. 라우트마다 try/catch로 응답을 만들지 않는다.
 - Zod 실패 → `VALIDATION` + `fields`. DB 에러 → `map-db-error.ts`(제약별, `database.md`).
-- 로그: 4xx는 warn, 5xx만 error. 남기는 것은 requestId, bookingId, 코드, 경로 틀(`/api/bookings/:code`)뿐. `INTERNAL`일 때만 에러 종류 이름(`errorName`, 짧은 식별자가 아니면 `UnknownError`)을 더한다 (ADR 0021). 메시지·스택은 남기지 않는다.
+- 로그: 4xx는 warn, 5xx만 error. 남기는 것은 requestId, bookingId, 코드, 경로 틀(`/api/bookings/:code`)뿐. `INTERNAL`일 때만 에러 종류 이름(`errorName`, 짧은 식별자가 아니면 `UnknownError`)을 더한다 (ADR 0021). 메시지·스택은 남기지 않는다. 예외: 3D 성능 기록(`POST /api/telemetry/3d`)은 ADR 0030의 칸만 info로 한 줄 남긴다.
 
 ## 화면
 
