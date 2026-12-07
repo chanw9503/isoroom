@@ -70,8 +70,8 @@ async function openFromTab() {
   const nav = await screen.findByRole('navigation', { name: '사장님 메뉴' });
   await userEvent.click(within(nav).getByRole('button', { name: '빠른 입력' }));
   const dialog = await screen.findByRole('dialog', { name: '빠른 입력' });
-  // 그날 예약을 받아 시간칸이 그려질 때까지
-  await within(dialog).findByRole('button', { name: '13:00 이미 있음, 확정' });
+  // 그날 예약을 받아 시간칸이 그려질 때까지 (12시 칸은 두 연습실 모두 비어 있다)
+  await within(dialog).findByRole('button', { name: '12:00' });
   return dialog;
 }
 
