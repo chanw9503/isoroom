@@ -4,7 +4,7 @@ import { CircleAlert, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { POLICY } from '@shared/constants/policy-defaults';
-import { QUICK_SOURCES } from '@shared/schemas/admin';
+import { QUICK_SOURCES, QUICK_STATUSES } from '@shared/schemas/admin';
 import { addDays, todayOf, type KstDate } from '@shared/time/kst';
 
 import { ApiError } from '@client/api/api-client';
@@ -18,7 +18,7 @@ import { dateLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
-import { useQuickBooking } from '../hooks/use-quick-booking';
+import { QUICK_HANDLED, useQuickBooking } from '../hooks/use-quick-booking';
 import { useQuickBookingStore, type QuickDraft } from '../stores/quick-booking-store';
 import { boardRows, firstFreeSlot, rangeClashes, stepRange } from '../utils/board';
 import { SOURCE_LABEL } from '../utils/format';
@@ -28,7 +28,24 @@ import { HourStepper } from './hour-stepper';
 import { QuickTextField } from './quick-text-field';
 
 type QuickSource = (typeof QUICK_SOURCES)[number];
+type QuickStatus = (typeof QUICK_STATUSES)[number];
+
+const STATUS_LABEL: Record<QuickStatus, string> = {
+  confirmed: '입금 받음 (확정)',
+  pending_payment: '입금 기다림',
+};
+const STATUS_OPTIONS = QUICK_STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] }));
 type DateChoice = 'today' | 'tomorrow' | 'other';
+
+/** 서버가 저장을 막았을 때 창 안에 띄우는 사장님용 안내 (찬 시간은 따로 안내한다) */
+type Notice = Exclude<(typeof QUICK_HANDLED)[number], 'SLOT_TAKEN'>;
+const NOTICE: Record<Notice, string> = {
+  PENDING_LIMIT:
+    '이 번호로 입금 대기 중인 예약이 이미 있어요. 확정하거나 취소한 뒤 다시 저장해 주세요.',
+  BOOKING_CLOSED: `시작 ${POLICY.paymentBeforeStartMinutes}분 전이 지나 입금 대기로는 저장할 수 없어요. 입금을 받았다면 확정으로 저장해 주세요.`,
+  VALIDATION: '입력한 내용을 다시 확인해 주세요.',
+};
+const isNotice = (code: string): code is Notice => code in NOTICE;
 
 const SOURCE_OPTIONS = QUICK_SOURCES.map((value) => ({ value, label: SOURCE_LABEL[value] }));
 
@@ -51,7 +68,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [source, setSource] = useState<QuickSource>('naver');
+  const [status, setStatus] = useState<QuickStatus>('confirmed');
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const isPending = status === 'pending_payment';
   const [memo, setMemo] = useState('');
   const [slotTaken, setSlotTaken] = useState<QuickDraft | null>(null);
   const isSubmitting = useRef(false);
@@ -92,6 +112,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
     slotTaken.from === draft.from &&
     slotTaken.to === draft.to;
   const isClash = !!(row && draft && isFresh && rangeClashes(row, draft));
+  // 마지막 저장 실패는 save.error에 있다. 연락처 오류는 칸 아래, 나머지는 창 안 안내로
+  const saveError = save.error instanceof ApiError ? save.error : null;
+  const isPhoneInvalid = saveError?.code === 'VALIDATION' && !!saveError.fields?.phone;
+  const notice = saveError && !isPhoneInvalid && isNotice(saveError.code) ? saveError.code : null;
 
   function change(next: Partial<QuickDraft>) {
     if (!draft) return;
@@ -118,6 +142,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
     const picked = draft;
     const trimmedName = name.trim();
     const trimmedMemo = memo.trim();
+    const trimmedPhone = phone.trim();
     save.mutate(
       {
         roomId: picked.roomId,
@@ -126,12 +151,14 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         source,
         ...(trimmedName && { name: trimmedName }),
         ...(trimmedMemo && { memo: trimmedMemo }),
+        // 입금 대기의 기한·입금자명은 서버가 정한다 (보내지 않는다)
+        ...(isPending && { phone: trimmedPhone, status }),
       },
       {
         onSuccess: (booking) => {
           onSaved(
             booking.id,
-            `${room.name} · ${Number(picked.date.slice(8))}일 ${hourRangeLabel(picked.from, picked.to)} 저장했어요`,
+            `${room.name} · ${Number(picked.date.slice(8))}일 ${hourRangeLabel(picked.from, picked.to)} ${isPending ? '입금 대기로 ' : ''}저장했어요`,
           );
         },
         onError: (error) => {
@@ -143,6 +170,16 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
       },
     );
   }
+
+  const memoField = (
+    <QuickTextField
+      label="메모 (선택)"
+      value={memo}
+      onChange={setMemo}
+      placeholder="예: 네이버 예약번호"
+      maxLength={500}
+    />
+  );
 
   const header = (
     <div className="flex shrink-0 items-center justify-between gap-2 px-5 pt-3.5 lg:px-4 lg:pt-3">
@@ -210,7 +247,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         ? 'tomorrow'
         : 'other';
   const hours = draft.to - draft.from;
-  const canSave = !isCalendarOpen && isFresh && !isClash && !isSameAsTaken && !save.isPending;
+  /** 입금 대기는 입금자명과 연락에 이름·연락처가 꼭 있어야 한다 (서버도 다시 확인) */
+  const hasPendingFields = !isPending || (name.trim() !== '' && phone.trim() !== '');
+  const canSave =
+    !isCalendarOpen && isFresh && !isClash && !isSameAsTaken && hasPendingFields && !save.isPending;
 
   return (
     <>
@@ -311,22 +351,65 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
             onChange={setSource}
             options={SOURCE_OPTIONS}
           />
+          <div>
+            <ChoiceChips
+              label="입금"
+              value={status}
+              onChange={(next) => {
+                setStatus(next);
+                save.reset();
+              }}
+              options={STATUS_OPTIONS}
+            />
+            {isPending && (
+              <p className="mt-1.5 text-caption text-ink-muted">
+                {POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면 자동 취소돼요.
+              </p>
+            )}
+          </div>
+          {/* 입금 대기면 이름·연락처가 한 줄 (입금자명과 연락에 필요), 메모는 아래 */}
           <div className="grid grid-cols-[1fr_1.4fr] gap-3">
             <QuickTextField
-              label="이름 (선택)"
+              label={isPending ? '이름' : '이름 (선택)'}
               value={name}
               onChange={setName}
               placeholder="손님 이름"
               maxLength={30}
+              autoComplete="off"
+              required={isPending}
             />
-            <QuickTextField
-              label="메모 (선택)"
-              value={memo}
-              onChange={setMemo}
-              placeholder="예: 네이버 예약번호"
-              maxLength={500}
-            />
+            {isPending ? (
+              <QuickTextField
+                label="연락처"
+                type="tel"
+                value={phone}
+                onChange={(next) => {
+                  setPhone(next);
+                  if (isPhoneInvalid) save.reset();
+                }}
+                placeholder="010-0000-0000"
+                maxLength={30}
+                autoComplete="off"
+                required
+                error={isPhoneInvalid ? '연락처를 다시 확인해 주세요' : undefined}
+              />
+            ) : (
+              memoField
+            )}
           </div>
+          {isPending && memoField}
+          {isPending && !hasPendingFields && (
+            <p className="text-caption text-ink-muted">이름과 연락처를 넣으면 저장할 수 있어요</p>
+          )}
+          {notice && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-danger/8 px-3 py-2.5 text-small font-semibold text-danger"
+            >
+              <CircleAlert aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+              {NOTICE[notice]}
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 gap-2 border-t border-rule px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:px-4 lg:pb-3">
           <Dialog.Close
@@ -337,7 +420,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
           </Dialog.Close>
           <Button type="submit" className="flex-2 lg:flex-none" disabled={!canSave}>
             {save.isPending && <LoaderCircle aria-hidden className="size-4.5 animate-spin" />}
-            확정으로 저장
+            {isPending ? '입금 대기로 저장' : '확정으로 저장'}
           </Button>
         </div>
       </form>

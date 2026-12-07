@@ -4,7 +4,9 @@ import {
   type AdminBookingDetail,
   type QuickBookingBody,
 } from '@shared/schemas/admin';
-import { addDays, isValidKstDate, type Clock } from '@shared/time/kst';
+import { payerName } from '@shared/payer-name';
+import { normalizePhone } from '@shared/phone';
+import { addDays, isValidKstDate, slotStartAt, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
@@ -24,7 +26,13 @@ import { mapDbError } from '../repositories/map-db-error';
 import { findActiveRoom } from '../repositories/rooms';
 import { displayStatus } from './booking';
 import { saveWithFreshCode } from './booking-code';
-import { assertValidHours, occupiedHours, priceOf } from './policy';
+import {
+  assertValidHours,
+  isPastDeadline,
+  occupiedHours,
+  paymentDeadlineAt,
+  priceOf,
+} from './policy';
 
 type OwnerActionInput = { studioId: string; bookingId: string; ownerEmail: string };
 
@@ -159,9 +167,12 @@ export async function getBookingDetail(
 export type QuickBookingInput = QuickBookingBody;
 
 /**
- * 빠른 예약 입력: 네이버·전화로 받은 예약을 같은 장부에 바로 확정으로 넣는다.
+ * 빠른 예약 입력: 네이버·전화로 받은 예약을 같은 장부에 넣는다. 상태가 없으면 확정.
  * 영업시간·이어진 시간·최소 시간은 지키고, 웹 마감(1시간 전)·14일 제한은 적용하지 않는다.
  * 금액은 서버가 방 요금 × 시간으로 정한다. 메일 기록은 없다.
+ * 입금 대기면 기한은 손님 신청과 같은 규칙(지금 + 2시간, 늦어도 시작 30분 전)이고,
+ * 입금자명은 이름 3자 + 예약번호 뒤 4자리다 (ADR 0027). 이름과 연락처가 꼭 있어야 하고,
+ * 같은 번호의 입금 대기가 있으면 PENDING_LIMIT. 기한이 이미 지났으면 BOOKING_CLOSED.
  */
 export async function createQuickBooking(
   db: Db,
@@ -170,11 +181,23 @@ export async function createQuickBooking(
   { studioId, ownerEmail }: { studioId: string; ownerEmail: string },
 ): Promise<AdminBooking> {
   if (!isValidKstDate(input.date)) throw new AppError('VALIDATION', { date: 'VALIDATION' });
+  const status = input.status ?? 'confirmed';
+  const isPending = status === 'pending_payment';
+  if (isPending && !input.name) throw new AppError('VALIDATION', { name: 'VALIDATION' });
+  // 연락처는 입금 대기면 필수, 확정이면 있을 때만. 있으면 손님 신청처럼 정리해서 저장한다
+  const phone = input.phone === undefined ? null : normalizePhone(input.phone);
+  if ((isPending || input.phone !== undefined) && !phone) {
+    throw new AppError('VALIDATION', { phone: 'VALIDATION' });
+  }
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
   assertValidHours(input.hours, room.bookingMode);
   const now = clock.now();
   const startHour = input.hours[0] as number;
+  const depositDeadlineAt = isPending
+    ? paymentDeadlineAt(now, slotStartAt(input.date, startHour))
+    : null;
+  if (isPastDeadline(depositDeadlineAt, now)) throw new AppError('BOOKING_CLOSED');
 
   const slots = occupiedHours(input.hours, room.bookingMode);
   return saveWithFreshCode(async (code) => {
@@ -186,9 +209,12 @@ export async function createQuickBooking(
       date: input.date,
       startHour,
       endHour: (input.hours.at(-1) as number) + 1,
-      status: 'confirmed' as const,
+      status,
       source: input.source,
       customerName: input.name ?? null,
+      phoneNormalized: phone,
+      payerName: isPending && input.name ? payerName(input.name, code) : null,
+      depositDeadlineAt,
       amount: priceOf(room.hourlyRate, input.hours.length),
       memo: input.memo ?? null,
       createdAt: now,
