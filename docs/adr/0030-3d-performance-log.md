@@ -17,7 +17,7 @@ M3 계획은 방 보기에서 3D 결과를 한 번 서버로 보내 로그 한 �
 | --- | --- |
 | `tier` | 기기 등급 `low` · `mid` · `high`, 또는 `none` (WebGL2 없음) |
 | `outcome` | `3d` 또는 `2d` |
-| `reason` | 2D가 된 이유: `unsupported` · `timeout` · `lost` · `error`, 3D면 없음 |
+| `reason` | 2D가 된 이유: `unsupported` · `timeout` · `lost` · `lost-twice` · `error`, 3D면 없음 |
 | `p90Ms` | 연속으로 그린 장의 90% 프레임 시간 (정수 ms, 0~1000) |
 | `losses` | 화면 깨짐 횟수 (0~10) |
 | `viewport` | 화면 폭 구간 `phone` (<640) · `tablet` (<1024) · `desktop` |
