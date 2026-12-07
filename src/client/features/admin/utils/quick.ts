@@ -36,10 +36,10 @@ export function quickHourCells(
     (b) => b.roomId === roomId && b.date === date && HOLDS_SLOT.has(b.status),
   );
   return OPEN_HOURS.map((hour): QuickCell => {
-    const booking = holders.find((b) => hour >= b.startHour && hour < b.endHour);
-    if (booking) return { hour, state: 'taken', booking };
+    // 끝난 칸은 예약이 있었어도 "지난 시간" (손님 시간칸과 같다)
     if (hasEnded(clock, date, hour)) return { hour, state: 'past' };
-    return { hour, state: 'free' };
+    const booking = holders.find((b) => hour >= b.startHour && hour < b.endHour);
+    return booking ? { hour, state: 'taken', booking } : { hour, state: 'free' };
   });
 }
 
