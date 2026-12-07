@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import type { AdminBooking } from '@shared/schemas/admin';
 import { weekdayOf, type KstDate } from '@shared/time/kst';
 
+import { ScrollMoreFade } from '@client/components/common/scroll-more-fade';
 import { useHasMoreRight } from '@client/hooks/use-has-more-right';
 import { cn } from '@client/lib/cn';
 import { dateLabel, WEEKDAY_SHORT } from '@client/lib/kst-format';
@@ -153,13 +154,7 @@ export function AdminWeekBoard({
           </tbody>
         </table>
       </div>
-      {hasMoreRight && (
-        // 옆으로 더 있다는 표시 (하루 판과 같다)
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-px right-px w-8 rounded-r-xl bg-linear-to-l from-paper to-transparent"
-        />
-      )}
+      <ScrollMoreFade isShown={hasMoreRight} />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { cn } from '@client/lib/cn';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
+import { ScrollMoreFade } from '@client/components/common/scroll-more-fade';
 import { useHasMoreRight } from '@client/hooks/use-has-more-right';
 
 import { useBoardSelection } from '../hooks/use-board-selection';
@@ -279,13 +280,7 @@ export function AdminDayBoard({
           )}
         </div>
       </div>
-      {hasMoreRight && (
-        // 옆으로 더 있다는 표시 (PC 좁은 폭, 상세가 열렸을 때, 폰)
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-px right-px w-8 rounded-r-xl bg-linear-to-l from-paper to-transparent"
-        />
-      )}
+      <ScrollMoreFade isShown={hasMoreRight} />
     </div>
   );
 }

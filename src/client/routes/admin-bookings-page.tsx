@@ -40,10 +40,12 @@ export function AdminBookingsPage() {
   const isWeek = search.view === 'week';
   /** 이전·다음 버튼이 옮기는 날 수 */
   const step = isWeek ? 7 : 1;
+  /** 주 보기의 끝날 (보는 날부터 7일) */
+  const weekEnd = addDays(date, 6);
 
   const day = useQuery({ ...adminQueries.byDate(date), enabled: !isWeek });
   const week = useQuery({
-    ...adminQueries.byRange(date, addDays(date, 6)),
+    ...adminQueries.byRange(date, weekEnd),
     enabled: isWeek,
     placeholderData: keepPreviousData,
   });
@@ -53,8 +55,9 @@ export function AdminBookingsPage() {
   const quickDraft = useQuickBookingStore((s) => s.draft);
   const isQuickOpen = useQuickBookingStore((s) => s.isOpen);
 
-  const goTo = (next: KstDate) =>
-    void navigate({ search: { date: next, view: isWeek ? 'week' : undefined } });
+  /** 지금 보기의 예약 조회 (에러·다시 시도용) */
+  const board = isWeek ? week : day;
+  const goTo = (next: KstDate) => void navigate({ search: { date: next, view: search.view } });
   const setView = (view: 'week' | undefined) => void navigate({ search: { date, view } });
   const openBooking = (id: string) => void navigate({ search: { date, selected: id } });
 
@@ -106,9 +109,7 @@ export function AdminBookingsPage() {
             aria-live="polite"
             className="min-w-[9.5em] text-center text-body font-bold lg:text-sub"
           >
-            {isWeek
-              ? `${monthDayLabel(date)} ~ ${monthDayLabel(addDays(date, 6))}`
-              : dateLabel(date)}
+            {isWeek ? `${monthDayLabel(date)} ~ ${monthDayLabel(weekEnd)}` : dateLabel(date)}
             {!isWeek && isToday && ' · 오늘'}
           </span>
           <Button
@@ -155,10 +156,10 @@ export function AdminBookingsPage() {
         {!isDesktop && urgent && (
           <UrgentPendingCard booking={urgent} clock={clock} boardDate={date} />
         )}
-        {(isWeek ? week.isError : day.isError) || rooms.isError ? (
+        {board.isError || rooms.isError ? (
           <LoadFailed
             onRetry={() => {
-              void (isWeek ? week : day).refetch();
+              void board.refetch();
               void rooms.refetch();
             }}
           />
