@@ -307,7 +307,7 @@ describe('사장님 입금 대기', () => {
     const link = within(menu).getByRole('link', { name: /^입금 대기/ });
     expect(await within(link).findByText('2')).toBeInTheDocument();
     // 읽기 프로그램에도 건수가 들린다 (이름 뒤에 붙는다)
-    expect(within(menu).getByRole('link', { name: '입금 대기2건' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: '입금 대기 2건' })).toBeInTheDocument();
   });
 
   it('PC에서도 같은 목록과 확인 창으로 입금을 확인한다', async () => {

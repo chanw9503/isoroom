@@ -435,8 +435,11 @@ describe('사장님 아트홀 문의', () => {
 
       // 확인
       expect(await screen.findByRole('heading', { name: '정유나' })).toBeInTheDocument();
-      expect(screen.getByRole('list', { name: '아트홀 문의 목록' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /정유나/ })).toHaveAttribute('aria-current', 'page');
+      const list = screen.getByRole('list', { name: '아트홀 문의 목록' });
+      expect(within(list).getByRole('link', { name: /정유나/ })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
     });
   });
 });
