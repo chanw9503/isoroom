@@ -1,4 +1,4 @@
-import { adminBookingSchema } from '@shared/schemas/admin';
+import { adminBookingSchema, adminInquiryListSchema } from '@shared/schemas/admin';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
 import { env } from 'cloudflare:workers';
@@ -146,5 +146,25 @@ describe('사장님 문의 API', () => {
       code: 'VALIDATION',
       fields: { amount: 'VALIDATION' },
     });
+  });
+
+  it('인증되면 상태별 문의 목록을 주고, 상태가 없거나 모르는 값이면 400 VALIDATION이다', async () => {
+    // 준비
+    const inquiry = await hallInquiry('list');
+    const h = await headers();
+    const get = (query: string) =>
+      app.request(`/api/admin/inquiries${query}`, { headers: h }, accessEnv);
+
+    // 실행
+    const ok = await get('?status=open');
+    const missing = await get('');
+    const unknown = await get('?status=done');
+
+    // 확인
+    expect(ok.status).toBe(200);
+    const body = adminInquiryListSchema.parse(await ok.json());
+    expect(body.inquiries.map((i) => i.id)).toContain(inquiry.id);
+    expect(missing.status).toBe(400);
+    expect(unknown.status).toBe(400);
   });
 });
