@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, CirclePlus, X } from 'lucide-react';
 
@@ -42,7 +42,11 @@ export function AdminBookingsPage() {
   const step = isWeek ? 7 : 1;
 
   const day = useQuery({ ...adminQueries.byDate(date), enabled: !isWeek });
-  const week = useQuery({ ...adminQueries.byRange(date, addDays(date, 6)), enabled: isWeek });
+  const week = useQuery({
+    ...adminQueries.byRange(date, addDays(date, 6)),
+    enabled: isWeek,
+    placeholderData: keepPreviousData,
+  });
   const rooms = useQuery(roomQueries.list());
   const pending = useQuery(adminQueries.pending());
   const openQuick = useQuickBookingStore((s) => s.open);
@@ -61,7 +65,7 @@ export function AdminBookingsPage() {
         leading={
           <Link
             to="/admin"
-            search={{ date }}
+            search={{ date, view: search.view }}
             aria-label="예약판으로"
             className={buttonVariants({
               variant: 'ghost',
@@ -148,7 +152,7 @@ export function AdminBookingsPage() {
             freeNow={isToday ? freeRoomsNow(rows, clock) : null}
           />
         )}
-        {!isWeek && !isDesktop && urgent && (
+        {!isDesktop && urgent && (
           <UrgentPendingCard booking={urgent} clock={clock} boardDate={date} />
         )}
         {(isWeek ? week.isError : day.isError) || rooms.isError ? (
@@ -165,6 +169,7 @@ export function AdminBookingsPage() {
               start={date}
               today={today}
               bookings={week.data.bookings}
+              isStale={week.isPlaceholderData}
               onOpenDay={(next) => void navigate({ search: { date: next } })}
             />
           ) : (
@@ -200,7 +205,7 @@ export function AdminBookingsPage() {
             trailing={
               <Link
                 to="/admin"
-                search={{ date }}
+                search={{ date, view: search.view }}
                 aria-label="상세 닫기"
                 className={buttonVariants({
                   variant: 'ghost',

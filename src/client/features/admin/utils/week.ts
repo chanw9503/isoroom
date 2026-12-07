@@ -42,17 +42,25 @@ export function weekCell(
   };
 }
 
-/** 칸 글자 두 부분: `2건 · 4시간`과 `대기 1` (폰은 두 줄로 쓴다). 예약이 없으면 `비어 있음` */
-export function weekCellParts({ count, hours, pending }: WeekCell): {
-  main: string;
-  held: string | null;
-} {
-  if (count === 0) return { main: '비어 있음', held: null };
+type CellOptions = {
+  /** 문의를 승인해서만 받는 방(아트홀). 예약이 없으면 `문의로 받음` */
+  isInquiry?: boolean;
+};
+
+/**
+ * 칸 글자 두 부분: `2건 · 4시간`과 `대기 1` (좁으면 두 줄로 쓴다).
+ * 예약이 없으면 `비어 있음`, 문의로 받는 방이면 `문의로 받음`
+ */
+export function weekCellParts(
+  { count, hours, pending }: WeekCell,
+  { isInquiry = false }: CellOptions = {},
+): { main: string; held: string | null } {
+  if (count === 0) return { main: isInquiry ? '문의로 받음' : '비어 있음', held: null };
   return { main: `${count}건 · ${hours}시간`, held: pending > 0 ? `대기 ${pending}` : null };
 }
 
 /** `2건 · 4시간 · 대기 1`, 예약이 없으면 `비어 있음` */
-export function weekCellLabel(cell: WeekCell): string {
-  const { main, held } = weekCellParts(cell);
+export function weekCellLabel(cell: WeekCell, options: CellOptions = {}): string {
+  const { main, held } = weekCellParts(cell, options);
   return held ? `${main} · ${held}` : main;
 }

@@ -25,7 +25,7 @@ export function BoardViewToggle({ isWeek, onChange }: BoardViewToggleProps) {
             aria-pressed={isPressed}
             onClick={() => onChange(view)}
             className={cn(
-              'relative h-7 rounded-md px-3 text-small font-semibold lg:h-6.5 lg:px-2.5',
+              'relative h-7 min-w-11 rounded-md px-3 text-small font-semibold lg:h-6.5 lg:min-w-0 lg:px-2.5',
               'after:absolute after:inset-x-0 after:-inset-y-2 lg:after:hidden',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
               isPressed ? 'bg-ink text-paper' : 'text-ink-sub hover:bg-surface',
