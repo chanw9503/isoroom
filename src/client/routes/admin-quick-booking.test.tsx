@@ -159,6 +159,39 @@ describe('사장님 빠른 입력', () => {
     });
   });
 
+  describe('다른 날', () => {
+    it('달력이 열린 동안에는 "날짜를 골라 주세요"가 보이고 저장이 막힌다', async () => {
+      // 준비
+      useQuickServer();
+      const dialog = await openFromTab();
+      await pickHours(dialog, '15:00');
+
+      // 실행
+      await userEvent.click(radio(dialog, '날짜', '다른 날'));
+
+      // 확인
+      expect(within(dialog).getByText(/날짜를 골라 주세요/)).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: '확정으로 저장' })).toBeDisabled();
+    });
+
+    it('달력에서 고른 날짜의 알약을 다시 누르면 달력이 다시 열린다', async () => {
+      // 준비
+      useQuickServer();
+      const dialog = await openFromTab();
+      await userEvent.click(radio(dialog, '날짜', '다른 날'));
+      await userEvent.click(within(dialog).getByRole('button', { name: '12월 20일 일요일' }));
+      expect(
+        within(dialog).queryByRole('button', { name: '12월 21일 월요일' }),
+      ).not.toBeInTheDocument();
+
+      // 실행
+      await userEvent.click(radio(dialog, '날짜', /^20일/));
+
+      // 확인
+      expect(within(dialog).getByRole('button', { name: '12월 21일 월요일' })).toBeInTheDocument();
+    });
+  });
+
   describe('찬 칸', () => {
     it('누를 수 없고, 누르면 누구 예약인지 출처·이름·상태가 보인다', async () => {
       // 준비
@@ -327,6 +360,21 @@ describe('사장님 빠른 입력', () => {
       expect(within(dialog).getByRole('button', { name: '확정으로 저장' })).toBeDisabled();
       expect(radio(dialog, '어디서 받은 예약인가요?', '전화')).toBeChecked();
       await waitFor(() => expect(calls.lists).toBeGreaterThan(listsBefore));
+    });
+
+    it('SLOT_TAKEN 안내가 뜨면 키보드 포커스가 그 안내로 옮겨 간다', async () => {
+      // 준비
+      useQuickServer();
+      server.use(http.post('/api/admin/bookings', () => problem(409, 'SLOT_TAKEN')));
+      const dialog = await openFromTab();
+      await pickHours(dialog, '15:00');
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '확정으로 저장' }));
+
+      // 확인
+      const alert = await within(dialog).findByRole('alert');
+      await waitFor(() => expect(alert).toHaveFocus());
     });
   });
 
