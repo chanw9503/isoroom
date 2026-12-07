@@ -32,8 +32,6 @@ export type AdminDayBoardProps = {
   onInquiryCell: () => void;
 };
 
-const HOURS = BOARD_HOURS;
-
 /**
  * 사장님 예약판: 방이 줄, 10~21시가 칸 (ADR 33).
  * 칸 하나만 Tab으로 들어가고 화살표로 옮긴다 (roving tabindex). 막대는 마우스용이고,
@@ -52,7 +50,7 @@ export function AdminDayBoard({
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstFocus: BoardPosition = {
     row: 0,
-    col: nowPercent === null ? 0 : Math.min(Math.floor(nowPercent * HOURS), HOURS - 1),
+    col: nowPercent === null ? 0 : Math.min(Math.floor(nowPercent * BOARD_HOURS), BOARD_HOURS - 1),
   };
   const [focus, setFocus] = useState<BoardPosition>(firstFocus);
   // 같은 날짜에서 방이 줄어도 Tab으로 들어갈 칸이 남게
@@ -99,7 +97,7 @@ export function AdminDayBoard({
       activate(row, cell);
       return;
     }
-    const next = moveBoardFocus(focus, event.key, { rows: rows.length, hours: HOURS });
+    const next = moveBoardFocus(focus, event.key, { rows: rows.length, hours: BOARD_HOURS });
     if (!next) return;
     event.preventDefault();
     setFocus(next);
@@ -108,7 +106,7 @@ export function AdminDayBoard({
 
   return (
     <div
-      style={{ ['--hours' as string]: HOURS }}
+      style={{ ['--hours' as string]: BOARD_HOURS }}
       className="relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]"
     >
       <div
@@ -182,7 +180,13 @@ export function AdminDayBoard({
                         isSelected={bookingOf(cell)?.id === selectedId && selectedId !== undefined}
                         pos={`${rowIndex}-${col}`}
                         isTabStop={tabStop.row === rowIndex && tabStop.col === col}
-                        onFocus={() => setFocus({ row: rowIndex, col })}
+                        onFocus={() =>
+                          setFocus((prev) =>
+                            prev.row === rowIndex && prev.col === col
+                              ? prev
+                              : { row: rowIndex, col },
+                          )
+                        }
                         onClick={() => activate(row, cell)}
                         onKeyDown={(event) => handleKeyDown(event, row, cell)}
                       >

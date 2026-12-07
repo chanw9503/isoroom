@@ -1,8 +1,8 @@
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { RoomSummary } from '@shared/schemas/room';
-import { addDays, minutes, slotStartAt, todayOf, type Clock, type KstDate } from '@shared/time/kst';
+import { addDays, todayOf, type Clock, type KstDate } from '@shared/time/kst';
 
-import { OPEN_HOURS } from '@client/lib/booking-window';
+import { hasHourEnded, OPEN_HOURS } from '@client/lib/booking-window';
 import { hourLabel } from '@client/lib/kst-format';
 
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from './format';
@@ -20,11 +20,6 @@ export type QuickCell =
 /** 칸을 잡고 있는 상태. 기한 지난 입금 대기는 저장할 때 서버가 먼저 정리한다 */
 const HOLDS_SLOT: ReadonlySet<AdminBooking['status']> = new Set(['pending_payment', 'confirmed']);
 
-/** 칸이 끝났는지. 지금 시각이 든 칸은 아직 넣을 수 있다 (현장 손님) */
-function hasEnded(clock: Clock, date: KstDate, hour: number): boolean {
-  return clock.now() >= slotStartAt(date, hour) + minutes(60);
-}
-
 /** 한 방·한 날짜의 10~21시 칸. 찬 칸에는 그 칸을 잡은 예약을 붙인다 */
 export function quickHourCells(
   bookings: readonly AdminBooking[],
@@ -37,7 +32,7 @@ export function quickHourCells(
   );
   return OPEN_HOURS.map((hour): QuickCell => {
     // 끝난 칸은 예약이 있었어도 "지난 시간" (손님 시간칸과 같다)
-    if (hasEnded(clock, date, hour)) return { hour, state: 'past' };
+    if (hasHourEnded(clock, date, hour)) return { hour, state: 'past' };
     const booking = holders.find((b) => hour >= b.startHour && hour < b.endHour);
     return booking ? { hour, state: 'taken', booking } : { hour, state: 'free' };
   });
@@ -72,4 +67,10 @@ export function takenLabel(booking: AdminBooking): string {
     booking.customerName ?? '이름 없음',
     ADMIN_STATUS_LABEL[booking.status],
   ].join(' · ');
+}
+
+/** 빠른 입력으로 넣을 수 있는 날짜인지 (오늘부터 QUICK_WINDOW_DAYS일) */
+export function isQuickDate(date: KstDate, clock: Clock): boolean {
+  const { first, last } = quickDateRange(clock);
+  return date >= first && date <= last;
 }

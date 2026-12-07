@@ -10,7 +10,7 @@ import {
   type KstDate,
 } from '@shared/time/kst';
 
-import { OPEN_HOURS } from '@client/lib/booking-window';
+import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/lib/booking-window';
 import { remainingLabel } from '@client/lib/kst-format';
 
 import { hourRangeLabel } from './quick';
@@ -45,12 +45,8 @@ export type BoardRange = { roomId: string; from: number; to: number };
 /** 판의 칸 위치 (줄 = 방 순서, 열 = 10시부터 몇 번째 칸) */
 export type BoardPosition = { row: number; col: number };
 
-const FIRST_HOUR = POLICY.openHour;
-const CLOSE_HOUR = POLICY.closeHour;
 /** 판의 칸 수 (10~21시, 12칸) */
-export const BOARD_HOURS = CLOSE_HOUR - FIRST_HOUR;
-/** 아트홀 예약 뒤 비워 두는 정리 시간 (서버의 occupiedHours와 같다) */
-const CLEANUP_HOURS = 1;
+export const BOARD_HOURS = OPEN_HOURS.length;
 
 /**
  * 칸을 잡고 있는 상태. 취소·기한 지남은 빈 칸으로 그린다.
@@ -58,11 +54,6 @@ const CLEANUP_HOURS = 1;
  * 그래서 요약의 입금 대기 수(livePending, 기한 전만)와 판의 막대 수가 잠깐 다를 수 있다.
  */
 const HOLDS_SLOT: ReadonlySet<AdminBooking['status']> = new Set(['pending_payment', 'confirmed']);
-
-/** 칸이 끝났는지. 지금 시각이 든 칸은 아직 넣을 수 있다 (현장 손님, 빠른 입력과 같다) */
-function hasEnded(clock: Clock, date: KstDate, hour: number): boolean {
-  return clock.now() >= slotStartAt(date, hour) + minutes(60);
-}
 
 function isInquiryRoom(room: BoardRoom): boolean {
   return room.bookingMode === 'inquiry';
@@ -76,10 +67,12 @@ function cellOf(
   clock: Clock,
 ): BoardCell {
   const booking = holders.find((b) => hour >= b.startHour && hour < b.endHour);
-  if (hasEnded(clock, date, hour)) return { hour, state: 'past', booking };
+  if (hasHourEnded(clock, date, hour)) return { hour, state: 'past', booking };
   if (booking) return { hour, state: 'taken', booking };
   if (isInquiryRoom(room)) {
-    const before = holders.find((b) => hour >= b.endHour && hour < b.endHour + CLEANUP_HOURS);
+    const before = holders.find(
+      (b) => hour >= b.endHour && hour < b.endHour + POLICY.hallCleanupHours,
+    );
     return before ? { hour, state: 'cleanup', booking: before } : { hour, state: 'inquiry' };
   }
   return { hour, state: 'free' };
