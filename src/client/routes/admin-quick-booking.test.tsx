@@ -421,6 +421,51 @@ describe('예약판 위 빠른 입력', () => {
       });
     });
 
+    it('"입금 기다림"을 고르면 연락처 칸이 생기고 "입금 대기로 저장"으로 상태·이름·연락처를 보낸다 (기한은 보내지 않는다)', async () => {
+      // 준비
+      useDesktopWidth();
+      const calls = useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+
+      // 실행
+      await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+      await userEvent.type(within(dialog).getByRole('textbox', { name: '이름' }), '한지우');
+      await userEvent.type(
+        within(dialog).getByRole('textbox', { name: '연락처' }),
+        '010-2345-6789',
+      );
+      await userEvent.click(within(dialog).getByRole('button', { name: '입금 대기로 저장' }));
+
+      // 확인
+      await waitFor(() => expect(calls.bodies).toHaveLength(1));
+      expect(calls.bodies[0]).toEqual({
+        roomId: 'a',
+        date: '2026-12-07',
+        hours: [16],
+        source: 'naver',
+        name: '한지우',
+        phone: '010-2345-6789',
+        status: 'pending_payment',
+      });
+      expect(await screen.findByText(/입금 대기로 저장했어요/)).toBeInTheDocument();
+    });
+
+    it('"입금 기다림"에서 이름이나 연락처가 비어 있으면 저장할 수 없다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+
+      // 실행
+      await userEvent.click(radio(dialog, '입금', '입금 기다림'));
+      await userEvent.type(within(dialog).getByRole('textbox', { name: '이름' }), '한지우');
+
+      // 확인
+      expect(within(dialog).getByRole('button', { name: '입금 대기로 저장' })).toBeDisabled();
+    });
+
     it('이름 칸에서 Enter를 누르면 저장한다', async () => {
       // 준비
       useDesktopWidth();
