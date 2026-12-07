@@ -2,17 +2,25 @@ import { Banknote, Clock, MapPin } from 'lucide-react';
 
 import { POLICY } from '@shared/constants/policy-defaults';
 
-import { hourLabel } from '@client/lib/kst-format';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
-import hallPhoto from '../assets/hall.webp';
-import practiceRoomPhoto from '../assets/practice-room.webp';
 import { usePriceFrom } from '../hooks/use-price-from';
 import { STUDIO_INFO } from '../studio-info';
 import { wonLabel } from '../utils/won';
 
 const PHOTOS = [
-  { src: hallPhoto, alt: '그랜드 피아노와 보면대가 놓인 나무 벽 홀', width: 534, height: 425 },
-  { src: practiceRoomPhoto, alt: '보면대와 의자, 거울이 있는 연습실', width: 480, height: 713 },
+  {
+    src: '/images/studio/hall.webp',
+    alt: '그랜드 피아노와 보면대가 놓인 나무 벽 홀',
+    width: 534,
+    height: 425,
+  },
+  {
+    src: '/images/studio/practice-room.webp',
+    alt: '보면대와 의자, 거울이 있는 연습실',
+    width: 480,
+    height: 713,
+  },
 ] as const;
 
 const OPEN_HOURS_LABEL = `${hourLabel(POLICY.openHour)}~${hourLabel(POLICY.closeHour)}`;
