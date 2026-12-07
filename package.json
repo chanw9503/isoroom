@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:bundle": "node scripts/check-first-screen-bundle.ts",
     "preview": "vite build && vite preview",
     "deploy": "vite build && wrangler deploy",
     "types": "wrangler types",
