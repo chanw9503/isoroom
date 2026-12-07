@@ -45,6 +45,7 @@
     "worker-configuration.d.ts",
     "src/client/components/ui/**",
     "dist/**",
-    "coverage/**"
+    "coverage/**",
+    ".claude/skills/shadcn/**"
   ]
 }
