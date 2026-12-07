@@ -60,8 +60,8 @@ export async function findInquiriesWithBooking(
   return db
     .select({ inquiry: inquiries, roomName: rooms.name, booking: bookings })
     .from(inquiries)
-    .innerJoin(rooms, eq(rooms.id, inquiries.roomId))
-    .leftJoin(bookings, eq(bookings.inquiryId, inquiries.id))
+    .innerJoin(rooms, and(eq(rooms.id, inquiries.roomId), eq(rooms.studioId, studioId)))
+    .leftJoin(bookings, and(eq(bookings.inquiryId, inquiries.id), eq(bookings.studioId, studioId)))
     .where(and(eq(inquiries.studioId, studioId), eq(inquiries.status, status)))
     .orderBy(desc(inquiries.createdAt), desc(inquiries.id));
 }
