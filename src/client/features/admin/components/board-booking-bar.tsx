@@ -7,6 +7,7 @@ import { cn } from '@client/lib/cn';
 import { formatWon } from '@client/lib/money';
 
 import { bookingText } from '../utils/board';
+import { leftTone } from '../utils/pending';
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from '../utils/format';
 
 export type BoardBookingBarProps = {
@@ -29,16 +30,17 @@ export function BoardBookingBar({
   onOpen,
 }: BoardBookingBarProps) {
   const isPending = booking.status === 'pending_payment';
-  const { name, range, left, isUrgent } = bookingText(booking, clock);
+  const { name, range, left } = bookingText(booking, clock);
+  const tone = isPending ? leftTone(left?.isUrgent ?? false) : null;
   const isShort = hours === 1;
   // 입금 대기는 막대 색이 알리므로 글은 남은 시간만 (기한이 지났으면 상태)
   const sub = isPending
-    ? (left ?? ADMIN_STATUS_LABEL[booking.status])
+    ? (left?.label ?? ADMIN_STATUS_LABEL[booking.status])
     : isShort
       ? SOURCE_LABEL[booking.source]
       : `${range} · ${SOURCE_LABEL[booking.source]}`;
 
-  const status = `${ADMIN_STATUS_LABEL[booking.status]}${left ? ` · ${left}` : ''}`;
+  const status = `${ADMIN_STATUS_LABEL[booking.status]}${left ? ` · ${left.label}` : ''}`;
 
   return (
     // 마우스를 올리면 요약 (PC). 키보드·읽기 프로그램은 칸 이름에서 상태·이름·시간·남은 시간을 듣고, 출처·금액은 상세에서 본다
@@ -70,9 +72,7 @@ export function BoardBookingBar({
             <span
               className={cn(
                 'truncate text-caption',
-                isPending
-                  ? cn('font-semibold', isUrgent ? 'text-danger' : 'text-status-held-ink')
-                  : 'text-status-busy-ink',
+                tone ? `font-semibold ${tone}` : 'text-status-busy-ink',
               )}
             >
               {sub}
@@ -90,14 +90,7 @@ export function BoardBookingBar({
             <span className="text-ink-sub">
               {SOURCE_LABEL[booking.source]} · {range} · {formatWon(booking.amount)}
             </span>
-            <span
-              className={cn(
-                'font-semibold',
-                isPending ? (isUrgent ? 'text-danger' : 'text-status-held-ink') : 'text-ink-sub',
-              )}
-            >
-              {status}
-            </span>
+            <span className={cn('font-semibold', tone ?? 'text-ink-sub')}>{status}</span>
           </Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>

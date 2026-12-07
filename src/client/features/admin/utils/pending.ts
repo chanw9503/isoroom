@@ -1,7 +1,7 @@
 import type { AdminBooking } from '@shared/schemas/admin';
 import { minutes, type Clock, type UtcMs } from '@shared/time/kst';
 
-import { deadlineLabel, remainingLabel } from '@client/lib/kst-format';
+import { deadlineLabel, leftLabel } from '@client/lib/kst-format';
 
 const LAST_DIGITS = 4;
 
@@ -35,19 +35,32 @@ const URGENT_LEFT_MS = minutes(40);
 /** 이보다 많이 남으면 남은 시간 대신 기한만 보인다 (아트홀 승인처럼 기한이 먼 경우) */
 const SHOW_DEADLINE_ONLY_AFTER_MS = minutes(6 * 60);
 
+export type DeadlineLeft = { label: string; isUrgent: boolean };
+
 /**
  * 사장님 화면의 남은 시간 (ADR 33): `35분 남음 · 14:55까지`.
  * 판, 입금 대기 목록, 상세가 모두 이것을 쓴다. 기한이 지났으면 null.
  */
-export function deadlineLeft(clock: Clock, at: UtcMs): { label: string; isUrgent: boolean } | null {
+export function deadlineLeft(clock: Clock, at: UtcMs): DeadlineLeft | null {
   const left = at - clock.now();
   if (left <= 0) return null;
-  const remaining = remainingLabel(clock, at);
-  if (remaining === null) return null;
-  const until = deadlineLabel(clock, at);
-  if (left > SHOW_DEADLINE_ONLY_AFTER_MS) return { label: until, isUrgent: false };
+  if (left > SHOW_DEADLINE_ONLY_AFTER_MS) {
+    return { label: deadlineLabel(clock, at), isUrgent: false };
+  }
   return {
-    label: `${remaining} · ${until.replace(/^오늘 /, '')}`,
+    label: `${leftLabel(left)} · ${deadlineLabel(clock, at, { omitToday: true })}`,
     isUrgent: left <= URGENT_LEFT_MS,
   };
+}
+
+/** 입금 대기 예약의 남은 시간. 다른 상태거나 기한이 지났으면 null */
+export function pendingLeft(booking: AdminBooking, clock: Clock): DeadlineLeft | null {
+  return booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
+    ? deadlineLeft(clock, booking.depositDeadlineAt)
+    : null;
+}
+
+/** 남은 시간 글자색: 급하면 빨강, 아니면 입금 대기색 */
+export function leftTone(isUrgent: boolean): string {
+  return isUrgent ? 'text-danger' : 'text-status-held-ink';
 }

@@ -10,7 +10,7 @@ import { formatWon } from '@client/lib/money';
 import { buttonVariants } from '@client/components/ui/button';
 
 import { eventLabel, nameLabel, phoneLabel, SOURCE_LABEL } from '../utils/format';
-import { deadlineLeft } from '../utils/pending';
+import { leftTone, pendingLeft } from '../utils/pending';
 import { AdminStatusBadge } from './admin-status-badge';
 
 export type BookingDetailProps = {
@@ -23,10 +23,7 @@ export type BookingDetailProps = {
 
 /** 예약 상세: 손님 정보, 일시, 금액, 입금자명, 출처, 상태 이력 */
 export function BookingDetail({ booking, clock, leading, actions }: BookingDetailProps) {
-  const left =
-    booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
-      ? deadlineLeft(clock, booking.depositDeadlineAt)
-      : null;
+  const left = pendingLeft(booking, clock);
 
   return (
     <section aria-label="예약 상세" className="flex flex-1 flex-col">
@@ -38,13 +35,9 @@ export function BookingDetail({ booking, clock, leading, actions }: BookingDetai
 
       {left && (
         <p className="mx-5 flex items-center gap-2.5 rounded-xl bg-status-held-bg px-4 py-3.5 text-sub">
-          <Clock3
-            aria-hidden
-            className={cn('size-5', left.isUrgent ? 'text-danger' : 'text-status-held-ink')}
-          />
+          <Clock3 aria-hidden className={cn('size-5', leftTone(left.isUrgent))} />
           <span>
-            입금 기한{' '}
-            <b className={left.isUrgent ? 'text-danger' : 'text-status-held-ink'}>{left.label}</b>
+            입금 기한 <b className={leftTone(left.isUrgent)}>{left.label}</b>
           </span>
         </p>
       )}

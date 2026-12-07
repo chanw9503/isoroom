@@ -317,7 +317,7 @@ function spokenOf(cell: BoardCell, clock: Clock): string {
     cell.state === 'past' && SPOKEN.past,
     `${ADMIN_STATUS_LABEL[booking.status]} ${name}`,
     range,
-    left,
+    left?.label,
   ]
     .filter(Boolean)
     .join(', ');

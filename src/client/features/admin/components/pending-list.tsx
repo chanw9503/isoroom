@@ -7,7 +7,7 @@ import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { payerLabel } from '../utils/format';
-import { deadlineLeft } from '../utils/pending';
+import { deadlineLeft, leftTone } from '../utils/pending';
 
 export type PendingListProps = {
   bookings: AdminBooking[];
@@ -69,7 +69,7 @@ function PendingRow({
       <span
         className={cn(
           'text-right text-small font-semibold lg:order-4',
-          left?.isUrgent ? 'text-danger' : 'text-status-held-ink',
+          leftTone(left?.isUrgent ?? false),
         )}
       >
         {left?.label}

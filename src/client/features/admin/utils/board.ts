@@ -13,7 +13,7 @@ import {
 import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/lib/booking-window';
 import type { HourRange } from '@client/lib/hour-range';
 
-import { deadlineLeft } from './pending';
+import { pendingLeft, type DeadlineLeft } from './pending';
 import { hourRangeLabel } from './quick';
 
 // 사장님 예약판(방 × 시간)의 표시용 계산이다. 저장할 수 있는지는 서버가 다시 판정한다 (절대 규칙 3).
@@ -152,16 +152,11 @@ export function moveBoardFocus(
 export function bookingText(
   booking: AdminBooking,
   clock: Clock,
-): { name: string; range: string; left: string | null; isUrgent: boolean } {
-  const left =
-    booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
-      ? deadlineLeft(clock, booking.depositDeadlineAt)
-      : null;
+): { name: string; range: string; left: DeadlineLeft | null } {
   return {
     name: booking.customerName ?? '이름 없음',
     range: hourRangeLabel(booking.startHour, booking.endHour),
-    left: left?.label ?? null,
-    isUrgent: left?.isUrgent ?? false,
+    left: pendingLeft(booking, clock),
   };
 }
 
