@@ -62,6 +62,14 @@ describe('브랜드 색 대비', () => {
     expect(contrast(color('field-border'), color(background))).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
+  it.each([['paper'], ['card']])(
+    '테두리로 구분하는 버튼의 테두리는 %s 위에서 3:1 이상이다 (ADR 32)',
+    (background) => {
+      // 확인
+      expect(contrast(color('control-border'), color(background))).toBeGreaterThanOrEqual(NON_TEXT);
+    },
+  );
+
   it('오크(재료색)는 글자 기준에 못 미치므로 글자 토큰으로 쓰지 않는다', () => {
     // 확인: 이 값이 바뀌어 기준을 넘으면 ADR 23의 "따뜻한 색은 3D 방 안에만" 이유를 다시 본다
     expect(contrast(color('oak'), color('paper'))).toBeLessThan(TEXT);
