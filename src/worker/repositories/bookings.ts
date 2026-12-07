@@ -344,8 +344,8 @@ export function cancelStatements(db: Db, { studioId, bookingId, ownerEmail, now 
 }
 
 /**
- * 사장님 빠른 입력 (네이버·전화 등): 바로 확정. 부딪치는 기한 지난 입금 대기는 만료시키고,
- * 예약·시간칸·상태 기록을 저장한다. 메일 기록은 없다. 겹침은 slots PK가 막는다.
+ * 사장님 빠른 입력 (네이버·전화 등): 확정 또는 입금 대기. 부딪치는 칸이나 같은 번호의
+ * 기한 지난 입금 대기는 만료시키고, 예약·시간칸·상태 기록을 저장한다. 메일 기록은 없다. 겹침은 slots PK가 막는다.
  */
 export function quickBookingStatements(
   db: Db,
@@ -369,7 +369,8 @@ export function quickBookingStatements(
       roomId: booking.roomId,
       date: booking.date,
       hours: input.slots.map((s) => s.hour),
-      phone: null,
+      // 입금 대기는 같은 번호의 기한 지난 대기도 정리한다 (그래야 대기 1건 제한에 걸리지 않는다)
+      phone: booking.phoneNormalized ?? null,
       now,
     }),
     db.insert(bookings).values(booking),
