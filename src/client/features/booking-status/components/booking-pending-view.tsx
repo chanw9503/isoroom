@@ -7,7 +7,7 @@ import { useNow } from '@client/hooks/use-now';
 import { deadlineLabel, remainingLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
-import { useCopy } from '../hooks/use-copy';
+import { useCopy } from '@client/hooks/use-copy';
 import { BookingCard } from './booking-card';
 import { PaymentDetails } from './payment-details';
 

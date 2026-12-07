@@ -3,7 +3,7 @@ import { useRef } from 'react';
 
 import { Button } from '@client/components/ui/button';
 
-import type { useCopy } from '../hooks/use-copy';
+import type { useCopy } from '@client/hooks/use-copy';
 
 export type CopyRowProps = {
   term: string;
