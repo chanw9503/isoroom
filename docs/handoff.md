@@ -2,15 +2,16 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-07, M4 PR 1 올린 뒤 (병합 대기)
-- main: `1ba237a` (PR #62 병합, M3 끝)
+- 마지막 갱신: 2026-12-07, M4 PR 2 올린 뒤 (병합 대기)
+- main: `6bdddbc` (PR #67 병합, M4 PR 1)
 
 ## 한눈에 보기
 
-- **지금:** M4 사장님 화면. 계획 [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)의 PR 4개 중 PR 1(사장님 전용 주소, 틀, 예약 확인, 이슈 #63)이 병합을 기다린다.
+- **지금:** M4 사장님 화면. 계획 [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)의 PR 4개 중 PR 1(#67, 사장님 전용 주소·틀·예약 확인)은 main에 있고, PR 2(입금 확인, 이슈 #64)가 병합을 기다린다.
 - **사장님 주소 결정 (ADR 31):** 같은 코드를 `isoroom-admin` Worker로 한 번 더 배포하고 그 Worker 전체를 Cloudflare Access로 잠근다. workers.dev 주소는 경로(`/admin`)만 잠글 수 없어서다. 관리자 API는 `ADMIN_ENABLED=1`인 사장님 Worker에서만 열린다.
-- **PR 1로 되는 것:** `/admin`에서 폰은 날짜별 목록, PC는 주간 표로 예약을 보고 하나를 누르면 상세(연락처, 상태 이력)가 열린다. 입금 대기·빠른 입력·아트홀 승인 메뉴는 "다음 업데이트에서 열려요".
-- **다음:** PR 1 병합 → 사람이 사장님 Worker와 Access 설정 → PR 2 입금 확인(#64) → PR 3 빠른 입력(#65) → PR 4 아트홀 승인(#66).
+- **PR 1로 되는 것:** `/admin`에서 폰은 날짜별 목록, PC는 주간 표로 예약을 보고 하나를 누르면 상세(연락처, 상태 이력)가 열린다. 
+- **PR 2로 되는 것:** "입금 대기"에서 날짜 상관없이 기한 전 건을 기한 임박순으로 보고, 이름이나 연락처 끝 4자리로 찾아 확인 창을 거쳐 입금을 확인한다. 예약 상세에서 입금 확인·취소. 메뉴에 입금 대기 건수. 빠른 입력·아트홀 메뉴는 아직 "다음 업데이트에서 열려요".
+- **다음:** PR 2 병합 → 사람이 사장님 Worker와 Access 설정(아직이면) → PR 3 빠른 입력(#65) → PR 4 아트홀 승인(#66).
 - **확인:** 로컬은 `pnpm dev` 뒤 `http://localhost:5173/admin` (`.dev.vars`의 `ADMIN_AUTH_BYPASS=local`). 운영은 사장님 Worker 주소에서 이메일 코드로 로그인한 뒤 같은 화면.
 - **주의:** M3 실제 기기 확인(사람)은 아직이다. 아래 "사람이 할 일" 참고.
 
@@ -71,7 +72,7 @@
 | --- | --- |
 | 실제 방 정보가 오면 | 배치(`scene`)를 실제 방에 맞게 고치기 (사진과 비교) |
 | 사진이 준비되면 | R2 저장소 만들기, 실제 방 사진·방 이름·인원·가격 주기 (작은 PR로 붙임) |
-| M4 PR 1 병합 뒤 | 사장님 Worker 만들기: Workers Builds에 같은 저장소로 `isoroom-admin` 추가, 빌드 변수 `CLOUDFLARE_ENV=admin`. 비밀값 `BOOKING_TOKEN_SECRET`, `TURNSTILE_SECRET`을 손님 Worker와 같은 값으로 등록. 설정 → 도메인 → Cloudflare Access 켜고 사장님 이메일만 허용 (ADR 31) |
+| M4 PR 1 병합 뒤 (아직이면) | 사장님 Worker 만들기: Workers Builds에 같은 저장소로 `isoroom-admin` 추가, 빌드 변수 `CLOUDFLARE_ENV=admin`. 비밀값 `BOOKING_TOKEN_SECRET`, `TURNSTILE_SECRET`을 손님 Worker와 같은 값으로 등록. 설정 → 도메인 → Cloudflare Access 켜고 사장님 이메일만 허용 (ADR 31) |
 | M3 끝난 뒤 | 실제 기기(Galaxy A15급, iPhone 11, 인스타그램 앱 안 브라우저)에서 3D 방 돌려 보기와 예약 한 바퀴. 에픽 #4 닫기 |
 | M5 | Resend 도메인 인증 |
 | 아무 때나 | GitHub 저장소 설정에서 "병합 후 브랜치 자동 삭제" 켜기 |
@@ -98,6 +99,7 @@
 - **DB 칸을 더하는 PR은 운영 DB 마이그레이션을 병합 전에** 해야 한다. 새 코드가 그 칸을 읽으므로 순서가 바뀌면 방 보기가 500이 된다 (PR #61 때 실제로 겪음).
 - 3D 화면 사진은 Playwright Chrome에 `--use-angle=swiftshader --enable-unsafe-swiftshader`를 줘야 그려진다. 예약된 시간 화면은 `page.route`로 빈 시간표 응답을 바꿔 찍는다.
 - **`wrangler.jsonc`에 `secrets.required`가 있으면 Wrangler는 `vars`나 `required`에 적힌 이름만 `.dev.vars`에서 읽는다.** 로컬 전용 값을 새로 쓰면 `scripts/local-dev-worker.ts`(개발 서버에서만)에 빈 자리를 둔다. `wrangler.jsonc`에는 넣지 않는다 (`ADMIN_AUTH_BYPASS`가 이것 때문에 무시되어 로컬 사장님 화면이 "로그인이 필요해요"만 보였다).
+- 사장님 화면 테스트에서 확인 창(`alertdialog`)이 떠 있으면 뒤 화면은 보조 기술에서 가려진다. 뒤의 줄을 찾으려면 `{ hidden: true }`.
 - 사장님 Worker 설정은 `env.admin`에 있고 위쪽 값을 물려받지 않는다 (`vars`, D1 다시 적음). `scripts/wrangler-config.test.ts`가 지킨다.
 - **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
 - 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.
