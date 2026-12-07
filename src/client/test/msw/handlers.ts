@@ -3,6 +3,8 @@ import { http, HttpResponse } from 'msw';
 import type { ErrorCode } from '@shared/errors/error-codes';
 import type { ProblemDetails } from '@shared/errors/problem-details';
 import type { Availability } from '@shared/schemas/availability';
+import type { BookingPublic, BookingView } from '@shared/schemas/booking';
+import { slotStartAt } from '@shared/time/kst';
 import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
 
 // 화면 테스트의 기본 서버 응답 (.claude/rules/testing.md). 운영 코드에서 가져오지 않는다.
@@ -58,6 +60,29 @@ export function freeDay(date: string): Availability {
   };
 }
 
+/** 입금 대기 중인 예약 (피아노 1, 12/7 19~21시, 기한 12/6 15:00) */
+export const TEST_BOOKING_VIEW: BookingView = {
+  code: '20261234',
+  roomId: 'p1',
+  roomName: '피아노 1',
+  date: '2026-12-07',
+  startHour: 19,
+  endHour: 21,
+  status: 'pending_payment',
+  headcount: 2,
+  amount: 16000,
+  payerName: '김하늘1234',
+  depositDeadlineAt: slotStartAt('2026-12-06', 15),
+  payment: { bankName: '테스트은행', bankAccount: '000-00-000000', bankHolder: '테스트 예금주' },
+  doorGuide: null,
+};
+
+/** 신청 성공 응답에 담기는 예약 (방 이름·계좌·출입 안내 없음) */
+export function bookingPublicOf(view: BookingView): BookingPublic {
+  const { roomName: _roomName, payment: _payment, doorGuide: _doorGuide, ...booking } = view;
+  return booking;
+}
+
 export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDetails> {
   return HttpResponse.json(
     { type: 'about:blank', title: code, status, code, requestId: 'req-test' },
@@ -75,4 +100,15 @@ export const handlers = [
     const date = new URL(request.url).searchParams.get('date') ?? '';
     return HttpResponse.json(freeDay(date));
   }),
+  http.post('/api/bookings', () =>
+    HttpResponse.json(
+      { booking: bookingPublicOf(TEST_BOOKING_VIEW), token: 'tok' },
+      { status: 201 },
+    ),
+  ),
+  http.get('/api/bookings/:code', ({ params, request }) =>
+    params.code === TEST_BOOKING_VIEW.code && request.headers.get('X-Booking-Token') === 'tok'
+      ? HttpResponse.json(TEST_BOOKING_VIEW)
+      : problem(404, 'NOT_FOUND'),
+  ),
 ];

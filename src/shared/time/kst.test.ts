@@ -5,6 +5,7 @@ import {
   fixedClock,
   isValidKstDate,
   kstDateOf,
+  kstTimeOf,
   minutes,
   slotStartAt,
   todayOf,
@@ -103,6 +104,22 @@ describe('한국 시간 계산', () => {
     it('2027-01-02는 토요일(6)이다 (해가 바뀌어도 맞다)', () => {
       // 실행 · 확인
       expect(weekdayOf('2027-01-02')).toBe(6);
+    });
+  });
+
+  describe('순간의 한국 시각', () => {
+    it('한국 날짜·시·분으로 나눈다', () => {
+      // 준비
+      const at = fixedClock('2026-12-06 18:05').now();
+      // 실행 · 확인
+      expect(kstTimeOf(at)).toEqual({ date: '2026-12-06', hour: 18, minute: 5 });
+    });
+
+    it('UTC로는 전날이어도 한국 날짜로 나눈다', () => {
+      // 준비
+      const at = slotStartAt('2026-12-07', 0);
+      // 실행 · 확인
+      expect(kstTimeOf(at)).toEqual({ date: '2026-12-07', hour: 0, minute: 0 });
     });
   });
 

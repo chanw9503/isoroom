@@ -74,7 +74,7 @@ const roomInfoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/info',
   validateSearch: validateRangeSearch,
-  component: () => <ComingSoonPage title="예약자 정보는 준비 중이에요" />,
+  component: lazyRouteComponent(() => import('./routes/room-info-page'), 'RoomInfoPage'),
 });
 
 const roomInquiryRoute = createRoute({
@@ -84,12 +84,20 @@ const roomInquiryRoute = createRoute({
   component: () => <ComingSoonPage title="대관 문의는 준비 중이에요" />,
 });
 
+/** 내 예약 확인. 확인 토큰은 주소 # 뒤(`#t=`)에 있다 (ADR 26) */
+const bookingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/b/$code',
+  component: lazyRouteComponent(() => import('./routes/booking-page'), 'BookingPage'),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   roomRoute,
   roomTimeRoute,
   roomInfoRoute,
   roomInquiryRoute,
+  bookingRoute,
 ]);
 
 export function createAppRouter(
