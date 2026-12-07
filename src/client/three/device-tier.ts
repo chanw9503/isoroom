@@ -39,12 +39,12 @@ export function decideTier(info: DeviceInfo): DeviceTier {
 
 export type RenderSettings = { antialias: boolean; dpr: number };
 
-const MAX_DPR: Record<DeviceTier, number> = { low: 1, mid: 1.5, high: 2 };
+const MAX_DPR: Record<DeviceTier, number> = { low: 1.5, mid: 2, high: 2 };
 
-/** 등급별 화질. 저·중은 테두리 부드럽게 하기를 끄고 해상도 배율 1~1.5 */
+/** 등급별 화질 (ADR 35). 저사양만 테두리 부드럽게 하기를 끄고 배율 1.5까지, 나머지는 켜고 2까지 */
 export function renderSettings(tier: DeviceTier, devicePixelRatio: number): RenderSettings {
   return {
-    antialias: tier === 'high',
+    antialias: tier !== 'low',
     dpr: Math.max(1, Math.min(devicePixelRatio, MAX_DPR[tier])),
   };
 }
