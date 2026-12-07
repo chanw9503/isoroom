@@ -18,6 +18,11 @@ export function isHourPast(clock: Clock, slot: { date: KstDate; hour: number }):
   return clock.now() > cutoffAt;
 }
 
+/** 칸이 끝났는지 (시작 뒤 60분). 사장님 화면은 지금 시각이 든 칸까지 넣을 수 있다 (현장 손님) */
+export function hasHourEnded(clock: Clock, date: KstDate, hour: number): boolean {
+  return clock.now() >= slotStartAt(date, hour) + minutes(60);
+}
+
 /** 하루 시간칸 (10시 칸 ~ 21시 칸) */
 export const OPEN_HOURS: readonly number[] = Array.from(
   { length: LAST_HOUR - FIRST_HOUR + 1 },
