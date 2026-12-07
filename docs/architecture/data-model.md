@@ -214,7 +214,7 @@ erDiagram
 | status | TEXT | NN, CHECK in (`pending_payment`, `confirmed`, `expired`, `cancelled` + v1용 `payment_checking`, `refund_pending`, `refunded`, `completed`, `no_show`) | 상태. POC 코드는 앞 4개만 씀 |
 | source | TEXT | NN, CHECK in (`web`, `naver`, `phone`, `dm`, `walk_in`, `other`, `block`) | 출처. `block`은 v1 시간 막기 (0원 확정 예약) |
 | inquiry_id | TEXT | NULL, FK → inquiries, **UK** | 아트홀 문의에서 생긴 예약이면 그 문의 (문의 하나에 예약 하나) |
-| customer_name | TEXT | NULL (웹은 필수) | 이름. 빠른 입력은 비어도 됨 |
+| customer_name | TEXT | NULL (웹은 필수) | 이름. 빠른 입력은 확정이면 비어도 됨 (입금 대기는 이름·연락처 필수) |
 | phone_normalized | TEXT | NULL (웹은 필수) | `01012345678` 한 형식만 저장 |
 | email | TEXT | NULL (웹은 필수) | |
 | headcount | INTEGER | NULL | 인원 |
@@ -335,7 +335,8 @@ stateDiagram-v2
   문의 --> 입금대기: 사장님 승인
   문의 --> 취소: 거절
   [*] --> 입금대기: 연습실 신청
-  [*] --> 확정: 사장님 빠른 입력
+  [*] --> 확정: 사장님 빠른 입력 (입금 받음)
+  [*] --> 입금대기: 사장님 빠른 입력 (입금 기다림)
   입금대기 --> 확정: 사장님 입금 확인
   입금대기 --> 만료: 기한 지남
   입금대기 --> 취소
