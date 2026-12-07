@@ -5,8 +5,11 @@
  */
 
 :root:has(.landing-hero) {
+  /* 아래 고정 바 높이 (today-bar.tsx: 버튼 52px + 위 12px + 아래 16px 또는 안전 영역 + 선 1px) */
+  --landing-bar-h: calc(81px + max(0px, env(safe-area-inset-bottom) - 16px));
+
   /* 아래 고정 바가 키보드로 옮긴 링크를 가리지 않게 */
-  scroll-padding-bottom: 96px;
+  scroll-padding-bottom: calc(var(--landing-bar-h) + 16px);
 }
 
 .landing-display {
@@ -85,10 +88,6 @@
 @media (min-width: 1024px) {
   .landing-track-viewport {
     scroll-padding-inline: 40px;
-  }
-
-  .landing-hero-photo img {
-    object-position: 50% 75%;
   }
 }
 
@@ -170,7 +169,7 @@
     .landing-hero-late {
       position: absolute;
       inset-inline: 0;
-      bottom: 40px;
+      bottom: calc(var(--landing-bar-h) + 24px);
       padding: 0 20px;
       animation: landing-late linear both;
       animation-timeline: --landing-hero;
@@ -214,8 +213,7 @@
     }
 
     /* 연출로 숨어 있는 동안에도 키보드로 닿으면 바로 보인다 */
-    .landing-lift:focus-within,
-    .landing-hero-late:focus-within {
+    :where(.landing-hero-late, .landing-rise):focus-within {
       animation: none;
     }
 
@@ -242,7 +240,6 @@
 @keyframes landing-open {
   from {
     clip-path: inset(0 50% 0 50%);
-    filter: brightness(1.6);
   }
 }
 

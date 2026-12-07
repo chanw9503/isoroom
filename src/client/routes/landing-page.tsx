@@ -1,4 +1,3 @@
-import '@fontsource/noto-serif-kr/500.css';
 import '@fontsource/noto-serif-kr/600.css';
 import '@fontsource/cormorant/latin-500.css';
 import '@fontsource/cormorant/latin-500-italic.css';
@@ -29,8 +28,9 @@ export function LandingPage() {
         <PracticeStory />
         <OpenRooms
           date={openRooms.date}
-          isToday={openRooms.isToday}
+          dayWord={openRooms.dayWord}
           rows={openRooms.rows}
+          freeCount={openRooms.freeCount}
           isError={openRooms.isError}
           onRetry={openRooms.refetch}
         />
@@ -39,7 +39,7 @@ export function LandingPage() {
         <HallInvite hallId={openRooms.hallId} />
       </main>
       <LandingFooter studioName={STUDIO_NAME} wayFromStation={STUDIO_INFO.wayFromStation} />
-      <TodayBar date={openRooms.date} isToday={openRooms.isToday} freeCount={openRooms.freeCount} />
+      <TodayBar date={openRooms.date} dayWord={openRooms.dayWord} freeCount={openRooms.freeCount} />
     </div>
   );
 }

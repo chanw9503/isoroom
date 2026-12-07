@@ -9,15 +9,17 @@ import type { EarliestFree } from '../utils/earliest-free';
 
 export type OpenRoomsProps = {
   date: KstDate;
-  isToday: boolean;
+  /** '오늘' 또는 '내일' */
+  dayWord: string;
   rows: EarliestFree[] | undefined;
+  freeCount: number | undefined;
   isError: boolean;
   onRetry: () => void;
 };
 
 /** 오늘(또는 내일) 방마다 가장 이른 빈 시간. 누르면 그 방의 그 시간으로 간다 */
-export function OpenRooms({ date, isToday, rows, isError, onRetry }: OpenRoomsProps) {
-  const dayWord = isToday ? '오늘' : '내일';
+export function OpenRooms(props: OpenRoomsProps) {
+  const { date, dayWord } = props;
   return (
     <section
       id="open-rooms"
@@ -39,24 +41,12 @@ export function OpenRooms({ date, isToday, rows, isError, onRetry }: OpenRoomsPr
       <p className="mt-1.5 text-caption text-stage-sub tabular-nums">
         {dateLabel(date)} {dayWord}
       </p>
-      <OpenRoomsBody
-        rows={rows}
-        isError={isError}
-        onRetry={onRetry}
-        date={date}
-        dayWord={dayWord}
-      />
+      <OpenRoomsBody {...props} />
     </section>
   );
 }
 
-function OpenRoomsBody({
-  date,
-  dayWord,
-  rows,
-  isError,
-  onRetry,
-}: Omit<OpenRoomsProps, 'isToday'> & { dayWord: string }) {
+function OpenRoomsBody({ date, dayWord, rows, freeCount, isError, onRetry }: OpenRoomsProps) {
   if (isError) {
     return (
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
@@ -89,8 +79,7 @@ function OpenRoomsBody({
     );
   }
 
-  const openRows = rows.filter((row) => row.hour !== null);
-  if (openRows.length === 0) {
+  if (freeCount === 0) {
     return (
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
         <p className="text-body font-medium">{dayWord}은 빈 방이 없어요</p>

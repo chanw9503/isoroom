@@ -7,7 +7,7 @@ export function PracticeStory() {
   return (
     <section className="mx-auto max-w-5xl lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-10 lg:py-24">
       <div className="px-5 pt-22 pb-10 lg:p-0">
-        <p className="landing-display landing-rise text-[28px] leading-[1.55] font-medium tracking-[-0.8px] lg:text-[36px]">
+        <p className="landing-display landing-rise text-[28px] leading-[1.55] font-semibold tracking-[-0.8px] lg:text-[36px]">
           홀과 같은 오크 벽,
           <br />
           같은 빛으로

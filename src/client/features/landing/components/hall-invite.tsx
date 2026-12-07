@@ -26,12 +26,13 @@ export function HallInvite({ hallId }: HallInviteProps) {
         </p>
         {hallId === undefined ? (
           <div aria-hidden className="mt-6 min-h-13" />
-        ) : hallId === null ? (
-          <Link to="/" className={BUTTON_CLASS}>
-            아트홀 대관 문의하기
-          </Link>
         ) : (
-          <Link to="/rooms/$roomId/inquiry" params={{ roomId: hallId }} className={BUTTON_CLASS}>
+          <Link
+            {...(hallId === null
+              ? { to: '/' }
+              : { to: '/rooms/$roomId/inquiry', params: { roomId: hallId } })}
+            className={BUTTON_CLASS}
+          >
             아트홀 대관 문의하기
           </Link>
         )}

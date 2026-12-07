@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { RoomSummary } from '@shared/schemas/room';
+
 import { availabilityQueries } from '@client/api/queries/availability-queries';
 import { roomQueries } from '@client/api/queries/room-queries';
 import { useClock } from '@client/shared/hooks/use-clock';
@@ -18,12 +20,7 @@ export function useOpenRooms() {
 
   const rows =
     rooms.data && day.data ? earliestFreeByRoom(rooms.data.rooms, day.data, clock) : undefined;
-  // 받는 중이면 undefined, 못 받았거나 아트홀이 없으면 null
-  const hallId = rooms.data
-    ? (rooms.data.rooms.find((room) => room.bookingMode === 'inquiry')?.id ?? null)
-    : rooms.isError
-      ? null
-      : undefined;
+  const hallId = hallIdOf(rooms.data?.rooms, rooms.isError);
 
   function refetch() {
     if (rooms.isError) void rooms.refetch();
@@ -32,7 +29,7 @@ export function useOpenRooms() {
 
   return {
     date,
-    isToday,
+    dayWord: isToday ? '오늘' : '내일',
     rows,
     freeCount: rows?.filter((row) => row.hour !== null).length,
     hallId,
@@ -42,4 +39,8 @@ export function useOpenRooms() {
   };
 }
 
-export type OpenRooms = ReturnType<typeof useOpenRooms>;
+/** 아트홀 방 id. 받는 중이면 undefined, 못 받았거나 아트홀이 없으면 null */
+function hallIdOf(rooms: RoomSummary[] | undefined, isError: boolean): string | null | undefined {
+  if (rooms) return rooms.find((room) => room.bookingMode === 'inquiry')?.id ?? null;
+  return isError ? null : undefined;
+}

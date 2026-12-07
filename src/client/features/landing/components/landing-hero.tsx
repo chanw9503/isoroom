@@ -15,6 +15,7 @@ export function LandingHero({ studioName }: LandingHeroProps) {
             <img
               src="/images/landing/mood-slats.webp"
               alt=""
+              fetchPriority="high"
               className="landing-open size-full object-cover"
             />
           </div>
@@ -27,7 +28,7 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           <header className="landing-fade-in-early absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
             <span className="w-11" aria-hidden />
             <p className="text-center">
-              <span className="landing-display block text-[19px] leading-none font-medium tracking-[3px]">
+              <span className="landing-display block text-[19px] leading-none font-semibold tracking-[3px]">
                 {studioName}
               </span>
               <span className="mt-1 block text-[11px] tracking-[2px]">
@@ -42,7 +43,7 @@ export function LandingHero({ studioName }: LandingHeroProps) {
             </a>
           </header>
 
-          <div className="landing-lift absolute inset-x-5 bottom-[calc(136px+env(safe-area-inset-bottom))] lg:inset-x-10">
+          <div className="landing-lift absolute inset-x-5 bottom-[calc(var(--landing-bar-h)+56px)] lg:inset-x-10">
             <div className="landing-fade-in mx-auto max-w-5xl">
               <p className="landing-latin text-[18px] text-stage-glow italic lg:text-[24px]">
                 Rehearse like it’s the stage
@@ -63,7 +64,8 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           <img
             src="/images/studio/hall.webp"
             alt="오크 루버 벽 가운데에 빛이 켜진 아트홀과 검은 그랜드 피아노"
-            className="size-full object-cover"
+            fetchPriority="low"
+            className="size-full object-cover lg:object-[50%_75%]"
           />
         </figure>
 
