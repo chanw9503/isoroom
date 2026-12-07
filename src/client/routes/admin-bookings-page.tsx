@@ -20,7 +20,7 @@ import { livePending } from '../features/admin/utils/pending';
 import { useClock } from '../hooks/use-clock';
 import { useIsDesktop } from '../hooks/use-is-desktop';
 import { useNow } from '../hooks/use-now';
-import { dateLabel, remainingLabel } from '../lib/kst-format';
+import { dateLabel, monthDayLabel, remainingLabel } from '../lib/kst-format';
 
 /** 예약 확인: 방 × 시간 예약판 (ADR 33). 고른 날짜와 열린 예약은 주소(`?date=&selected=`)에 남는다. */
 export function AdminBookingsPage() {
@@ -86,7 +86,10 @@ export function AdminBookingsPage() {
           >
             <ChevronLeft aria-hidden className="size-5" />
           </Button>
-          <span className="min-w-[9.5em] text-center text-body font-bold lg:text-sub">
+          <span
+            aria-live="polite"
+            className="min-w-[9.5em] text-center text-body font-bold lg:text-sub"
+          >
             {dateLabel(date)}
             {isToday && ' · 오늘'}
           </span>
@@ -120,7 +123,8 @@ export function AdminBookingsPage() {
         </div>
         {rows && (
           <BoardSummary
-            dayWord={isToday ? '오늘' : '이날'}
+            dayWord={isToday ? '오늘' : monthDayLabel(date)}
+            isToday={isToday}
             dayCount={rows.reduce((sum, row) => sum + row.bars.length, 0)}
             pendingCount={livePendings.length}
             urgentLeft={

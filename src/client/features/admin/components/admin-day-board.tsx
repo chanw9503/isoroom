@@ -49,6 +49,13 @@ export function AdminDayBoard({
   };
   const [focus, setFocus] = useState<BoardPosition>(firstFocus);
   const firstCol = useRef(firstFocus.col);
+  const [hasMoreRight, setHasMoreRight] = useState(false);
+
+  function updateMoreRight() {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    setHasMoreRight(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2);
+  }
 
   // 처음 그릴 때 지금 시각(없으면 10시) 칸이 보이게 판을 밀어 둔다 (폰).
   // 날짜가 바뀌면 페이지가 key로 판을 새로 그린다.
@@ -56,6 +63,9 @@ export function AdminDayBoard({
     const scroller = scrollRef.current;
     const cell = scroller?.querySelector<HTMLElement>(`[data-pos="0-${firstCol.current}"]`);
     if (scroller && cell) scroller.scrollLeft = Math.max(0, cell.offsetLeft - cell.offsetWidth * 3);
+    updateMoreRight();
+    window.addEventListener('resize', updateMoreRight);
+    return () => window.removeEventListener('resize', updateMoreRight);
   }, []);
 
   function cellAt(position: BoardPosition) {
@@ -84,84 +94,107 @@ export function AdminDayBoard({
   }
 
   return (
-    <div
-      ref={scrollRef}
-      className="relative overflow-x-auto overscroll-x-contain rounded-xl border border-rule [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]"
-    >
-      <div className="relative min-w-[calc(var(--rooms)+12*var(--hour))]">
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- 표를 화살표로 칸을 옮기는 grid로 쓴다 (WAI-ARIA APG Data Grid 패턴, ADR 33) */}
-        <table role="grid" aria-label={`방별 시간표, ${dateLabel(date)}`} className="block">
-          <thead className="block">
-            <tr className={ROW_GRID}>
-              <th
-                scope="col"
-                className="sticky left-0 z-3 border-b border-rule bg-card px-3.5 py-2 text-left text-caption font-normal text-ink-muted"
-              >
-                방
-              </th>
-              {rows[0]?.cells.map((cell) => (
+    <div className="relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]">
+      <div
+        ref={scrollRef}
+        onScroll={updateMoreRight}
+        className="relative [scroll-padding-inline-start:var(--rooms)] overflow-x-auto overscroll-x-contain rounded-xl border border-rule"
+      >
+        <div className="relative min-w-[calc(var(--rooms)+12*var(--hour))]">
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- 표를 화살표로 칸을 옮기는 grid로 쓴다 (WAI-ARIA APG Data Grid 패턴, ADR 33) */}
+          <table role="grid" aria-label={`방별 시간표, ${dateLabel(date)}`} className="block">
+            <thead className="block">
+              <tr className={ROW_GRID}>
                 <th
-                  key={cell.hour}
                   scope="col"
-                  className="border-b border-rule py-2 pl-1.5 text-left text-caption font-normal text-ink-muted tabular-nums"
+                  className="sticky left-0 z-3 border-b border-rule bg-card px-3.5 py-2 text-left text-caption font-normal text-ink-muted"
                 >
-                  {hourLabel(cell.hour)}
+                  방
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="relative block">
-            {rows.map((row, rowIndex) => (
-              <tr key={row.room.id} className={ROW_GRID}>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
-                >
-                  <span className="truncate text-sub font-bold">{row.room.name}</span>
-                  <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
-                    {row.room.bookingMode === 'inquiry'
-                      ? '문의로 받음'
-                      : `시간당 ${formatWon(row.room.hourlyRate)}`}
-                  </span>
-                </th>
-                {row.cells.map((cell, col) => {
-                  const bar = row.bars.find((b) => b.startHour === cell.hour);
-                  return (
-                    <BoardCellView
-                      key={cell.hour}
-                      roomName={row.room.name}
-                      cell={cell}
-                      pos={`${rowIndex}-${col}`}
-                      isTabStop={focus.row === rowIndex && focus.col === col}
-                      onFocus={() => setFocus({ row: rowIndex, col })}
-                      onClick={() => activate(row, cell)}
-                      onKeyDown={(event) => handleKeyDown(event, row, cell)}
-                    >
-                      {bar && (
-                        <BookingBar
-                          roomName={row.room.name}
-                          booking={bar.booking}
-                          hours={bar.hours}
-                          clock={clock}
-                          isSelected={bar.booking.id === selectedId}
-                          onOpen={() => onOpenBooking(bar.booking.id)}
-                        />
-                      )}
-                    </BoardCellView>
-                  );
-                })}
+                {rows[0]?.cells.map((cell) => (
+                  <th
+                    key={cell.hour}
+                    scope="col"
+                    className="border-b border-rule py-2 pl-1.5 text-left text-caption font-normal text-ink-muted tabular-nums"
+                  >
+                    {hourLabel(cell.hour)}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {nowPercent !== null && (
-          <div
-            aria-hidden
-            style={{ left: `calc(var(--rooms) + (100% - var(--rooms)) * ${nowPercent})` }}
-            className="pointer-events-none absolute top-8 bottom-0 z-1 w-0.5 bg-danger"
-          />
-        )}
+            </thead>
+            <tbody className="relative block">
+              {rows.map((row, rowIndex) => (
+                <tr key={row.room.id} className={ROW_GRID}>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
+                  >
+                    <span className="truncate text-sub font-bold">{row.room.name}</span>
+                    {row.room.bookingMode === 'inquiry' ? (
+                      <span className="truncate text-caption font-normal text-ink-muted">
+                        문의로 받음
+                        <span className="hidden lg:inline">
+                          {' '}
+                          · 시간당 {formatWon(row.room.hourlyRate)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
+                        시간당 {formatWon(row.room.hourlyRate)}
+                      </span>
+                    )}
+                  </th>
+                  {row.cells.map((cell, col) => {
+                    const bar = row.bars.find((b) => b.startHour === cell.hour);
+                    return (
+                      <BoardCellView
+                        key={cell.hour}
+                        roomName={row.room.name}
+                        cell={cell}
+                        clock={clock}
+                        isSelected={
+                          (cell.state === 'taken' || cell.state === 'cleanup') &&
+                          cell.booking.id === selectedId
+                        }
+                        pos={`${rowIndex}-${col}`}
+                        isTabStop={focus.row === rowIndex && focus.col === col}
+                        onFocus={() => setFocus({ row: rowIndex, col })}
+                        onClick={() => activate(row, cell)}
+                        onKeyDown={(event) => handleKeyDown(event, row, cell)}
+                      >
+                        {bar && (
+                          <BookingBar
+                            roomName={row.room.name}
+                            booking={bar.booking}
+                            hours={bar.hours}
+                            clock={clock}
+                            isSelected={bar.booking.id === selectedId}
+                            onOpen={() => onOpenBooking(bar.booking.id)}
+                          />
+                        )}
+                      </BoardCellView>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {nowPercent !== null && (
+            <div
+              aria-hidden
+              style={{ left: `calc(var(--rooms) + (100% - var(--rooms)) * ${nowPercent})` }}
+              className="pointer-events-none absolute top-8 bottom-0 z-1 w-0.5 bg-danger"
+            />
+          )}
+        </div>
       </div>
+      {hasMoreRight && (
+        // 옆으로 더 있다는 표시 (PC 좁은 폭, 상세가 열렸을 때, 폰)
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-px right-px w-8 rounded-r-xl bg-linear-to-l from-paper to-transparent"
+        />
+      )}
     </div>
   );
 }
@@ -176,9 +209,20 @@ const SPOKEN: Record<BoardCell['state'], string> = {
   inquiry: '문의로 받는 방',
 };
 
-function spokenOf(cell: BoardCell): string {
+function spokenOf(cell: BoardCell, clock: Clock): string {
   if (cell.state !== 'taken') return SPOKEN[cell.state];
-  return `${ADMIN_STATUS_LABEL[cell.booking.status]} ${cell.booking.customerName ?? '이름 없음'}`;
+  const { booking } = cell;
+  const left =
+    booking.status === 'pending_payment' && booking.depositDeadlineAt !== null
+      ? remainingLabel(clock, booking.depositDeadlineAt)
+      : null;
+  return [
+    `${ADMIN_STATUS_LABEL[booking.status]} ${booking.customerName ?? '이름 없음'}`,
+    hourRangeLabel(booking.startHour, booking.endHour),
+    left,
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 const HATCH =
@@ -187,6 +231,8 @@ const HATCH =
 function BoardCellView({
   roomName,
   cell,
+  clock,
+  isSelected,
   pos,
   isTabStop,
   onFocus,
@@ -196,6 +242,8 @@ function BoardCellView({
 }: {
   roomName: string;
   cell: BoardCell;
+  clock: Clock;
+  isSelected: boolean;
   pos: string;
   isTabStop: boolean;
   onFocus: () => void;
@@ -210,15 +258,18 @@ function BoardCellView({
       role="gridcell"
       data-pos={pos}
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${roomName} ${hourLabel(cell.hour)} ${spokenOf(cell)}`}
+      aria-selected={isSelected || undefined}
+      aria-label={`${roomName} ${hourLabel(cell.hour)} ${spokenOf(cell, clock)}`}
       onFocus={onFocus}
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
         'group relative block h-15 border-b border-l border-rule p-0 outline-none lg:h-16',
-        'focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-ink',
-        isFree ? 'cursor-cell' : 'cursor-default',
-        (cell.state === 'past' || cell.state === 'cleanup') && HATCH,
+        // 키보드 칸 테두리를 막대 위로 올린다 (막대가 걸친 칸에서도 보이게)
+        'focus-visible:z-3 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-ink',
+        isFree ? 'cursor-cell' : cell.state === 'inquiry' ? 'cursor-not-allowed' : 'cursor-default',
+        cell.state === 'past' && HATCH,
+        cell.state === 'inquiry' && 'bg-surface/50',
       )}
     >
       {isFree && (
@@ -232,7 +283,10 @@ function BoardCellView({
       {cell.state === 'cleanup' && (
         <span
           aria-hidden
-          className="absolute inset-0 grid place-items-center text-caption text-ink-muted"
+          className={cn(
+            'absolute inset-x-0.75 inset-y-1.5 grid place-items-center rounded-r-md border border-dashed border-control-border text-caption text-ink-muted',
+            HATCH,
+          )}
         >
           정리
         </span>
@@ -264,9 +318,12 @@ function BookingBar({
     isPending && booking.depositDeadlineAt !== null
       ? remainingLabel(clock, booking.depositDeadlineAt)
       : null;
+  const isShort = hours === 1;
   const sub = isPending
     ? `입금 대기${left ? ` · ${left}` : ''}`
-    : `${range} · ${SOURCE_LABEL[booking.source]}`;
+    : isShort
+      ? SOURCE_LABEL[booking.source]
+      : `${range} · ${SOURCE_LABEL[booking.source]}`;
 
   return (
     <button
@@ -282,7 +339,7 @@ function BookingBar({
       style={{ width: `calc(${hours * 100}% - 6px)` }}
       className={cn(
         'absolute inset-y-1.5 left-0.75 z-2 flex flex-col justify-center overflow-hidden rounded-md border px-2 text-left leading-tight lg:px-2.5',
-        'hover:border-ink',
+        'hover:border-ink group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-ink',
         isPending
           ? 'border-status-held-edge bg-status-held-bg'
           : 'border-control-border bg-status-busy-bg',

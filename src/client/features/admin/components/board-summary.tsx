@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router';
 
 export type BoardSummaryProps = {
-  /** "오늘" 또는 "이날" */
+  /** "오늘" 또는 그 날짜 (`12월 8일`) */
   dayWord: string;
+  /** 오늘이 아니면 입금 대기가 그날 것이 아님을 밝힌다 ("전체 입금 대기") */
+  isToday: boolean;
   dayCount: number;
   pendingCount: number;
   /** 가장 급한 입금 대기의 남은 시간 (`35분 남음`). 없으면 null */
@@ -14,6 +16,7 @@ export type BoardSummaryProps = {
 /** 예약판 위 요약 한 줄 (작은 글씨, ADR 33): 오늘 N건 · 입금 대기 N건 · 가장 급한 것 · 지금 넣을 수 있는 방 */
 export function BoardSummary({
   dayWord,
+  isToday,
   dayCount,
   pendingCount,
   urgentLeft,
@@ -29,24 +32,62 @@ export function BoardSummary({
         to="/admin/pending"
         className="inline-flex min-h-6 items-center font-semibold text-status-held-ink hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
-        입금 대기 {pendingCount}건{urgentLeft && ` · 가장 급한 것 ${urgentLeft}`}
+        {isToday ? '' : '전체 '}입금 대기 {pendingCount}건
+        {urgentLeft && ` · 가장 급한 것 ${urgentLeft}`}
       </Link>
     ),
-    freeNow !== null && <span key="free">지금 넣을 수 있는 방 {freeNow}</span>,
+    freeNow !== null && (
+      <span key="free">
+        지금 넣을 수 있는 방 <b className="font-bold text-ink">{freeNow}</b>
+      </span>
+    ),
   ].filter(Boolean);
 
   return (
-    <p className="flex flex-wrap items-center gap-y-1 text-small text-ink-sub">
-      {parts.map((part, index) => (
-        <span key={index} className="inline-flex items-center">
-          {index > 0 && (
-            <span aria-hidden className="mx-2 text-ink-muted">
-              ·
-            </span>
-          )}
-          {part}
-        </span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <p className="flex flex-wrap items-center gap-y-1 text-small text-ink-sub">
+        {parts.map((part, index) => (
+          <span key={index} className="inline-flex items-center">
+            {index > 0 && (
+              <span aria-hidden className="mx-2 text-ink-muted">
+                ·
+              </span>
+            )}
+            {part}
+          </span>
+        ))}
+      </p>
+      <BoardLegend />
+    </div>
+  );
+}
+
+const LEGEND_HATCH =
+  'bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_3px,var(--color-paper)_3px_6px)]';
+
+/** 막대·빗금·선이 무엇인지 (PC만. 폰은 칸 이름과 상세로 충분) */
+function BoardLegend() {
+  const items = [
+    ['확정', 'border border-control-border bg-status-busy-bg'],
+    ['입금 대기', 'border border-status-held-edge bg-status-held-bg'],
+    ['지난 시간', `border border-rule ${LEGEND_HATCH}`],
+    ['아트홀 정리', `border border-dashed border-control-border ${LEGEND_HATCH}`],
+  ] as const;
+  return (
+    <ul
+      aria-label="표시 설명"
+      className="ml-auto hidden items-center gap-3.5 text-caption text-ink-sub lg:flex"
+    >
+      {items.map(([label, swatch]) => (
+        <li key={label} className="flex items-center gap-1.5">
+          <span aria-hidden className={`inline-block h-2.5 w-3.5 rounded-xs ${swatch}`} />
+          {label}
+        </li>
       ))}
-    </p>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
+        지금
+      </li>
+    </ul>
   );
 }
