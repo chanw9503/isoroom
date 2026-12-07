@@ -265,6 +265,36 @@ describe('사장님 입금 대기', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  it('줄의 버튼 이름에 누구 것인지가 들어간다', async () => {
+    // 준비
+    usePendingServer([DOYUN, SKY]);
+
+    // 실행
+    renderAt('/admin/pending');
+
+    // 확인
+    const list = await screen.findByRole('list', { name: '입금 대기 목록' });
+    expect(within(list).getByRole('button', { name: '이도윤5521 입금 확인' })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: '김하늘1234 입금 확인' })).toBeInTheDocument();
+  });
+
+  it('PC 목록에는 보낼 때 이름·방·일시·금액·기한 열 제목이 보인다', async () => {
+    // 준비
+    useDesktopWidth();
+    usePendingServer([SKY]);
+
+    // 실행
+    renderAt('/admin/pending');
+    await findRow('김하늘1234');
+
+    // 확인
+    const header = screen.getByTestId('pending-columns');
+    expect(header).toHaveTextContent('보낼 때 이름');
+    expect(header).toHaveTextContent('방 · 일시');
+    expect(header).toHaveTextContent('금액');
+    expect(header).toHaveTextContent('기한');
+  });
+
   it('사장님 메뉴의 "입금 대기"에 기한 전 건수가 보인다', async () => {
     // 준비
     usePendingServer([DOYUN, SKY]);
@@ -274,8 +304,10 @@ describe('사장님 입금 대기', () => {
 
     // 확인
     const menu = await screen.findByRole('navigation', { name: '사장님 메뉴' });
-    const link = within(menu).getByRole('link', { name: '입금 대기' });
+    const link = within(menu).getByRole('link', { name: /^입금 대기/ });
     expect(await within(link).findByText('2')).toBeInTheDocument();
+    // 읽기 프로그램에도 건수가 들린다
+    expect(within(menu).getByRole('link', { name: '입금 대기 2건' })).toBeInTheDocument();
   });
 
   it('PC에서도 같은 목록과 확인 창으로 입금을 확인한다', async () => {

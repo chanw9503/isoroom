@@ -128,6 +128,32 @@ describe('사장님 화면', () => {
       expect(within(detail).getByText('김하늘1234')).toBeInTheDocument();
       expect(within(detail).getByText('손님이 신청')).toBeInTheDocument();
     });
+
+    it('전화 걸기는 44px 버튼으로 따로 있고, 번호는 글자로 보인다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+
+      // 실행
+      await user.click(await screen.findByRole('link', { name: /피아노 1.*김하늘/ }));
+
+      // 확인
+      const detail = await screen.findByRole('region', { name: '예약 상세' });
+      const call = within(detail).getByRole('link', { name: '김하늘 님에게 전화 걸기' });
+      expect(call).toHaveAttribute('href', 'tel:01023451234');
+      expect(call.className).toContain('size-touch-min');
+      expect(within(detail).getByText('010-2345-1234')).toBeInTheDocument();
+    });
+
+    it('이전·다음 주 화살표는 손가락 기준 44px 이상이다', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      const next = await screen.findByRole('button', { name: '다음 주' });
+      expect(next.className).toContain('w-touch-min');
+      expect(screen.getByRole('button', { name: '이전 주' }).className).toContain('w-touch-min');
+    });
   });
 
   describe('PC: 주간 표', () => {
@@ -143,6 +169,19 @@ describe('사장님 화면', () => {
       const cell = await screen.findByRole('cell', { name: /관현악 A 12월 9일/ });
       expect(within(cell).getByText('14–16')).toBeInTheDocument();
       expect(queries).toContain('?from=2026-12-07&to=2026-12-13');
+    });
+
+    it('칸의 예약 이름에 방과 날짜가 들어간다', async () => {
+      // 준비
+      useDesktopWidth();
+
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      expect(
+        await screen.findByRole('link', { name: '피아노 1 12월 7일 (월) 19–21 김하늘 입금 대기' }),
+      ).toBeInTheDocument();
     });
 
     it('칸의 예약을 누르면 오른쪽에 상세가 열린다', async () => {
