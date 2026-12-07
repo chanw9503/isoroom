@@ -42,10 +42,17 @@ export function weekCell(
   };
 }
 
+/** 칸 글자 두 부분: `2건 · 4시간`과 `대기 1` (폰은 두 줄로 쓴다). 예약이 없으면 `비어 있음` */
+export function weekCellParts({ count, hours, pending }: WeekCell): {
+  main: string;
+  held: string | null;
+} {
+  if (count === 0) return { main: '비어 있음', held: null };
+  return { main: `${count}건 · ${hours}시간`, held: pending > 0 ? `대기 ${pending}` : null };
+}
+
 /** `2건 · 4시간 · 대기 1`, 예약이 없으면 `비어 있음` */
-export function weekCellLabel({ count, hours, pending }: WeekCell): string {
-  if (count === 0) return '비어 있음';
-  return [`${count}건`, `${hours}시간`, pending > 0 && `대기 ${pending}`]
-    .filter(Boolean)
-    .join(' · ');
+export function weekCellLabel(cell: WeekCell): string {
+  const { main, held } = weekCellParts(cell);
+  return held ? `${main} · ${held}` : main;
 }

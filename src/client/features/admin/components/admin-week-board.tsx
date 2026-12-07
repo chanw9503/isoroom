@@ -5,7 +5,7 @@ import { cn } from '@client/lib/cn';
 import { dateLabel, WEEKDAY_SHORT } from '@client/lib/kst-format';
 
 import type { BoardRoom } from '../utils/board';
-import { weekCell, weekCellLabel, weekDates, type WeekHour } from '../utils/week';
+import { weekCell, weekCellLabel, weekCellParts, weekDates, type WeekHour } from '../utils/week';
 
 const HOUR_STYLE: Record<WeekHour, string> = {
   busy: 'bg-control-border',
@@ -44,11 +44,11 @@ export function AdminWeekBoard({ rooms, start, today, bookings, onOpenDay }: Adm
                 scope="col"
                 aria-label={dateLabel(date)}
                 className={cn(
-                  'w-16 px-2 py-2 text-left text-caption font-medium lg:w-auto lg:px-3 lg:text-small',
+                  'w-21 px-2 py-2 text-left text-caption font-medium lg:w-auto lg:px-3 lg:text-small',
                   date === today ? 'font-bold text-ink' : 'text-ink-muted',
                 )}
               >
-                {date === today && '오늘 '}
+                {date === today && <span className="hidden lg:inline">오늘 </span>}
                 {Number(date.slice(8))} ({WEEKDAY_SHORT[weekdayOf(date)]})
               </th>
             ))}
@@ -66,13 +66,14 @@ export function AdminWeekBoard({ rooms, start, today, bookings, onOpenDay }: Adm
               {dates.map((date) => {
                 const cell = weekCell(bookings, room.id, date);
                 const label = weekCellLabel(cell);
+                const { main, held } = weekCellParts(cell);
                 return (
                   <td key={date} className="h-15 border-l border-rule p-0 lg:h-16">
                     <button
                       type="button"
                       aria-label={`${room.name} ${dateLabel(date)} ${label}`}
                       onClick={() => onOpenDay(date)}
-                      className="flex size-full flex-col justify-center gap-1.5 px-2 text-left hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink lg:px-3"
+                      className="flex size-full flex-col justify-center gap-1 px-2 text-left hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink lg:px-3"
                     >
                       <span
                         aria-hidden
@@ -84,12 +85,15 @@ export function AdminWeekBoard({ rooms, start, today, bookings, onOpenDay }: Adm
                       </span>
                       <small
                         aria-hidden
-                        className={cn(
-                          'truncate text-caption',
-                          cell.pending > 0 ? 'font-semibold text-status-held-ink' : 'text-ink-sub',
-                        )}
+                        className="truncate text-caption leading-tight text-ink-sub"
                       >
-                        {label}
+                        {main}
+                        {held && (
+                          <b className="block font-semibold text-status-held-ink lg:inline">
+                            <span className="hidden lg:inline"> · </span>
+                            {held}
+                          </b>
+                        )}
                       </small>
                     </button>
                   </td>
