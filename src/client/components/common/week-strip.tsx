@@ -13,16 +13,17 @@ export type WeekStripProps = {
   dates: readonly KstDate[];
   selected: KstDate;
   onSelect: (date: KstDate) => void;
+  /** "오늘" 표시를 붙일 날짜. 없으면 첫 날짜 (손님 화면은 오늘부터 시작) */
+  today?: KstDate;
 };
 
 /** 일주일씩 보이는 날짜 줄. 이전·다음 주로 넘긴다. */
-export function WeekStrip({ dates, selected, onSelect }: WeekStripProps) {
+export function WeekStrip({ dates, selected, onSelect, today = dates[0] }: WeekStripProps) {
   const weekCount = Math.ceil(dates.length / DAYS_PER_WEEK);
   const [week, setWeek] = useState(() =>
     Math.max(0, Math.floor(dates.indexOf(selected) / DAYS_PER_WEEK)),
   );
   const visible = dates.slice(week * DAYS_PER_WEEK, (week + 1) * DAYS_PER_WEEK);
-  const today = dates[0];
 
   return (
     <div className="flex items-center">
