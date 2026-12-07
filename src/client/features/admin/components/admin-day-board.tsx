@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock, KstDate } from '@shared/time/kst';
@@ -7,16 +14,21 @@ import { cn } from '@client/lib/cn';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
-import { BoardBookingBar } from './board-booking-bar';
+import { useBoardSelection } from '../hooks/use-board-selection';
+import type { QuickAnchor } from '../stores/quick-booking-store';
 import {
   BOARD_HOURS,
   bookingText,
   moveBoardFocus,
+  rangeClashes,
   type BoardCell,
   type BoardPosition,
   type BoardRow,
+  type HourSpan,
 } from '../utils/board';
 import { ADMIN_STATUS_LABEL } from '../utils/format';
+import { hourRangeLabel } from '../utils/quick';
+import { BoardBookingBar } from './board-booking-bar';
 
 export type AdminDayBoardProps = {
   rows: readonly BoardRow[];
@@ -27,7 +39,11 @@ export type AdminDayBoardProps = {
   /** 열려 있는 예약 (막대에 테두리) */
   selectedId: string | undefined;
   onOpenBooking: (bookingId: string) => void;
-  onPickFree: (roomId: string, hour: number) => void;
+  /** 빠른 입력 창에서 고르고 있는 범위 (이 날짜일 때만). 창이 열려 있으면 검은 막대로 보인다 */
+  draft: (HourSpan & { roomId: string }) | null;
+  isDraftOpen: boolean;
+  /** 빈 칸을 고르면: 방, 범위, 입력 창을 붙일 자리, 닫은 뒤 초점을 돌려줄 칸 */
+  onPickRange: (roomId: string, span: HourSpan, anchor: QuickAnchor, cell: HTMLElement) => void;
   /** 아트홀 빈 칸을 눌렀을 때 */
   onInquiryCell: () => void;
 };
@@ -44,7 +60,9 @@ export function AdminDayBoard({
   nowPercent,
   selectedId,
   onOpenBooking,
-  onPickFree,
+  draft,
+  isDraftOpen,
+  onPickRange,
   onInquiryCell,
 }: AdminDayBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -84,25 +102,62 @@ export function AdminDayBoard({
     );
   }
 
+  const draftRow = draft ? rows.findIndex((r) => r.room.id === draft.roomId) : -1;
+  const selection = useBoardSelection({
+    lastPick: draft && draftRow >= 0 ? { row: draftRow, from: draft.from, to: draft.to } : null,
+    onPick: pick,
+  });
+
+  function pick(rowIndex: number, span: HourSpan) {
+    const row = rows[rowIndex];
+    const firstCol = row?.cells.findIndex((c) => c.hour === span.from) ?? -1;
+    const first = cellAt({ row: rowIndex, col: firstCol });
+    const last = cellAt({ row: rowIndex, col: firstCol + (span.to - span.from) - 1 }) ?? first;
+    if (!row || !first || !last) return;
+    const start = first.getBoundingClientRect();
+    setFocus({ row: rowIndex, col: firstCol });
+    onPickRange(
+      row.room.id,
+      span,
+      { left: start.left, top: start.top, bottom: last.getBoundingClientRect().bottom },
+      first,
+    );
+  }
+
   function activate(row: BoardRow, cell: BoardCell) {
     const booking = bookingOf(cell);
     if (booking) onOpenBooking(booking.id);
-    else if (cell.state === 'free') onPickFree(row.room.id, cell.hour);
     else if (cell.state === 'inquiry') onInquiryCell();
   }
 
-  function handleKeyDown(event: KeyboardEvent, row: BoardRow, cell: BoardCell) {
-    if (event.key === 'Enter' || event.key === ' ') {
+  function handleClick(event: { shiftKey: boolean }, rowIndex: number, cell: BoardCell) {
+    if (selection.handleClick(event, rowIndex, cell)) return;
+    const row = rows[rowIndex];
+    if (row) activate(row, cell);
+  }
+
+  function handleKeyDown(event: KeyboardEvent, rowIndex: number, cell: BoardCell) {
+    const next = moveBoardFocus(focus, event.key, { rows: rows.length, hours: BOARD_HOURS });
+    const nextHour = next ? (rows[next.row]?.cells[next.col]?.hour ?? null) : null;
+    if (selection.handleKeyDown(event, rowIndex, cell, nextHour)) {
       event.preventDefault();
-      activate(row, cell);
       return;
     }
-    const next = moveBoardFocus(focus, event.key, { rows: rows.length, hours: BOARD_HOURS });
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleClick({ shiftKey: false }, rowIndex, cell);
+      return;
+    }
     if (!next) return;
     event.preventDefault();
     setFocus(next);
     cellAt(next)?.focus();
   }
+
+  // 검은 막대: 끄는 중이면 끄는 범위, 아니면 창에서 고르고 있는 범위
+  const ghost =
+    selection.pickingSpan ??
+    (isDraftOpen && draft && draftRow >= 0 ? { row: draftRow, ...draft } : null);
 
   return (
     <div
@@ -171,6 +226,7 @@ export function AdminDayBoard({
                   </th>
                   {row.cells.map((cell, col) => {
                     const bar = row.bars.find((b) => b.startHour === cell.hour);
+                    const isGhostStart = ghost?.row === rowIndex && ghost.from === cell.hour;
                     return (
                       <BoardCellView
                         key={cell.hour}
@@ -187,8 +243,12 @@ export function AdminDayBoard({
                               : { row: rowIndex, col },
                           )
                         }
-                        onClick={() => activate(row, cell)}
-                        onKeyDown={(event) => handleKeyDown(event, row, cell)}
+                        onClick={(event) => handleClick(event, rowIndex, cell)}
+                        onKeyDown={(event) => handleKeyDown(event, rowIndex, cell)}
+                        onPointerDown={(event) =>
+                          selection.handlePointerDown(event, rowIndex, cell)
+                        }
+                        onPointerEnter={() => selection.handlePointerEnter(rowIndex, cell)}
                       >
                         {bar && (
                           <BoardBookingBar
@@ -198,6 +258,12 @@ export function AdminDayBoard({
                             clock={clock}
                             isSelected={bar.booking.id === selectedId}
                             onOpen={() => onOpenBooking(bar.booking.id)}
+                          />
+                        )}
+                        {isGhostStart && ghost && (
+                          <GhostBar
+                            span={ghost}
+                            isClash={rangeClashes(row, { roomId: row.room.id, ...ghost })}
                           />
                         )}
                       </BoardCellView>
@@ -269,6 +335,8 @@ function BoardCellView({
   onFocus,
   onClick,
   onKeyDown,
+  onPointerDown,
+  onPointerEnter,
   children,
 }: {
   roomName: string;
@@ -278,8 +346,10 @@ function BoardCellView({
   pos: string;
   isTabStop: boolean;
   onFocus: () => void;
-  onClick: () => void;
+  onClick: (event: { shiftKey: boolean }) => void;
   onKeyDown: (event: KeyboardEvent) => void;
+  onPointerDown: (event: PointerEvent) => void;
+  onPointerEnter: () => void;
   children?: ReactNode;
 }) {
   const isFree = cell.state === 'free';
@@ -294,6 +364,8 @@ function BoardCellView({
       onFocus={onFocus}
       onClick={onClick}
       onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerEnter={onPointerEnter}
       className={cn(
         'group relative block h-15 border-b border-l border-rule p-0 outline-none lg:h-16',
         // 키보드 칸 테두리를 막대 위로 올린다 (막대가 걸친 칸에서도 보이게)
@@ -324,5 +396,22 @@ function BoardCellView({
       )}
       {children}
     </td>
+  );
+}
+
+/** 빠른 입력으로 고르고 있는 범위. 겹치면 빨갛게 (저장은 입력 창이 막는다) */
+function GhostBar({ span, isClash }: { span: HourSpan; isClash: boolean }) {
+  return (
+    <div
+      id="quick-ghost"
+      aria-hidden
+      style={{ width: `calc(${(span.to - span.from) * 100}% - 6px)` }}
+      className={cn(
+        'pointer-events-none absolute inset-y-1.5 left-0.75 z-2 flex items-center rounded-md px-2 text-small font-bold whitespace-nowrap text-on-ink shadow-pop',
+        isClash ? 'bg-danger' : 'bg-ink',
+      )}
+    >
+      {hourRangeLabel(span.from, span.to)}
+    </div>
   );
 }
