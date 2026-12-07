@@ -143,6 +143,38 @@ describe('사장님 화면', () => {
       expect(within(detail).getByText('010-2345-1234')).toBeInTheDocument();
     });
 
+    it('끝난 예약 칸에서 Enter를 누르면 그 예약 상세가 열린다', async () => {
+      // 준비
+      const user = userEvent.setup();
+      renderAt('/admin');
+      const cell = await screen.findByRole('gridcell', {
+        name: /^관현악 A 10:00 지난 시간, 확정 박서연/,
+      });
+
+      // 실행
+      cell.focus();
+      await user.keyboard('{Enter}');
+
+      // 확인
+      const detail = await screen.findByRole('region', { name: '예약 상세' });
+      expect(within(detail).getByRole('heading', { name: '박서연' })).toBeInTheDocument();
+    });
+
+    it('빠른 입력 기간(오늘부터 60일) 밖 날짜의 빈 칸을 누르면 안내만 보이고 창은 열리지 않는다', async () => {
+      // 준비: 12/7부터 60일은 2/4까지
+      const user = userEvent.setup();
+      renderAt('/admin?date=2027-03-01');
+
+      // 실행
+      await user.click(await screen.findByRole('gridcell', { name: /^피아노 1 16:00 비어 있음/ }));
+
+      // 확인
+      expect(
+        await screen.findByText('빠른 입력은 오늘부터 60일 안에서만 할 수 있어요'),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('아트홀 빈 칸을 누르면 "아트홀은 문의를 승인해서 받아요"가 보인다', async () => {
       // 준비
       const user = userEvent.setup();
