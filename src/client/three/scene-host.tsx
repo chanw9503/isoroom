@@ -1,19 +1,17 @@
 import { Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { TOUCH } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
+import { CAMERA_FOV, ORBIT_LIMITS, cameraFit, orbitPosition } from './camera-fit';
 import { renderSettings } from './device-tier';
 import { createFrameMeter, nextDpr, type FrameMeter } from './frame-meter';
 import { SCENE_BACKGROUND } from './materials';
-import { RoomShell, WALL_HEIGHT } from './room-shell';
+import { buildRoom, disposeRoom } from './room-builder';
 
-const FOV = 35;
 const DPR_CHECK_MS = 3_000;
-/** "비스듬히" 카메라 (M3 시안에서 고름): 방 앞 오른쪽 위에서 내려다본다 */
-const CAMERA_AZIMUTH = 0.78;
-const CAMERA_POLAR = 1.0;
-const TARGET_HEIGHT = 0.95;
 
 /**
  * 앱에 하나뿐인 3D 캔버스. 손님 레이아웃이 lazy()로 부른다 (scene-host-gate.tsx).
@@ -60,15 +58,15 @@ export default function SceneHost() {
       frameloop={isActive ? 'demand' : 'never'}
       dpr={settings.dpr}
       gl={{ antialias: settings.antialias, powerPreference: 'low-power' }}
-      camera={{ fov: FOV, near: 0.1, far: 100 }}
+      camera={{ fov: CAMERA_FOV, near: 0.1, far: 100 }}
       onCreated={handleCreated}
       style={{ touchAction: 'pan-y' }}
     >
       <color attach="background" args={[SCENE_BACKGROUND]} />
       <hemisphereLight args={['#fffaf2', '#9a8f80', 2.1]} />
       <directionalLight color="#fff1dc" intensity={2.2} position={[6, 10, 8]} />
-      {room && <RoomShell key={room.roomId} width={room.width} depth={room.depth} />}
-      {room && <CameraRig room={room} />}
+      {room && <RoomModel room={room} />}
+      {room && <OrbitRig room={room} />}
       <FrameProbe meter={meter} />
       <DprGovernor meter={meter} />
     </Canvas>,
@@ -76,26 +74,81 @@ export default function SceneHost() {
   );
 }
 
-/** 방 크기에 맞춰 방 전체가 보이게 카메라를 놓는다 */
-function CameraRig({ room }: { room: SceneRoom }) {
-  const camera = useThree((s) => s.camera);
-  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+/** 배치 데이터로 만든 방. 방을 바꾸면 새로 만들고 이전 방의 도형을 지운다 */
+function RoomModel({ room }: { room: SceneRoom }) {
   const invalidate = useThree((s) => s.invalidate);
-  const { width, depth } = room;
+  const { scene, width, depth } = room;
+  const model = useMemo(() => buildRoom(scene, { width, depth }), [scene, width, depth]);
 
-  useLayoutEffect(() => {
-    const radius = 0.5 * Math.hypot(width, depth, WALL_HEIGHT);
-    const fit = aspect < 1.2 ? 1.12 : 1;
-    const distance = (radius / Math.sin(((FOV / 2) * Math.PI) / 180)) * fit;
-    const [cx, cz] = [width / 2, depth / 2];
-    camera.position.set(
-      cx + distance * Math.sin(CAMERA_POLAR) * Math.sin(CAMERA_AZIMUTH),
-      TARGET_HEIGHT + distance * Math.cos(CAMERA_POLAR),
-      cz + distance * Math.sin(CAMERA_POLAR) * Math.cos(CAMERA_AZIMUTH),
-    );
-    camera.lookAt(cx, TARGET_HEIGHT, cz);
+  useEffect(() => {
     invalidate();
-  }, [camera, aspect, width, depth, invalidate]);
+    return () => disposeRoom(model);
+  }, [model, invalidate]);
+
+  return <primitive object={model} />;
+}
+
+/**
+ * 돌려 보기. 폰은 두 손가락(돌리기·당기기), 한 손가락은 페이지 스크롤에 양보한다.
+ * PC는 끌어서 돌리고, 마우스 휠은 페이지 스크롤로 두며 트랙패드 오므리기(ctrl+휠)만 당겨 보기다.
+ * 처음 자리는 방 전체가 보이는 "비스듬히" 각도이고, 방을 바꾸면 다시 맞춘다.
+ */
+function OrbitRig({ room }: { room: SceneRoom }) {
+  const getState = useThree((s) => s.get);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const { roomId, width, depth } = room;
+
+  // 컨트롤을 먼저 만들고(아래 맞추기보다 앞에 있어야 함) 같은 단계에서 자리를 맞춘다
+  useLayoutEffect(() => {
+    const { camera, gl, invalidate } = getState();
+    const element = gl.domElement;
+    const orbit = new OrbitControls(camera, element);
+    orbit.enablePan = false;
+    orbit.enableDamping = false;
+    orbit.minAzimuthAngle = ORBIT_LIMITS.minAzimuth;
+    orbit.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuth;
+    orbit.minPolarAngle = ORBIT_LIMITS.minPolar;
+    orbit.maxPolarAngle = ORBIT_LIMITS.maxPolar;
+    orbit.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE };
+    // OrbitControls가 'none'으로 바꾸므로 세로 스크롤을 다시 허용한다
+    element.style.touchAction = 'pan-y';
+    const redraw = () => invalidate();
+    orbit.addEventListener('change', redraw);
+    // 휠은 페이지 스크롤에 양보 (캡처 단계에서 컨트롤까지 안 가게 막음)
+    const container = element.parentElement;
+    const passWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) event.stopPropagation();
+    };
+    container?.addEventListener('wheel', passWheel, { capture: true });
+    controlsRef.current = orbit;
+    return () => {
+      container?.removeEventListener('wheel', passWheel, { capture: true });
+      orbit.removeEventListener('change', redraw);
+      orbit.dispose();
+      controlsRef.current = null;
+    };
+  }, [getState]);
+
+  // 방이 바뀌면 처음 자리로. 화면 비율만 바뀌면(주소창 접힘, 화면 돌림) 손님이 돌려 둔 각도는 두고 범위만 맞춘다
+  const fittedRoomRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const orbit = controlsRef.current;
+    if (!orbit) return;
+    const { camera, invalidate } = getState();
+    const fit = cameraFit({ width, depth }, aspect);
+    orbit.minDistance = fit.minDistance;
+    orbit.maxDistance = fit.maxDistance;
+    if (fittedRoomRef.current !== roomId) {
+      fittedRoomRef.current = roomId;
+      orbit.target.set(...fit.target);
+      camera.position.set(
+        ...orbitPosition(fit.target, fit.distance, ORBIT_LIMITS.azimuth, ORBIT_LIMITS.polar),
+      );
+    }
+    orbit.update();
+    invalidate();
+  }, [getState, roomId, width, depth, aspect]);
 
   return null;
 }

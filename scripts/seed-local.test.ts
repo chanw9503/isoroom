@@ -91,4 +91,30 @@ describe('샘플 스튜디오 데이터', () => {
     expect(sql.match(/INSERT INTO studios/g)).toHaveLength(1);
     expect(sql.match(/INSERT INTO rooms/g)).toHaveLength(6);
   });
+
+  it('방 안 3D 배치(scene)를 scene_3d 칸에 JSON으로 넣는다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+    const [first] = seed.rooms;
+
+    // 실행
+    const sql = seedToSql({ ...seed, rooms: [first!] }, 1_796_529_600_000);
+
+    // 확인
+    expect(sql).toContain('scene_3d');
+    expect(sql).toContain(JSON.stringify(first!.scene).replaceAll("'", "''"));
+  });
+
+  it('방 안 3D 배치가 없는 방은 scene_3d를 NULL로 넣는다', () => {
+    // 준비
+    const seed = seedSchema.parse(sample);
+    const [first] = seed.rooms;
+    const bare = { ...first!, scene: undefined };
+
+    // 실행
+    const sql = seedToSql({ ...seed, rooms: [bare] }, 1_796_529_600_000);
+
+    // 확인
+    expect(sql).toMatch(/, NULL, \d+, 1,/);
+  });
 });

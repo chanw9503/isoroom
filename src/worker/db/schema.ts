@@ -75,6 +75,11 @@ export const rooms = sqliteTable(
       .default(sql`'[]'`),
     layout3d: text('layout_3d', { mode: 'json' }).$type<Layout3d>().notNull(),
     gltfUrl: text(),
+    /**
+     * 방 안 3D 배치 (형식: shared/schemas/room-scene.ts). 비어 있으면 화면은 사진 자리.
+     * 장부 값은 믿지 않고 내보낼 때 다시 검사하므로 unknown으로 둔다.
+     */
+    scene3d: text('scene_3d', { mode: 'json' }).$type<unknown>(),
     sortOrder: integer().notNull(),
     isActive: integer({ mode: 'boolean' }).notNull().default(true),
     createdAt: integer().notNull(),

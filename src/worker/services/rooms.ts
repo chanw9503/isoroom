@@ -1,3 +1,4 @@
+import { roomSceneSchema, type RoomScene } from '@shared/schemas/room-scene';
 import {
   floorLayoutSchema,
   type FloorLayout,
@@ -42,9 +43,19 @@ export async function getFloorLayout(db: Db, studioId: string): Promise<FloorLay
   return parsed.data;
 }
 
+/**
+ * 장부의 방 안 3D 배치. 비었거나 모양이 틀리면 null (화면은 사진 자리).
+ * 3D가 없어도 예약은 2D로 되므로 오류로 만들지 않는다 (절대 규칙 8).
+ */
+function toScene3d(value: unknown): RoomScene | null {
+  if (value == null) return null;
+  const parsed = roomSceneSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /** 방 하나. 없거나 다른 업체 방이거나 예약을 안 받으면 NOT_FOUND. */
 export async function getRoom(db: Db, studioId: string, roomId: string): Promise<RoomDetail> {
   const room = await findActiveRoom(db, studioId, roomId);
   if (!room) throw new AppError('NOT_FOUND');
-  return { ...toSummary(room), gltfUrl: room.gltfUrl };
+  return { ...toSummary(room), gltfUrl: room.gltfUrl, scene3d: toScene3d(room.scene3d) };
 }

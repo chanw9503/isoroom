@@ -1,0 +1,1 @@
+ALTER TABLE `rooms` ADD `scene_3d` text;

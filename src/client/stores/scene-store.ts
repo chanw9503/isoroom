@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import type { RoomScene } from '@shared/schemas/room-scene';
+
 import type { DeviceTier } from '../three/device-tier';
 import {
   INITIAL_SCENE_STATUS,
@@ -8,8 +10,14 @@ import {
   type SceneStatus,
 } from '../three/scene-fallback';
 
-/** 3D로 그릴 방. 방 크기는 층 평면의 자리(`layout3d`)에서 온다 (미터). */
-export type SceneRoom = { roomId: string; name: string; width: number; depth: number };
+/** 3D로 그릴 방. 방 크기는 층 평면의 자리(`layout3d`)에서, 배치는 방 보기 API의 `scene3d`에서 온다 (미터). */
+export type SceneRoom = {
+  roomId: string;
+  name: string;
+  width: number;
+  depth: number;
+  scene: RoomScene;
+};
 
 type SceneState = {
   /** 캔버스가 들어갈 자리 (방 보기의 SceneSlot). 없으면 캔버스는 숨고 그리지 않는다 */

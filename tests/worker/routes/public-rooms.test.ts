@@ -81,6 +81,24 @@ describe('방 정보 API', () => {
       expect(body.floorLayout).toEqual({ width: 20, depth: 12, doors });
     });
 
+    it('방 목록에는 방 안 배치(scene3d)를 넣지 않는다 (첫 화면이 가볍게)', async () => {
+      // 준비
+      const db = getDb(env);
+      await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_list-scene`,
+        scene3d: { floor: 'oak', walls: [], items: [] },
+      });
+
+      // 실행
+      const res = await app.request('/api/rooms', {}, env);
+
+      // 확인
+      const body = (await res.json()) as { rooms: Record<string, unknown>[] };
+      expect(body.rooms.length).toBeGreaterThan(0);
+      expect(body.rooms.every((room) => !('scene3d' in room))).toBe(true);
+    });
+
     it('장부의 층 배치 모양이 틀리면 내용을 내보내지 않고 500 INTERNAL이다', async () => {
       // 준비
       const db = getDb(env);
@@ -118,6 +136,60 @@ describe('방 정보 API', () => {
       const body = roomDetailSchema.parse(JSON.parse(text));
       expect(body).toMatchObject({ id: room.id, name: '그랜드룸', hourlyRate: 15000 });
       expect(text).not.toMatch(/door|bank|도어락/i);
+    });
+
+    it('3D로 그릴 방 안 배치(scene3d)를 함께 준다', async () => {
+      // 준비
+      const db = getDb(env);
+      const scene3d = {
+        floor: 'oak',
+        door: { wall: 'W', at: 2.1, width: 0.85 },
+        walls: [{ wall: 'N', kind: 'track', at: 1.5, width: 2.6 }],
+        items: [{ kind: 'upright', x: 1.45, z: 0.36, rot: 0 }],
+      };
+      const room = await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_scene`,
+        scene3d,
+      });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      const body = roomDetailSchema.parse(await res.json());
+      expect(body.scene3d).toEqual(scene3d);
+    });
+
+    it('방 안 배치가 없는 방은 scene3d가 null이다', async () => {
+      // 준비
+      const db = getDb(env);
+      const room = await insertRoom(db, { studioId: env.STUDIO_ID, id: `${env.STUDIO_ID}_bare` });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      const body = roomDetailSchema.parse(await res.json());
+      expect(body.scene3d).toBeNull();
+    });
+
+    it('장부의 방 안 배치 모양이 틀리면 내보내지 않고 null로 준다 (예약은 2D로 계속)', async () => {
+      // 준비
+      const db = getDb(env);
+      const room = await insertRoom(db, {
+        studioId: env.STUDIO_ID,
+        id: `${env.STUDIO_ID}_broken`,
+        scene3d: { floor: 'marble', items: 'x' },
+      });
+
+      // 실행
+      const res = await app.request(`/api/rooms/${room.id}`, {}, env);
+
+      // 확인
+      expect(res.status).toBe(200);
+      const body = roomDetailSchema.parse(await res.json());
+      expect(body.scene3d).toBeNull();
     });
 
     it('없는 방은 404 NOT_FOUND다', async () => {

@@ -41,6 +41,9 @@ const roomSchema = z.object({
   hourlyRate: z.number().int().nonnegative(),
   equipment: z.array(z.string()),
   layout3d: layout3dSchema,
+  // 방 안 3D 배치. 형식 검사는 src/shared/schemas/room-scene.ts가 하고
+  // (샘플 6개는 그 테스트가 검사), 여기서는 JSON 객체인지만 본다
+  scene: z.looseObject({}).optional(),
   sortOrder: z.number().int(),
 });
 
@@ -83,7 +86,7 @@ export function seedToSql(seed: Seed, at: number): string {
     `INSERT INTO studios (id, name, address, bank_name, bank_account, bank_holder, door_guide, owner_phone, owner_email, floor_layout, created_at, updated_at) VALUES (${[s.id, s.name, s.address, s.bankName, s.bankAccount, s.bankHolder, s.doorGuide, s.ownerPhone, s.ownerEmail].map(q).join(', ')}, ${json(s.floorLayout)}, ${at}, ${at});`,
     ...seed.rooms.map(
       (r) =>
-        `INSERT INTO rooms (id, studio_id, name, kind, booking_mode, capacity, hourly_rate, equipment, layout_3d, sort_order, is_active, created_at, updated_at) VALUES (${[r.id, s.id, r.name, r.kind, r.bookingMode, r.capacity, r.hourlyRate].map(q).join(', ')}, ${json(r.equipment)}, ${json(r.layout3d)}, ${r.sortOrder}, 1, ${at}, ${at});`,
+        `INSERT INTO rooms (id, studio_id, name, kind, booking_mode, capacity, hourly_rate, equipment, layout_3d, scene_3d, sort_order, is_active, created_at, updated_at) VALUES (${[r.id, s.id, r.name, r.kind, r.bookingMode, r.capacity, r.hourlyRate].map(q).join(', ')}, ${json(r.equipment)}, ${json(r.layout3d)}, ${r.scene ? json(r.scene) : 'NULL'}, ${r.sortOrder}, 1, ${at}, ${at});`,
     ),
   ];
   return `${lines.join('\n')}\n`;
