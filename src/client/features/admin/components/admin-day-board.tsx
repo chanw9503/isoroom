@@ -17,6 +17,9 @@ import { cn } from '@client/lib/cn';
 import { dateLabel, hourLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
+import { ScrollMoreFade } from '@client/components/common/scroll-more-fade';
+import { useHasMoreRight } from '@client/hooks/use-has-more-right';
+
 import { useBoardSelection } from '../hooks/use-board-selection';
 import {
   BOARD_HOURS,
@@ -75,13 +78,7 @@ export function AdminDayBoard({
   // 같은 날짜에서 방이 줄어도 Tab으로 들어갈 칸이 남게
   const tabStop = { ...focus, row: Math.min(focus.row, Math.max(rows.length - 1, 0)) };
   const firstCol = useRef(firstFocus.col);
-  const [hasMoreRight, setHasMoreRight] = useState(false);
-
-  function updateMoreRight() {
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    setHasMoreRight(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2);
-  }
+  const { hasMoreRight, update: updateMoreRight } = useHasMoreRight(scrollRef);
 
   // 처음 그릴 때 지금 시각(없으면 10시) 칸이 보이게 판을 밀어 둔다 (폰).
   // 날짜가 바뀌면 페이지가 key로 판을 새로 그린다.
@@ -90,12 +87,7 @@ export function AdminDayBoard({
     const cell = scroller?.querySelector<HTMLElement>(`[data-pos="0-${firstCol.current}"]`);
     if (scroller && cell) scroller.scrollLeft = Math.max(0, cell.offsetLeft - cell.offsetWidth * 3);
     updateMoreRight();
-    // 창 크기뿐 아니라 PC 상세가 열려 판이 좁아질 때도 다시 잰다
-    if (!scroller || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateMoreRight);
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, []);
+  }, [updateMoreRight]);
 
   function cellAt(position: BoardPosition) {
     return scrollRef.current?.querySelector<HTMLElement>(
@@ -288,13 +280,7 @@ export function AdminDayBoard({
           )}
         </div>
       </div>
-      {hasMoreRight && (
-        // 옆으로 더 있다는 표시 (PC 좁은 폭, 상세가 열렸을 때, 폰)
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-px right-px w-8 rounded-r-xl bg-linear-to-l from-paper to-transparent"
-        />
-      )}
+      <ScrollMoreFade isShown={hasMoreRight} />
     </div>
   );
 }
