@@ -196,6 +196,7 @@ describe('사장님 예약 API', () => {
           hours: [14],
           source: 'phone',
           name: '홍길동',
+          phone: '010-9876-5432',
           status: 'pending_payment',
         }),
       },

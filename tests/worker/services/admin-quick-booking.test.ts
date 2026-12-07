@@ -226,7 +226,7 @@ describe('빠른 예약 입력', () => {
 
 describe('빠른 입력 "입금 대기로 저장"', () => {
   const pending = (roomId: string, over: Partial<QuickBookingInput> = {}) =>
-    quick(roomId, { status: 'pending_payment', name: '홍길동님', ...over });
+    quick(roomId, { status: 'pending_payment', name: '홍길동님', phone: '010-2345-1234', ...over });
 
   it('상태를 주지 않으면 지금처럼 확정으로 저장된다', async () => {
     // 준비
@@ -305,6 +305,36 @@ describe('빠른 입력 "입금 대기로 저장"', () => {
     await expect(
       createQuickBooking(db, clock, pending(room.id, { name: undefined }), ctx(studio.id)),
     ).rejects.toMatchObject({ code: 'VALIDATION', fields: { name: 'VALIDATION' } });
+  });
+
+  it('연락처가 없거나 틀리면 입금 대기로는 VALIDATION이다 (입금 대기는 연락처가 꼭 있다)', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(db, clock, pending(room.id, { phone: undefined }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'VALIDATION', fields: { phone: 'VALIDATION' } });
+    await expect(
+      createQuickBooking(db, clock, pending(room.id, { phone: '123' }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'VALIDATION', fields: { phone: 'VALIDATION' } });
+  });
+
+  it('연락처는 정리해서 저장하고, 같은 번호의 입금 대기가 이미 있으면 PENDING_LIMIT이다 (웹 신청과 같은 규칙)', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const first = await createQuickBooking(db, clock, pending(room.id), ctx(studio.id));
+
+    // 실행 · 확인
+    expect(first.phone).toBe('01023451234');
+    await expect(
+      createQuickBooking(
+        db,
+        clock,
+        pending(room.id, { hours: [17], phone: '+82 10 2345 1234' }),
+        ctx(studio.id),
+      ),
+    ).rejects.toMatchObject({ code: 'PENDING_LIMIT' });
   });
 
   it('입금 대기로 저장해도 같은 시간이 두 번 팔리지 않는다 (SLOT_TAKEN)', async () => {
