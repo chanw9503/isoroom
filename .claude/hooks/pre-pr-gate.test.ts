@@ -4,7 +4,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { CHECK_SCRIPTS } from './pre-pr-state.mjs';
+// pre-pr-state.mjs의 CHECK_SCRIPTS와 같아야 한다. 어긋나면 없는 스크립트를 부르다 아래 테스트가 실패한다.
+const CHECK_SCRIPTS = [
+  'format:check',
+  'lint',
+  'lint:fixtures',
+  'typecheck',
+  'test:coverage',
+  'build',
+  'check:bundle',
+];
 
 const GATE = join(import.meta.dirname, 'pre-pr-gate.mjs');
 const CLI = join(import.meta.dirname, 'pre-pr.mjs');
