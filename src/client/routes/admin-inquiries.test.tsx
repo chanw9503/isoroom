@@ -227,7 +227,9 @@ describe('사장님 아트홀 문의', () => {
         await screen.findByRole('button', { name: '16:00 선택됨, 확정 예약과 겹침' }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText('16:00~17:00에 확정 예약(전화)이 있어요. 다른 시간을 골라 주세요.'),
+        screen.getByText(
+          '16:00~17:00에 확정 예약(전화)이 있고, 18:00까지 정리 시간이에요. 다른 시간을 골라 주세요.',
+        ),
       ).toBeInTheDocument();
       expect(screen.getByText('16:00~18:00이 겹쳐서 승인할 수 없어요')).toBeInTheDocument();
       expect(approveButton()).toBeDisabled();
