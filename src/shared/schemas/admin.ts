@@ -87,6 +87,13 @@ export const approveInquiryBodySchema = z.strictObject({
 
 export type ApproveInquiryBody = z.infer<typeof approveInquiryBodySchema>;
 
+/** 승인 응답: 만들어진 입금 대기 예약 + 손님에게 보낼 안내 문장에 쓸 입금 계좌 */
+export const approvedInquirySchema = adminBookingSchema.extend({
+  payment: z.object({ bankName: z.string(), bankAccount: z.string(), bankHolder: z.string() }),
+});
+
+export type ApprovedInquiry = z.infer<typeof approvedInquirySchema>;
+
 /** 아트홀 문의 거절. 이유는 손님 안내 메일에 들어간다. */
 export const rejectInquiryBodySchema = z.strictObject({
   reason: z.string().trim().min(1).max(500),

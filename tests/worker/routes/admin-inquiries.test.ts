@@ -1,4 +1,8 @@
-import { adminBookingSchema, adminInquiryListSchema } from '@shared/schemas/admin';
+import {
+  adminBookingSchema,
+  adminInquiryListSchema,
+  approvedInquirySchema,
+} from '@shared/schemas/admin';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
 import { env } from 'cloudflare:workers';
@@ -65,6 +69,30 @@ describe('사장님 문의 API', () => {
     expect(adminBookingSchema.parse(await res.json())).toMatchObject({
       status: 'pending_payment',
       amount: 120000,
+    });
+  });
+
+  it('승인 응답에는 손님 안내 문장에 쓸 입금 계좌가 함께 온다', async () => {
+    // 준비
+    const inquiry = await hallInquiry('pay');
+
+    // 실행
+    const res = await app.request(
+      `/api/admin/inquiries/${inquiry.id}/approve`,
+      {
+        method: 'POST',
+        headers: await headers(),
+        body: JSON.stringify({ date: '2099-01-01', hours: [14, 15], amount: 120000 }),
+      },
+      accessEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(approvedInquirySchema.parse(await res.json()).payment).toEqual({
+      bankName: '샘플은행',
+      bankAccount: '000-000-000000',
+      bankHolder: '샘플',
     });
   });
 
