@@ -76,7 +76,7 @@ describe('사장님 화면 묶음 검사', () => {
 
   it('사장님 묶음이 바로 가져오는 파일에 three가 있으면 그 파일을 알려 준다', () => {
     // 준비
-    const bad = { ...FILES, 'assets/style-c3.js': 'THREE.WebGLRenderer' };
+    const bad: Record<string, string> = { ...FILES, 'assets/style-c3.js': 'THREE.WebGLRenderer' };
 
     // 실행
     const found = findThreeInAdmin(Object.keys(bad), (file) => bad[file] ?? '');
