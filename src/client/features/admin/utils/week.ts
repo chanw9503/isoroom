@@ -1,35 +1,51 @@
 import type { AdminBooking } from '@shared/schemas/admin';
-import { addDays, weekdayOf, type KstDate } from '@shared/time/kst';
+import { addDays, type KstDate } from '@shared/time/kst';
+
+import { OPEN_HOURS } from '@client/lib/booking-window';
+
+// 사장님 주 보기(방 × 7일)의 표시용 계산 (ADR 33)
 
 const DAYS_PER_WEEK = 7;
-/** 표에 넣지 않는 상태: 그 시간은 비어 있다 */
+/** 띠에 넣지 않는 상태: 그 시간은 비어 있다 */
 const HIDDEN_STATUSES: ReadonlySet<AdminBooking['status']> = new Set(['cancelled', 'expired']);
 
-/** 그 날짜가 든 주의 월요일 */
-export function weekStartOf(date: KstDate): KstDate {
-  const daysSinceMonday = (weekdayOf(date) + 6) % DAYS_PER_WEEK;
-  return addDays(date, -daysSinceMonday);
-}
+/** 띠 한 칸(1시간): 확정, 입금 대기, 빈 칸 */
+export type WeekHour = 'busy' | 'held' | 'free';
+
+/** 주 보기 칸 하나 (방 하나 × 하루) */
+export type WeekCell = { strip: WeekHour[]; count: number; hours: number; pending: number };
 
 /** 시작일부터 이어진 7일 */
 export function weekDates(start: KstDate): KstDate[] {
   return Array.from({ length: DAYS_PER_WEEK }, (_, i) => addDays(start, i));
 }
 
-/** 주간 표 칸의 열쇠 */
-export function cellKey(roomId: string, date: KstDate): string {
-  return `${roomId}|${date}`;
+/** 그 방 그날의 영업시간 띠와 건수·시간·입금 대기 수 */
+export function weekCell(
+  bookings: readonly AdminBooking[],
+  roomId: string,
+  date: KstDate,
+): WeekCell {
+  const mine = bookings.filter(
+    (b) => b.roomId === roomId && b.date === date && !HIDDEN_STATUSES.has(b.status),
+  );
+  const strip = OPEN_HOURS.map((hour): WeekHour => {
+    const booking = mine.find((b) => b.startHour <= hour && hour < b.endHour);
+    if (!booking) return 'free';
+    return booking.status === 'pending_payment' ? 'held' : 'busy';
+  });
+  return {
+    strip,
+    count: mine.length,
+    hours: mine.reduce((sum, b) => sum + (b.endHour - b.startHour), 0),
+    pending: mine.filter((b) => b.status === 'pending_payment').length,
+  };
 }
 
-/** 예약을 방·날짜 칸에 시작 시각순으로 나눈다. 취소·만료는 넣지 않는다. */
-export function bookingsByCell(bookings: readonly AdminBooking[]): Map<string, AdminBooking[]> {
-  const cells = new Map<string, AdminBooking[]>();
-  const visible = bookings
-    .filter((b) => !HIDDEN_STATUSES.has(b.status))
-    .toSorted((a, b) => a.startHour - b.startHour);
-  for (const booking of visible) {
-    const key = cellKey(booking.roomId, booking.date);
-    cells.set(key, [...(cells.get(key) ?? []), booking]);
-  }
-  return cells;
+/** `2건 · 4시간 · 대기 1`, 예약이 없으면 `비어 있음` */
+export function weekCellLabel({ count, hours, pending }: WeekCell): string {
+  if (count === 0) return '비어 있음';
+  return [`${count}건`, `${hours}시간`, pending > 0 && `대기 ${pending}`]
+    .filter(Boolean)
+    .join(' · ');
 }
