@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { useSceneStore, type SceneRoom } from '../stores/scene-store';
 import { CAMERA_FOV, ORBIT_LIMITS, cameraFit, orbitPosition } from './camera-fit';
-import { renderSettings } from './device-tier';
+import { capDprForSize, renderSettings } from './device-tier';
 import { createFrameMeter, nextDpr, type FrameMeter } from './frame-meter';
 import { introSwayAzimuth } from './intro-sway';
 import { SCENE_BACKGROUND } from './materials';
@@ -74,6 +74,7 @@ export default function SceneHost() {
       {room && isOccupied && <Player key={room.roomId} room={room} />}
       <FrameProbe meter={meter} />
       <DprGovernor meter={meter} />
+      <DprSizeCap />
     </Canvas>,
     holder,
   );
@@ -95,6 +96,8 @@ function RoomModel({ room }: { room: SceneRoom }) {
 
 /** 이번 방문에 처음 뜰 때 흔들기를 했는지 (방을 옮겨 다녀도 한 번만) */
 let hasSwayed = false;
+/** 3D가 나타난 뒤 흔들기를 시작하기까지 (ms) */
+const SWAY_DELAY_MS = 400;
 
 /**
  * 돌려 보기. 폰은 한 손가락을 옆으로 밀면 돌고, 위아래로 밀면 페이지가 스크롤된다 (`touch-action: pan-y`).
@@ -153,40 +156,46 @@ function OrbitRig({ room }: { room: SceneRoom }) {
     invalidate();
   }, [getState, roomId, width, depth, aspect]);
 
-  // 처음 뜰 때 방을 좌우로 한 번 흔든다 (사진이 아니라 3D라는 표시). 손님이 만지면 바로 멈춘다
+  // 처음 뜰 때 방을 좌우로 한 번 흔든다 (사진이 아니라 3D라는 표시). 손님이 만지거나 방이 바뀌면 바로 멈춘다
   useEffect(() => {
     const orbit = controlsRef.current;
     if (!orbit || hasSwayed) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     hasSwayed = true;
     const { camera, invalidate } = getState();
-    const distance = camera.position.distanceTo(orbit.target);
     const polar = orbit.getPolarAngle();
     const base = orbit.getAzimuthalAngle();
-    const startedAt = performance.now();
+    let startedAt = 0;
     let frame = 0;
-    const stop = () => cancelAnimationFrame(frame);
+    // 매 장 카메라 자리만 옮긴다 (새 객체를 만들지 않음). 거리는 그 순간 값을 쓴다 (화면 비율이 바뀌어도 맞게)
+    const place = (azimuth: number) => {
+      const distance = camera.position.distanceTo(orbit.target);
+      camera.position.setFromSphericalCoords(distance, polar, azimuth).add(orbit.target);
+      orbit.update();
+      invalidate();
+    };
     const step = () => {
       const azimuth = introSwayAzimuth(base, performance.now() - startedAt);
       const isLive = !document.hidden && !getState().gl.getContext().isContextLost();
-      if (azimuth === null || !isLive) {
-        camera.position.set(...orbitPosition(orbit.target.toArray(), distance, base, polar));
-        orbit.update();
-        invalidate();
-        return;
-      }
-      camera.position.set(...orbitPosition(orbit.target.toArray(), distance, azimuth, polar));
-      orbit.update();
-      invalidate();
+      if (azimuth === null || !isLive) return place(base);
+      place(azimuth);
       frame = requestAnimationFrame(step);
     };
-    frame = requestAnimationFrame(step);
+    // 3D가 나타나는 전환(--duration-panel)과 첫 그리기가 끝난 뒤 시작해서 흔들기가 다 보이게 한다
+    const timer = setTimeout(() => {
+      startedAt = performance.now();
+      frame = requestAnimationFrame(step);
+    }, SWAY_DELAY_MS);
+    const stop = () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
     orbit.addEventListener('start', stop);
     return () => {
       stop();
       orbit.removeEventListener('start', stop);
     };
-  }, [getState]);
+  }, [getState, roomId]);
 
   return null;
 }
@@ -277,6 +286,22 @@ function DprGovernor({ meter }: { meter: FrameMeter }) {
     }, DPR_CHECK_MS);
     return () => clearInterval(timer);
   }, [meter, setDpr, getState]);
+
+  return null;
+}
+
+/** 캔버스가 넓어지면(가로 폰, 태블릿) 그리는 점 수 상한에 맞춰 배율을 낮춘다. 다시 올리지 않는다 (ADR 35) */
+function DprSizeCap() {
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const setDpr = useThree((s) => s.setDpr);
+  const getState = useThree((s) => s.get);
+
+  useEffect(() => {
+    const current = getState().viewport.dpr;
+    const capped = capDprForSize(current, width, height);
+    if (capped < current) setDpr(capped);
+  }, [width, height, setDpr, getState]);
 
   return null;
 }
