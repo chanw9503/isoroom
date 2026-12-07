@@ -344,7 +344,13 @@ describe('빠른 입력 "입금 대기로 저장"', () => {
 
     // 실행 · 확인
     await expect(
-      createQuickBooking(db, clock, pending(room.id, { hours: [15] }), ctx(studio.id)),
+      createQuickBooking(
+        db,
+        clock,
+        // 다른 손님(번호): 같은 번호면 PENDING_LIMIT가 먼저다
+        pending(room.id, { hours: [15], phone: '010-1111-2222' }),
+        ctx(studio.id),
+      ),
     ).rejects.toMatchObject({ code: 'SLOT_TAKEN' });
   });
 
