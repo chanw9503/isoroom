@@ -281,13 +281,10 @@ export function InquiryApproveForm({
               ? `${hourRangeLabel(range.from, range.to)} · ${hours}시간`
               : '· 시간을 골라 주세요'}
           </b>
-          {block ? (
-            <p aria-live="polite" className="font-semibold text-danger">
-              {block.summary}
-            </p>
-          ) : (
-            <p>{summaryDetail}</p>
-          )}
+          {/* 읽기 프로그램이 막힘 이유를 놓치지 않게 이 자리는 늘 두고 글자만 바꾼다 */}
+          <p aria-live="polite" className={block ? 'font-semibold text-danger' : undefined}>
+            {block ? block.summary : summaryDetail}
+          </p>
         </div>
         <div className="flex gap-2.5 lg:justify-end">
           <Button

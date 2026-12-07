@@ -13,7 +13,7 @@ import {
 
 import type { HourRange } from '@client/lib/hour-range';
 import { OPEN_HOURS } from '@client/lib/booking-window';
-import { dateLabel, deadlineLabel, monthDayLabel } from '@client/lib/kst-format';
+import { dateLabel, deadlineLabel, hourLabel, monthDayLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from './format';
@@ -102,7 +102,7 @@ export function approvalBlock({
       kind: 'overlap',
       summary: `${hourRangeLabel(from, to)}이 겹쳐서 승인할 수 없어요`,
       detail: booking
-        ? `${hourRangeLabel(booking.startHour, booking.endHour)}에 ${ADMIN_STATUS_LABEL[booking.status]} 예약(${SOURCE_LABEL[booking.source]})이 있어요. 다른 시간을 골라 주세요.`
+        ? `${hourRangeLabel(booking.startHour, booking.endHour)}에 ${ADMIN_STATUS_LABEL[booking.status]} 예약(${SOURCE_LABEL[booking.source]})이 있고, ${hourLabel(Math.min(booking.endHour + POLICY.hallCleanupHours, POLICY.closeHour))}까지 정리 시간이에요. 다른 시간을 골라 주세요.`
         : undefined,
     };
   }

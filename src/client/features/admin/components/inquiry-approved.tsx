@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { ApprovedInquiry } from '@shared/schemas/admin';
 
@@ -23,6 +23,11 @@ export function InquiryApproved({ result, studioName }: InquiryApprovedProps) {
   const clock = useClock();
   const copier = useCopy();
   const messageRef = useRef<HTMLParagraphElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // 승인 결과를 읽기 프로그램이 바로 읽도록 제목으로 포커스를 옮긴다
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
   const message = guestMessage({ studioName, clock, booking: result });
   // iOS와 안드로이드 모두 본문을 받는 모양 (`?&body=`)
   const smsHref = `sms:${result.phone ?? ''}?&body=${encodeURIComponent(message)}`;
@@ -32,7 +37,12 @@ export function InquiryApproved({ result, studioName }: InquiryApprovedProps) {
       aria-labelledby="approved-title"
       className="flex flex-col gap-4 px-5 pt-2 pb-6 lg:px-0"
     >
-      <h3 id="approved-title" className="flex items-center gap-2.5 text-page-title font-bold">
+      <h3
+        ref={titleRef}
+        id="approved-title"
+        tabIndex={-1}
+        className="flex items-center gap-2.5 text-page-title font-bold outline-none"
+      >
         <Check aria-hidden className="size-7 text-status-open-ink" />
         승인했어요
       </h3>

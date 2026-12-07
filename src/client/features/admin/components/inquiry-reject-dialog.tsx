@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { AdminInquiry } from '@shared/schemas/admin';
@@ -34,6 +34,7 @@ export function InquiryRejectDialog({
   onRejected,
 }: InquiryRejectDialogProps) {
   const isDesktop = useIsDesktop();
+  const hintId = useId();
   const reject = useRejectInquiry();
   const [reason, setReason] = useState('');
   const [isGone, setIsGone] = useState(false);
@@ -108,8 +109,10 @@ export function InquiryRejectDialog({
             ))}
           </div>
           <label className="block">
-            <span className="text-caption text-ink-muted">거절 이유</span>
+            <span className="text-caption text-ink-muted">거절 이유 (필수)</span>
             <textarea
+              required
+              aria-describedby={hintId}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               maxLength={500}
@@ -118,6 +121,9 @@ export function InquiryRejectDialog({
               className="mt-1 block w-full resize-none rounded-lg border border-field-border bg-card px-3.5 py-3 text-body text-ink placeholder:text-ink-muted focus:border-2 focus:border-ink focus:outline-none"
             />
           </label>
+          <p id={hintId} className="-mt-2 text-small text-ink-muted">
+            {trimmed ? '이 이유로 거절해요.' : '이유를 적거나 위에서 고르면 거절할 수 있어요.'}
+          </p>
           <div className="mt-1 flex gap-2.5">
             <Dialog.Close
               disabled={reject.isPending}

@@ -5,6 +5,7 @@ import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
 
 import { buttonVariants } from '@client/components/ui/button';
 import { useClock } from '@client/hooks/use-clock';
+import { cn } from '@client/lib/cn';
 import { dateLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
 
@@ -21,6 +22,13 @@ export type InquiryReviewProps = {
   leading?: ReactNode;
   onApproved: (result: ApprovedInquiry) => void;
   onRejected: () => void;
+};
+
+/** 상태 표시는 눌리는 버튼처럼 보이지 않게 테두리 없는 알약으로 */
+const STATUS_CLASS: Record<AdminInquiry['status'], string> = {
+  open: 'bg-status-held-bg text-status-held-ink',
+  approved: 'bg-surface text-status-open-ink',
+  rejected: 'bg-status-busy-bg text-status-busy-ink',
 };
 
 const STATUS_LABEL: Record<AdminInquiry['status'], string> = {
@@ -58,7 +66,12 @@ export function InquiryReview({
               아트홀 문의 · {inquiryAgeLabel(clock, inquiry.createdAt)} 접수
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-control-border px-2.5 py-1 text-small font-semibold">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-small font-semibold',
+              STATUS_CLASS[inquiry.status],
+            )}
+          >
             <Mail aria-hidden className="size-4" />
             {STATUS_LABEL[inquiry.status]}
           </span>

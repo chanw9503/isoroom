@@ -51,7 +51,7 @@ export function InquiryList({ inquiries, status, selectedId, clock }: InquiryLis
               </span>
               {status === 'open' && (
                 <span className="col-span-2 mt-1 text-sub font-semibold text-status-held-ink">
-                  {untilDateLabel(clock, inquiry.desiredDate)}
+                  {untilDateLabel(clock, inquiry.desiredDate)} 이용
                 </span>
               )}
               {/* 접수 시각은 오른쪽 위에 보이지만, 읽을 때는 문의 내용 다음에 읽는다 */}

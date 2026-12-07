@@ -38,17 +38,18 @@ export function ApprovalHourGrid({ cells, isStale, onTap }: ApprovalHourGridProp
               if (!isStale) onTap(cell);
             }}
             className={cn(
-              'flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border text-body font-semibold lg:h-12',
+              'flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border text-body font-semibold',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
               'border-control-border bg-card text-ink',
               isSelected && 'border-ink bg-ink text-on-ink',
               cell.role === 'cleanup' &&
-                'border-rule bg-[repeating-linear-gradient(135deg,var(--color-surface)_0_8px,var(--color-card)_8px_16px)] font-medium',
+                'bg-[repeating-linear-gradient(135deg,var(--color-surface)_0_8px,var(--color-card)_8px_16px)] font-medium',
               cell.state === 'past' && 'border-rule font-normal text-ink-muted',
               cell.state === 'taken' &&
-                !cell.overlap &&
+                cell.role === null &&
                 'border-transparent bg-status-busy-bg font-medium',
-              cell.overlap && 'border-2 border-danger bg-status-busy-bg text-ink',
+              // 고른 칸은 겹쳐도 고른 모양(검정)을 지키고, 빨간 테두리와 "겹침"을 더한다
+              cell.overlap && 'border-2 border-danger ring-2 ring-danger ring-offset-2',
               isStale && 'text-ink-muted',
             )}
           >
@@ -58,7 +59,8 @@ export function ApprovalHourGrid({ cells, isStale, onTap }: ApprovalHourGridProp
                 aria-hidden
                 className={cn(
                   'text-[12px] leading-3.5 font-semibold',
-                  cell.overlap ? 'text-danger' : 'text-ink-sub',
+                  cell.overlap && !isSelected && 'text-danger',
+                  !cell.overlap && 'text-ink-sub',
                 )}
               >
                 {text.shown}
