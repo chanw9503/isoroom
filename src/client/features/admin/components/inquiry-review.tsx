@@ -1,0 +1,142 @@
+import { Mail, Phone } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+
+import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
+
+import { buttonVariants } from '@client/components/ui/button';
+import { useClock } from '@client/hooks/use-clock';
+import { dateLabel } from '@client/lib/kst-format';
+import { formatWon } from '@client/lib/money';
+
+import { phoneLabel } from '../utils/format';
+import { inquiryAgeLabel } from '../utils/inquiry';
+import { hourRangeLabel } from '../utils/quick';
+import { InquiryApproveForm } from './inquiry-approve-form';
+import { InquiryRejectDialog } from './inquiry-reject-dialog';
+
+export type InquiryReviewProps = {
+  inquiry: AdminInquiry;
+  hourlyRate: number;
+  /** 위 왼쪽 자리 (폰: 목록으로) */
+  leading?: ReactNode;
+  onApproved: (result: ApprovedInquiry) => void;
+  onRejected: () => void;
+};
+
+const STATUS_LABEL: Record<AdminInquiry['status'], string> = {
+  open: '문의 접수',
+  approved: '승인함',
+  rejected: '거절함',
+};
+
+/**
+ * 아트홀 문의 하나 (InquiryReview, 시안 4-6·4-15): 문의 내용, 그리고 접수면 승인 폼, 결정했으면 결과.
+ * PC는 넓으면 문의 내용과 승인 폼을 나란히 둔다.
+ */
+export function InquiryReview({
+  inquiry,
+  hourlyRate,
+  leading,
+  onApproved,
+  onRejected,
+}: InquiryReviewProps) {
+  const clock = useClock();
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
+  const name = inquiry.customerName ?? '이름 없음 (개인정보 지움)';
+
+  return (
+    <section
+      aria-label="아트홀 문의 상세"
+      className="flex flex-1 flex-col min-[1400px]:grid-cols-2 lg:grid lg:content-start lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-6"
+    >
+      <div className="flex flex-col">
+        <header className="flex items-start gap-1 px-5 pt-4 pb-3 lg:px-0 lg:pt-0">
+          {leading}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-page-title font-bold">{name}</h2>
+            <p className="text-small text-ink-muted">
+              아트홀 문의 · {inquiryAgeLabel(clock, inquiry.createdAt)} 접수
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-control-border px-2.5 py-1 text-small font-semibold">
+            <Mail aria-hidden className="size-4" />
+            {STATUS_LABEL[inquiry.status]}
+          </span>
+        </header>
+
+        <dl className="mx-5 flex flex-col gap-2 rounded-2xl bg-surface px-4 py-4 text-sub lg:mx-0">
+          <Fact label="희망">
+            {dateLabel(inquiry.desiredDate)}{' '}
+            {hourRangeLabel(inquiry.desiredStartHour, inquiry.desiredEndHour)}
+          </Fact>
+          <Fact label="목적">{inquiry.purpose}</Fact>
+          <Fact label="인원">
+            {inquiry.headcount}명{inquiry.equipmentNote && ` · ${inquiry.equipmentNote}`}
+          </Fact>
+          {inquiry.phone && (
+            <Fact label="연락처">
+              <span className="flex items-center">
+                {phoneLabel(inquiry.phone)}
+                <a
+                  href={`tel:${inquiry.phone}`}
+                  aria-label={`${name} 님에게 전화`}
+                  className={buttonVariants({
+                    variant: 'outline',
+                    size: 'icon',
+                    className: 'ml-auto',
+                  })}
+                >
+                  <Phone aria-hidden className="size-4.5" />
+                </a>
+              </span>
+            </Fact>
+          )}
+        </dl>
+      </div>
+
+      {inquiry.status === 'open' && (
+        <>
+          <InquiryApproveForm
+            inquiry={inquiry}
+            hourlyRate={hourlyRate}
+            onApproved={onApproved}
+            onReject={() => setIsRejectOpen(true)}
+          />
+          <InquiryRejectDialog
+            inquiry={inquiry}
+            isOpen={isRejectOpen}
+            onClose={() => setIsRejectOpen(false)}
+            onRejected={() => {
+              setIsRejectOpen(false);
+              onRejected();
+            }}
+          />
+        </>
+      )}
+      {inquiry.status === 'approved' && inquiry.booking && (
+        <dl className="mx-5 mt-4 flex flex-col gap-2 text-sub lg:mx-0 lg:mt-0">
+          <Fact label="승인한 예약">
+            {dateLabel(inquiry.booking.date)}{' '}
+            {hourRangeLabel(inquiry.booking.startHour, inquiry.booking.endHour)} ·{' '}
+            {formatWon(inquiry.booking.amount)}
+          </Fact>
+          <Fact label="예약번호">#{inquiry.booking.code}</Fact>
+        </dl>
+      )}
+      {inquiry.status === 'rejected' && (
+        <dl className="mx-5 mt-4 flex flex-col gap-2 text-sub lg:mx-0 lg:mt-0">
+          <Fact label="거절 이유">{inquiry.rejectReason ?? '이유 없음'}</Fact>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-1.5 has-[a]:items-center">
+      <dt className="shrink-0 font-bold">{label}</dt>
+      <dd className="flex-1">{children}</dd>
+    </div>
+  );
+}
