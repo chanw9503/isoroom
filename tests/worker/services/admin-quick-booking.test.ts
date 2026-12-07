@@ -1,7 +1,12 @@
-import { addDays, fixedClock, todayOf } from '@shared/time/kst';
+import { addDays, fixedClock, minutes, slotStartAt, todayOf } from '@shared/time/kst';
 import { getDb } from '@worker/db/client';
 import { bookingEvents, bookings, messages, slots } from '@worker/db/schema';
-import { createQuickBooking, type QuickBookingInput } from '@worker/services/admin-booking';
+import { expirePendingBookings } from '@worker/jobs/expire-pending-bookings';
+import {
+  confirmBooking,
+  createQuickBooking,
+  type QuickBookingInput,
+} from '@worker/services/admin-booking';
 import { createBooking } from '@worker/services/booking';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
@@ -216,5 +221,133 @@ describe('빠른 예약 입력', () => {
     await expect(
       createQuickBooking(db, clock, quick(room.id), ctx(other.id)),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('빠른 입력 "입금 대기로 저장"', () => {
+  const pending = (roomId: string, over: Partial<QuickBookingInput> = {}) =>
+    quick(roomId, { status: 'pending_payment', name: '홍길동님', ...over });
+
+  it('상태를 주지 않으면 지금처럼 확정으로 저장된다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행
+    const result = await createQuickBooking(db, clock, quick(room.id), ctx(studio.id));
+
+    // 확인
+    expect(result).toMatchObject({ status: 'confirmed', depositDeadlineAt: null, payerName: null });
+  });
+
+  it('입금 대기로 저장하면 기한은 지금 + 120분, 입금자명은 이름 3자 + 번호 4자리이고, 상태 기록에 사장님이 남는다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행
+    const result = await createQuickBooking(db, clock, pending(room.id), ctx(studio.id));
+
+    // 확인
+    expect(result).toMatchObject({
+      status: 'pending_payment',
+      depositDeadlineAt: clock.now() + minutes(120),
+      payerName: `홍길동${result.code.slice(-4)}`,
+      amount: 16000,
+    });
+    expect(
+      await db.select().from(bookingEvents).where(eq(bookingEvents.bookingId, result.id)),
+    ).toEqual([
+      expect.objectContaining({
+        fromStatus: null,
+        toStatus: 'pending_payment',
+        actor: 'owner',
+        actorEmail: OWNER,
+      }),
+    ]);
+    expect(await db.select().from(messages).where(eq(messages.bookingId, result.id))).toEqual([]);
+  });
+
+  it('시작이 가까우면 기한은 시작 30분 전이다 (손님 신청과 같은 규칙)', async () => {
+    // 준비: 지금 13:00, 14시 시작이면 기한 13:30
+    const { db, studio, room } = await setup();
+    const today = todayOf(clock);
+
+    // 실행
+    const result = await createQuickBooking(
+      db,
+      clock,
+      pending(room.id, { date: today, hours: [14] }),
+      ctx(studio.id),
+    );
+
+    // 확인
+    expect(result.depositDeadlineAt).toBe(slotStartAt(today, 14) - minutes(30));
+  });
+
+  it('시작 30분 전이 이미 지났으면 입금 대기로는 BOOKING_CLOSED이다 (확정은 그대로 된다)', async () => {
+    // 준비: 지금 13:00, 13시 시작
+    const { db, studio, room } = await setup();
+    const today = todayOf(clock);
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(db, clock, pending(room.id, { date: today, hours: [13] }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'BOOKING_CLOSED' });
+    await expect(
+      createQuickBooking(db, clock, quick(room.id, { date: today, hours: [13] }), ctx(studio.id)),
+    ).resolves.toMatchObject({ status: 'confirmed' });
+  });
+
+  it('이름 없이 입금 대기로 저장하면 VALIDATION이다 (입금자명을 만들 수 없다)', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(db, clock, pending(room.id, { name: undefined }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'VALIDATION', fields: { name: 'VALIDATION' } });
+  });
+
+  it('입금 대기로 저장해도 같은 시간이 두 번 팔리지 않는다 (SLOT_TAKEN)', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    await createQuickBooking(db, clock, pending(room.id), ctx(studio.id));
+
+    // 실행 · 확인
+    await expect(
+      createQuickBooking(db, clock, pending(room.id, { hours: [15] }), ctx(studio.id)),
+    ).rejects.toMatchObject({ code: 'SLOT_TAKEN' });
+  });
+
+  it('입금 대기 빠른 예약은 입금 확인으로 확정된다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const created = await createQuickBooking(db, clock, pending(room.id), ctx(studio.id));
+
+    // 실행
+    const confirmed = await confirmBooking(db, clock, {
+      studioId: studio.id,
+      bookingId: created.id,
+      ownerEmail: OWNER,
+    });
+
+    // 확인
+    expect(confirmed.status).toBe('confirmed');
+  });
+
+  it('기한이 지나면 정기 작업이 만료시키고 그 칸은 다시 비어 있다', async () => {
+    // 준비
+    const { db, studio, room } = await setup();
+    const created = await createQuickBooking(db, clock, pending(room.id), ctx(studio.id));
+    const after = fixedClock('2026-12-06 15:01');
+
+    // 실행
+    const { expired } = await expirePendingBookings(db, after, studio.id);
+
+    // 확인
+    expect(expired).toBe(1);
+    expect(await db.select().from(slots).where(eq(slots.bookingId, created.id))).toEqual([]);
+    await expect(
+      createQuickBooking(db, after, quick(room.id), ctx(studio.id)),
+    ).resolves.toMatchObject({ status: 'confirmed' });
   });
 });

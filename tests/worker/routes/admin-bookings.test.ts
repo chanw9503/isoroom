@@ -146,6 +146,70 @@ describe('사장님 예약 API', () => {
       source: 'naver',
     });
   });
+  it('빠른 입력 상태는 확정·입금 대기만 받고, 기한·입금자명은 받지 않는다 (400 VALIDATION)', async () => {
+    // 준비
+    const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+    const base = {
+      roomId: 'any',
+      date: '2099-01-01',
+      hours: [14],
+      source: 'naver',
+      name: '홍길동',
+    };
+    const post = (body: object) =>
+      app.request(
+        '/api/admin/bookings',
+        { method: 'POST', headers, body: JSON.stringify(body) },
+        accessEnv,
+      );
+
+    // 실행
+    const cancelled = await post({ ...base, status: 'cancelled' });
+    const deadline = await post({ ...base, status: 'pending_payment', depositDeadlineAt: 1 });
+    const payer = await post({ ...base, status: 'pending_payment', payerName: '아무개' });
+
+    // 확인
+    expect(cancelled.status).toBe(400);
+    expect(await cancelled.json()).toMatchObject({ fields: { status: 'VALIDATION' } });
+    expect(deadline.status).toBe(400);
+    expect(payer.status).toBe(400);
+  });
+
+  it('입금 대기로 빠른 입력하면 201과 입금 대기 예약을 돌려준다', async () => {
+    // 준비
+    const db = getDb(env);
+    const room = await insertRoom(db, {
+      studioId: env.STUDIO_ID,
+      id: `${env.STUDIO_ID}_quick_pending`,
+    });
+    const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+
+    // 실행
+    const res = await app.request(
+      '/api/admin/bookings',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          roomId: room.id,
+          date: '2099-01-01',
+          hours: [14],
+          source: 'phone',
+          name: '홍길동',
+          status: 'pending_payment',
+        }),
+      },
+      accessEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(201);
+    expect(adminBookingSchema.parse(await res.json())).toMatchObject({
+      status: 'pending_payment',
+      source: 'phone',
+    });
+  });
+
   it('목록은 from·to로 여러 날짜를 받고, 날짜와 범위를 함께 주거나 하나만 주면 400 VALIDATION이다', async () => {
     // 준비
     const headers = await authHeaders();
