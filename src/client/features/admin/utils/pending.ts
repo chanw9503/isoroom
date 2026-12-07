@@ -1,5 +1,7 @@
 import type { AdminBooking } from '@shared/schemas/admin';
-import type { UtcMs } from '@shared/time/kst';
+import { minutes, type Clock, type UtcMs } from '@shared/time/kst';
+
+import { deadlineLabel, remainingLabel } from '@client/lib/kst-format';
 
 const LAST_DIGITS = 4;
 
@@ -26,4 +28,25 @@ export function livePending(bookings: AdminBooking[], now: UtcMs): AdminBooking[
       booking.depositDeadlineAt !== null &&
       booking.depositDeadlineAt > now,
   );
+}
+
+/** 이만큼 남으면 급함 (빨간색) */
+const URGENT_LEFT_MS = minutes(40);
+/** 이보다 많이 남으면 남은 시간 대신 기한만 보인다 (아트홀 승인처럼 기한이 먼 경우) */
+const SHOW_DEADLINE_ONLY_AFTER_MS = minutes(6 * 60);
+
+/**
+ * 사장님 화면의 남은 시간 (ADR 33): `35분 남음 · 14:55까지`.
+ * 판, 입금 대기 목록, 상세가 모두 이것을 쓴다. 기한이 지났으면 null.
+ */
+export function deadlineLeft(clock: Clock, at: UtcMs): { label: string; isUrgent: boolean } | null {
+  const remaining = remainingLabel(clock, at);
+  if (remaining === null) return null;
+  const left = at - clock.now();
+  const until = deadlineLabel(clock, at);
+  if (left > SHOW_DEADLINE_ONLY_AFTER_MS) return { label: until, isUrgent: false };
+  return {
+    label: `${remaining} · ${until.replace(/^오늘 /, '')}`,
+    isUrgent: left <= URGENT_LEFT_MS,
+  };
 }

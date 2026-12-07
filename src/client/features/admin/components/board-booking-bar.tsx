@@ -26,7 +26,7 @@ export function BoardBookingBar({
   onOpen,
 }: BoardBookingBarProps) {
   const isPending = booking.status === 'pending_payment';
-  const { name, range, left } = bookingText(booking, clock);
+  const { name, range, left, isUrgent } = bookingText(booking, clock);
   const isShort = hours === 1;
   const sub = isPending
     ? `입금 대기${left ? ` · ${left}` : ''}`
@@ -59,7 +59,9 @@ export function BoardBookingBar({
       <span
         className={cn(
           'truncate text-caption',
-          isPending ? 'font-semibold text-status-held-ink' : 'text-status-busy-ink',
+          isPending
+            ? cn('font-semibold', isUrgent ? 'text-danger' : 'text-status-held-ink')
+            : 'text-status-busy-ink',
         )}
       >
         {sub}
