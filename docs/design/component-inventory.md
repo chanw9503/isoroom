@@ -110,9 +110,9 @@
 | `DepositGuide` 입금 안내 | booking | 한 화면 / 가운데 카드 | `StatusBadge`, 금액, `CopyField` × 2, `CountdownText`, 안내 | 기한 여유, 임박, 지남(자동 취소) |
 | `BookingLookup` 예약 확인 | booking | 한 화면 / 가운데 카드 | `StatusBadge`, `InfoList`, `CopyField` | 입금 대기, 확정(출입 안내), 취소, 기한 지남 |
 | `AdminPendingList` 입금 대기 목록 | admin | 목록 전체 / 가운데 열 | 검색, `BookingRow` × N, 확인 `alert-dialog` | 비어 있음, 검색 결과 없음, 확인 중 |
-| `AdminTimetable` 사장님 시간표 | admin | 날짜별 목록 / 주간 표 | 날짜 고르기, 방 × 시간 칸(출처·상태 표시) | 불러오는 중, 실패 |
+| `AdminDayBoard` 사장님 예약판 | admin | 폰·PC 같은 판 (폰은 옆으로 밀기) | 방 × 10~21시 칸, 예약 막대, 지금 선, 지난 시간 빗금, 아트홀 정리, 끌기·누르기·키보드로 범위 고르기 (ADR 33) | 불러오는 중, 실패, 고름, 겹침 |
 | `BookingDetail` 예약 상세 | admin | 한 화면 / 오른쪽 패널 | `InfoList`, 상태 이력, 버튼 | 상태별 버튼 |
-| `QuickBookingDialog` 빠른 예약 입력 | admin | 하단 시트 / 대화상자 (`ResponsiveDialog`) | `DatePicker`, 방 고르기, 시간 칸(찬 칸 이유), `SourceToggle`, 이름·메모 | 고름, 저장 중, 웹 예약과 충돌 |
+| `QuickEntryPopover` 판 위 빠른 입력 | admin | PC 판 위 작은 창 / 폰 아래 시트 | 날짜 고르기, 시작·끝 −/+, 시간·금액, `SourceToggle`, 이름·메모, 저장 뒤 되돌리기 (ADR 33) | 고름, 저장 중, 겹침, 웹 예약과 충돌 |
 | `InquiryReview` 아트홀 문의 처리 | admin | 한 화면 / 오른쪽 패널 | `InfoList`, 날짜·시간·금액 확정, 승인·거절(사유) | 승인 가능, 시간 찬 상태(승인 막힘) |
 | `AdminShell` 사장님 틀 | admin | 아래 탭 / 왼쪽 메뉴 | 메뉴, 내용 자리 | 파일 나눔(`-mobile` / `-desktop`) |
 
