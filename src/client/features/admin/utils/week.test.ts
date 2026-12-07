@@ -63,6 +63,30 @@ describe('사장님 주 보기', () => {
     expect(weekCellLabel(cell)).toBe('2건 · 4시간 · 대기 1');
   });
 
+  it('끝이 21시까지인 예약은 마지막 칸(21시)을 비운다', () => {
+    // 준비
+    const booking = adminBookingOf({ status: 'confirmed', startHour: 20, endHour: 21 });
+
+    // 실행
+    const { strip } = weekCell([booking], 'p1', '2026-12-07');
+
+    // 확인
+    expect(strip.slice(-2)).toEqual(['busy', 'free']);
+  });
+
+  it('문의로 받는 방은 예약이 없으면 "문의로 받음"이다 (예약이 있으면 똑같이 센다)', () => {
+    // 준비
+    const approved = adminBookingOf({ status: 'confirmed', startHour: 10, endHour: 12 });
+
+    // 실행 · 확인
+    expect(weekCellLabel(weekCell([], 'p1', '2026-12-07'), { isInquiry: true })).toBe(
+      '문의로 받음',
+    );
+    expect(weekCellLabel(weekCell([approved], 'p1', '2026-12-07'), { isInquiry: true })).toBe(
+      '1건 · 2시간',
+    );
+  });
+
   it('입금 대기가 없으면 "N건 · N시간", 예약이 없으면 "비어 있음"이다', () => {
     // 준비
     const confirmed = adminBookingOf({ status: 'confirmed', startHour: 10, endHour: 11 });
