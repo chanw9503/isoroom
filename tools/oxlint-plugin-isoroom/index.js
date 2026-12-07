@@ -61,11 +61,19 @@ function resolveImport(fromFile, source) {
   return null;
 }
 
+/** src/client 바로 아래에 둘 수 있는 폴더 (ADR 0034). 루트의 파일(app.tsx 등)은 따로 본다. */
+const CLIENT_FOLDERS = ['api', 'features', 'routes', 'shared', 'stores', 'styles', 'test', 'three'];
+
 /** src/client 안의 위치: { area: 'features', feature: 'booking' } 같은 형태. */
 function clientArea(file) {
-  const match = /^src\/client\/([^/]+)(?:\/([^/]+))?/.exec(file);
+  const match = /^src\/client\/([^/]+)(\/([^/]+))?/.exec(file);
   if (!match) return null;
-  return { area: match[1], feature: match[1] === 'features' ? match[2] : undefined };
+  const isFolder = match[2] !== undefined;
+  return {
+    area: match[1],
+    feature: match[1] === 'features' ? match[3] : undefined,
+    isUnknownFolder: isFolder && !CLIENT_FOLDERS.includes(match[1]),
+  };
 }
 
 /** 가져오기가 규칙을 어기면 이유 문장, 아니면 null. */
@@ -89,6 +97,12 @@ function violation(from, to, typeOnly) {
   const toArea = clientArea(to);
   if (!fromArea || !toArea) return null;
 
+  for (const where of [fromArea, toArea]) {
+    if (where.isUnknownFolder) {
+      return `src/client/${where.area}/는 정해진 폴더가 아닙니다. 공용 코드는 src/client/shared/ 아래에 둡니다 (ADR 0034).`;
+    }
+  }
+
   if (fromArea.area === 'features') {
     if (toArea.area === 'features' && toArea.feature !== fromArea.feature) {
       return `기능끼리는 서로 가져오지 않습니다 (${fromArea.feature} → ${toArea.feature}). 페이지가 조립하세요.`;
@@ -103,7 +117,7 @@ function violation(from, to, typeOnly) {
     return '3D 코드는 기능·페이지를 가져오지 않습니다.';
   }
   if (fromArea.area === 'shared' && ['features', 'routes', 'three'].includes(toArea.area)) {
-    return `shared는 ${toArea.area}를 가져오지 않습니다 (공용 코드는 기능을 몰라야 합니다).`;
+    return `client/shared는 ${toArea.area}를 가져오지 않습니다 (공용 코드는 기능을 몰라야 합니다).`;
   }
   return null;
 }
