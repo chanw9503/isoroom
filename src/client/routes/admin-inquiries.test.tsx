@@ -339,6 +339,23 @@ describe('사장님 아트홀 문의', () => {
       );
     });
 
+    it('PENDING_LIMIT면 이 손님에게 입금 대기 예약이 이미 있다는 안내가 뜬다', async () => {
+      // 준비
+      useInquiryServer();
+      server.use(
+        http.post('/api/admin/inquiries/:id/approve', () => problem(409, 'PENDING_LIMIT')),
+      );
+      await openYuna();
+
+      // 실행
+      await userEvent.click(approveButton());
+
+      // 확인
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        '이 손님은 입금 대기 중인 예약이 이미 있어요',
+      );
+    });
+
     it('INVALID_STATE면 이미 처리된 문의라는 안내가 뜨고 목록을 새로 받는다', async () => {
       // 준비
       const calls = useInquiryServer();
