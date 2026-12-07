@@ -3,7 +3,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Availability, SlotState } from '@shared/schemas/availability';
 import { fixedClock, type KstDate } from '@shared/time/kst';
@@ -127,6 +127,83 @@ describe('방 보기', () => {
     renderAt('/rooms/nope');
     expect(await screen.findByRole('heading', { name: '찾는 방이 없어요' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '층 지도로 가기' })).toBeInTheDocument();
+  });
+});
+
+/** PC 화면 폭(1024px 이상)으로 본다 */
+function useDesktopWidth() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 1024px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+function hourNoticeBox() {
+  return screen.findByRole('complementary', { name: '고른 시간 안내' });
+}
+
+describe('고른 시간이 찬 방', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('고른 시간이 예약된 칸이면 그 예약의 시작~끝과 다음 빈 시간이 보인다', async () => {
+    // 실행: 12/7 13·14시는 예약됨
+    renderAt('/rooms/p1?date=2026-12-07&hour=13');
+
+    // 확인
+    const notice = await hourNoticeBox();
+    expect(within(notice).getByText('예약됨 · 13:00~15:00')).toBeInTheDocument();
+    expect(within(notice).getByRole('link', { name: '다음 빈 시간 15:00' })).toBeInTheDocument();
+  });
+
+  it('고른 시간이 비어 있으면 안내가 없다', async () => {
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=19');
+
+    // 확인
+    await screen.findByRole('group', { name: '12월 7일 (월) 비어 있는 시간' });
+    expect(screen.queryByRole('complementary', { name: '고른 시간 안내' })).not.toBeInTheDocument();
+  });
+
+  it('"다음 빈 시간"을 누르면 그 시간이 골라진 채 시간 고르기로 간다', async () => {
+    // 준비
+    const { router } = renderAt('/rooms/p1?date=2026-12-07&hour=20');
+    const notice = await hourNoticeBox();
+
+    // 실행
+    await userEvent.click(within(notice).getByRole('link', { name: '다음 빈 시간 21:00' }));
+
+    // 확인
+    expect(router.state.location.pathname).toBe('/rooms/p1/time');
+    expect(router.state.location.search).toEqual({ date: '2026-12-07', from: 21 });
+    expect(await screen.findByRole('button', { name: '1시간 예약하기' })).toBeEnabled();
+  });
+
+  it('그날 남은 빈 시간이 없으면 "이날은 더 빈 시간이 없어요"가 보인다', async () => {
+    // 준비: 20·21시가 모두 예약됨
+    serveAvailability((date) => HttpResponse.json(makeDay(date, { 20: 'booked', 21: 'booked' })));
+
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=21');
+
+    // 확인
+    const notice = await hourNoticeBox();
+    expect(within(notice).getByText('예약됨 · 20:00~22:00')).toBeInTheDocument();
+    expect(within(notice).getByText('이날은 더 빈 시간이 없어요')).toBeInTheDocument();
+  });
+
+  it('PC에서 예약 패널의 시간을 바꾸면 3D 쪽 안내가 바로 바뀐다', async () => {
+    // 준비: 층 지도에서 예약된 13시를 골라 들어옴
+    useDesktopWidth();
+    renderAt('/rooms/p1/time?date=2026-12-07&from=13');
+    await hourNoticeBox();
+
+    // 실행
+    await userEvent.click(within(await hourGrid()).getByRole('button', { name: '11:00' }));
+
+    // 확인
+    expect(screen.queryByRole('complementary', { name: '고른 시간 안내' })).not.toBeInTheDocument();
   });
 });
 
