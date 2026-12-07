@@ -97,7 +97,7 @@
 - Node 26이 `/opt/node26/package/bin`에 있으면 명령 앞에 `export PATH=/opt/node26/package/bin:$PATH`. 없는 작업 공간도 있었다 (Node 22로 돌아감).
 - **DB 칸을 더하는 PR은 운영 DB 마이그레이션을 병합 전에** 해야 한다. 새 코드가 그 칸을 읽으므로 순서가 바뀌면 방 보기가 500이 된다 (PR #61 때 실제로 겪음).
 - 3D 화면 사진은 Playwright Chrome에 `--use-angle=swiftshader --enable-unsafe-swiftshader`를 줘야 그려진다. 예약된 시간 화면은 `page.route`로 빈 시간표 응답을 바꿔 찍는다.
-- **`wrangler.jsonc`에 `secrets.required`가 있으면 Wrangler는 `vars`나 `required`에 적힌 이름만 `.dev.vars`에서 읽는다.** 로컬 전용 값을 새로 쓰면 `vars`에 빈 자리를 둔다 (`ADMIN_AUTH_BYPASS`가 이것 때문에 무시되어 로컬 사장님 화면이 "로그인이 필요해요"만 보였다).
+- **`wrangler.jsonc`에 `secrets.required`가 있으면 Wrangler는 `vars`나 `required`에 적힌 이름만 `.dev.vars`에서 읽는다.** 로컬 전용 값을 새로 쓰면 `scripts/local-dev-worker.ts`(개발 서버에서만)에 빈 자리를 둔다. `wrangler.jsonc`에는 넣지 않는다 (`ADMIN_AUTH_BYPASS`가 이것 때문에 무시되어 로컬 사장님 화면이 "로그인이 필요해요"만 보였다).
 - 사장님 Worker 설정은 `env.admin`에 있고 위쪽 값을 물려받지 않는다 (`vars`, D1 다시 적음). `scripts/wrangler-config.test.ts`가 지킨다.
 - **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
 - 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.

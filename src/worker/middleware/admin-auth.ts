@@ -35,17 +35,18 @@ function accessContextOf(c: Context<AppEnv>): CloudflareAccessContext | undefine
  * 사장님 Worker(ADMIN_ENABLED=1)에서만 연다 (ADR 31). Worker 단위 Access가 신원(ctx.access)을 넘겨 주면
  * 그것을 먼저 쓰고, 없으면 토큰을 검사한다.
  *
- * 건너뛰기: ADMIN_AUTH_BYPASS=local 이고 요청 주소가 내 컴퓨터(localhost)일 때만.
+ * 건너뛰기: 사장님 Worker이면서 ADMIN_AUTH_BYPASS=local 이고 요청 주소가 내 컴퓨터(localhost)일 때만.
+ * 로컬 개발 서버는 scripts/local-dev-worker.ts가 ADMIN_ENABLED를 켠다.
  * 미리보기·운영 주소에서는 설정이 실수로 들어가도 켜지지 않는다.
  */
 export const adminAuth = createMiddleware<AppEnv>(async (c, next) => {
+  // 관리자 API는 사장님 Worker(env.admin)에서만 연다. 손님 Worker는 무엇이 와도 거절 (ADR 31)
+  if (c.env.ADMIN_ENABLED !== '1') throw new AppError('UNAUTHENTICATED');
+
   if (c.env.ADMIN_AUTH_BYPASS === 'local' && isLocalRequest(c.req.url)) {
     c.set('ownerEmail', LOCAL_OWNER_EMAIL);
     return next();
   }
-
-  // 관리자 API는 사장님 Worker(env.admin)에서만 연다. 손님 Worker는 무엇이 와도 거절 (ADR 31)
-  if (c.env.ADMIN_ENABLED !== '1') throw new AppError('UNAUTHENTICATED');
 
   // Worker 단위 Access가 검증해 넘겨 준 신원이 있으면 그것을 쓴다 (요청으로는 꾸밀 수 없는 값)
   const access = accessContextOf(c);

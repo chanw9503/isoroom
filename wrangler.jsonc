@@ -23,9 +23,6 @@
   "vars": {
     // 이 서버가 맡은 업체. POC는 샘플 스튜디오 하나
     "STUDIO_ID": "sample-studio",
-    // 로컬 인증 건너뛰기 자리. 값은 내 컴퓨터의 .dev.vars가 채운다 (localhost에서만 켜짐).
-    // secrets.required가 있으면 Wrangler는 여기나 required에 적힌 이름만 .dev.vars에서 읽어서 자리를 둔다
-    "ADMIN_AUTH_BYPASS": "",
   },
   // 비밀값은 이름만 적는다. 값은 사람이 Cloudflare에 등록한다 (ADR 0019). 없으면 배포가 멈춘다.
   "secrets": {

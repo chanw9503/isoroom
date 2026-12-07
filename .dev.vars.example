@@ -11,5 +11,5 @@ BOOKING_TOKEN_SECRET=local-only-change-me
 
 # 사장님 API(/api/admin/*) 인증 건너뛰기. 로컬 개발 전용이고, 주소가 localhost일 때만 켜진다.
 # 운영·미리보기에는 넣지 않는다. 운영 사장님 화면은 따로 배포한 isoroom-admin Worker를 Cloudflare Access로 잠근다 (ADR 31).
-# wrangler.jsonc의 vars에 빈 자리가 있어야 이 값이 읽힌다 (secrets.required가 있으면 적힌 이름만 읽음).
+# 개발 서버(pnpm dev)가 이 이름의 빈 자리를 둬야 읽힌다 (scripts/local-dev-worker.ts, secrets.required 때문).
 ADMIN_AUTH_BYPASS=local
