@@ -38,3 +38,4 @@
 | [032](0032-control-border-contrast.md) | 테두리로 구분하는 버튼은 흰 바탕과 3:1 이상 | 채택 |
 | [033](0033-owner-room-time-board.md) | 사장님 예약 화면은 방 × 시간 예약판, 빠른 입력은 판에서 바로 | 채택 |
 | [034](0034-client-shared-folder.md) | 화면 공용 코드는 src/client/shared, 사진은 public | 채택 |
+| [035](0035-landing-stage-palette.md) | 홍보용 랜딩 페이지 한 장만 "불이 켜지는 무대" 색과 움직임을 쓴다 (023 예외) | 제안 |
