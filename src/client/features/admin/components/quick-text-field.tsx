@@ -4,6 +4,8 @@ export type QuickTextFieldProps = {
   onChange: (value: string) => void;
   placeholder: string;
   maxLength: number;
+  /** 연락처면 'tel' (폰에서 숫자 자판) */
+  type?: 'text' | 'tel';
 };
 
 /** 빠른 입력의 한 줄 글 칸 (이름, 메모). 밑줄만 있는 칸 */
@@ -13,11 +15,13 @@ export function QuickTextField({
   onChange,
   placeholder,
   maxLength,
+  type = 'text',
 }: QuickTextFieldProps) {
   return (
     <label className="block min-w-0">
       <span className="text-caption text-ink-muted">{label}</span>
       <input
+        type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
