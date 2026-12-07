@@ -7,7 +7,6 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
-import { ComingSoonPage } from './routes/coming-soon-page';
 import { HomePage } from './routes/home-page';
 import { NotFoundPage } from './routes/not-found-page';
 import { RootLayout } from './routes/root-layout';
@@ -81,7 +80,7 @@ const roomInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/inquiry',
   validateSearch: validateRangeSearch,
-  component: () => <ComingSoonPage title="대관 문의는 준비 중이에요" />,
+  component: lazyRouteComponent(() => import('./routes/room-inquiry-page'), 'RoomInquiryPage'),
 });
 
 /** 내 예약 확인. 확인 토큰은 주소 # 뒤(`#t=`)에 있다 (ADR 26) */
@@ -91,6 +90,13 @@ const bookingRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/booking-page'), 'BookingPage'),
 });
 
+/** 내 예약 찾기: 이 기기에 남긴 예약 목록 */
+const myBookingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/my',
+  component: lazyRouteComponent(() => import('./routes/my-bookings-page'), 'MyBookingsPage'),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   roomRoute,
@@ -98,6 +104,7 @@ const routeTree = rootRoute.addChildren([
   roomInfoRoute,
   roomInquiryRoute,
   bookingRoute,
+  myBookingsRoute,
 ]);
 
 export function createAppRouter(

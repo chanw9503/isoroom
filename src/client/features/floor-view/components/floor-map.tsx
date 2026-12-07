@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { useId, useState } from 'react';
 
 import { STATUS_LABEL, StatusBadge } from '@client/components/common/status-badge';
 import { cn } from '@client/lib/cn';
@@ -6,8 +7,10 @@ import { cn } from '@client/lib/cn';
 import type { FloorDay, FloorLayout, FloorRoom, RoomStatus, When } from '../types';
 import { equipmentIcons } from '../utils/equipment';
 import { toMapDoors, toMapRects, type MapDoor, type MapOrientation } from '../utils/map-rects';
+import { corridorSpot } from '../utils/corridor';
 import { roomStatusAt } from '../utils/room-status';
 import { EquipmentIcons } from './equipment-icons';
+import { RoomPeekCard } from './room-peek-card';
 
 export type FloorMapProps = {
   rooms: FloorRoom[];
@@ -24,6 +27,22 @@ export type FloorMapProps = {
 export function FloorMap({ rooms, day, layout, when, orientation, isStale }: FloorMapProps) {
   const { rects, aspect } = toMapRects(rooms, orientation);
   const doors = toMapDoors(layout.doors, layout, orientation);
+  const corridor = corridorSpot(rects);
+  // PC(가로 지도)만: 마우스를 올리거나 키보드로 옮긴 방의 작은 카드
+  const canPeek = orientation === 'landscape' && !isStale;
+  const [peekId, setPeekId] = useState<string | null>(null);
+  const peekCardId = useId();
+  const peekRoom = canPeek ? rooms.find((room) => room.id === peekId) : undefined;
+  const peekRect = peekRoom && rects.find((rect) => rect.id === peekRoom.id);
+  const peekHandlers = (roomId: string) =>
+    canPeek
+      ? {
+          onPointerEnter: () => setPeekId(roomId),
+          onPointerLeave: () => setPeekId((current) => (current === roomId ? null : current)),
+          onFocus: () => setPeekId(roomId),
+          onBlur: () => setPeekId((current) => (current === roomId ? null : current)),
+        }
+      : {};
 
   return (
     <div
@@ -70,6 +89,8 @@ export function FloorMap({ rooms, day, layout, when, orientation, isStale }: Flo
             params={{ roomId: room.id }}
             search={{ date: when.date, hour: when.hour }}
             aria-label={label}
+            aria-describedby={peekRoom?.id === room.id ? peekCardId : undefined}
+            {...peekHandlers(room.id)}
             className={cn(
               className,
               'focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink',
@@ -80,6 +101,24 @@ export function FloorMap({ rooms, day, layout, when, orientation, isStale }: Flo
           </Link>
         );
       })}
+      {corridor && (
+        <span
+          className="pointer-events-none absolute -translate-1/2 text-caption font-medium tracking-[0.4em] text-ink-muted"
+          style={{ left: `${corridor.left}%`, top: `${corridor.top}%` }}
+        >
+          복도
+        </span>
+      )}
+      {peekRoom && peekRect && (
+        <RoomPeekCard
+          id={peekCardId}
+          room={peekRoom}
+          rect={peekRect}
+          day={day}
+          hour={when.hour}
+          status={roomStatusAt(peekRoom, day, when.hour)}
+        />
+      )}
       {doors.map((door) => (
         <DoorGap key={`${door.kind}-${door.x}-${door.y}`} door={door} />
       ))}
