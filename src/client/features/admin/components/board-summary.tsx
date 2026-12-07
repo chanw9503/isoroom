@@ -33,7 +33,13 @@ export function BoardSummary({
         className="inline-flex min-h-6 items-center font-semibold text-status-held-ink hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {isToday ? '' : '전체 '}입금 대기 {pendingCount}건
-        {urgentLeft && ` · 가장 급한 것 ${urgentLeft}`}
+        {urgentLeft && (
+          // 폰은 판 위 급한 입금 대기 카드가 따로 알려 준다
+          <>
+            {' '}
+            <span className="hidden lg:ml-1 lg:inline">· 가장 급한 것 {urgentLeft}</span>
+          </>
+        )}
       </Link>
     ),
     freeNow !== null && (

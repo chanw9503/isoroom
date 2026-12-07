@@ -14,6 +14,7 @@ import { AdminDayBoard } from '../features/admin/components/admin-day-board';
 import { BoardSummary } from '../features/admin/components/board-summary';
 import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
+import { UrgentPendingCard } from '../features/admin/components/urgent-pending-card';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
 import { livePending } from '../features/admin/utils/pending';
@@ -136,6 +137,7 @@ export function AdminBookingsPage() {
             freeNow={isToday ? freeRoomsNow(rows, clock) : null}
           />
         )}
+        {!isDesktop && urgent && <UrgentPendingCard booking={urgent} clock={clock} />}
         {day.isError || rooms.isError ? (
           <LoadFailed
             onRetry={() => {
