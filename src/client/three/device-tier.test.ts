@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decideTier, renderSettings, type DeviceInfo } from './device-tier';
+import { capDprForSize, decideTier, renderSettings, type DeviceInfo } from './device-tier';
 
 const PHONE: DeviceInfo = {
   gpu: 'Apple GPU',
@@ -123,5 +123,26 @@ describe('등급별 화질', () => {
 
     // 확인
     expect(settings.dpr).toBe(1);
+  });
+});
+
+describe('캔버스 크기에 따른 해상도 배율 상한', () => {
+  it('세로 폰의 방 그림은 배율 2를 그대로 쓴다', () => {
+    // 실행·확인
+    expect(capDprForSize(2, 390, 288)).toBe(2);
+  });
+
+  it('가로로 돌린 폰처럼 캔버스가 넓으면 그리는 점 수가 상한을 넘지 않게 배율을 낮춘다', () => {
+    // 실행
+    const dpr = capDprForSize(2, 844, 288);
+
+    // 확인
+    expect(dpr).toBeLessThan(2);
+    expect(844 * dpr * 288 * dpr).toBeLessThanOrEqual(600_000);
+  });
+
+  it('아무리 커도 배율 1 아래로는 내리지 않는다', () => {
+    // 실행·확인
+    expect(capDprForSize(2, 2560, 1440)).toBe(1);
   });
 });

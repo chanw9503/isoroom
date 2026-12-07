@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -106,5 +106,63 @@ describe('3D 자리', () => {
 
     // 확인
     expect(useSceneStore.getState()).toMatchObject({ slot: null, room: null });
+  });
+
+  describe('돌려 보는 법 안내 (폰)', () => {
+    function showReady3d() {
+      pretendWebgl2();
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
+      const view = render(<SceneSlot room={ROOM} fallback={<p>방 사진 준비 중</p>} />);
+      act(() => useSceneStore.getState().dispatch({ type: 'ready' }));
+      const figure = view.container.querySelector('figure')!;
+      return { figure };
+    }
+    const touch = { pointerId: 1, pointerType: 'touch' };
+
+    it('3D가 뜨면 옆으로 밀어 돌리라고 알려 준다', () => {
+      // 준비 · 실행
+      showReady3d();
+
+      // 확인
+      expect(screen.getByText('옆으로 밀어 돌려 보세요')).toBeInTheDocument();
+    });
+
+    it('한 손가락으로 옆으로 밀어 돌리면 안내가 사라진다', () => {
+      // 준비
+      const { figure } = showReady3d();
+
+      // 실행
+      fireEvent.pointerDown(figure, { ...touch, clientX: 50, clientY: 100 });
+      fireEvent.pointerUp(figure, { ...touch, clientX: 200, clientY: 100 });
+
+      // 확인
+      expect(screen.queryByText('옆으로 밀어 돌려 보세요')).not.toBeInTheDocument();
+    });
+
+    it('위아래로 밀어 페이지를 스크롤하면(브라우저가 pointercancel을 보냄) 안내가 남는다', () => {
+      // 준비
+      const { figure } = showReady3d();
+
+      // 실행
+      fireEvent.pointerDown(figure, { ...touch, clientX: 100, clientY: 50 });
+      fireEvent.pointerCancel(figure, { ...touch, clientX: 100, clientY: 200 });
+
+      // 확인
+      expect(screen.getByText('옆으로 밀어 돌려 보세요')).toBeInTheDocument();
+    });
+
+    it('안내가 사라진 뒤 톡 누르면 다시 보인다', () => {
+      // 준비
+      const { figure } = showReady3d();
+      fireEvent.pointerDown(figure, { ...touch, clientX: 50, clientY: 100 });
+      fireEvent.pointerUp(figure, { ...touch, clientX: 200, clientY: 100 });
+
+      // 실행
+      fireEvent.pointerDown(figure, { ...touch, clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(figure, { ...touch, clientX: 101, clientY: 100 });
+
+      // 확인
+      expect(screen.getByText('옆으로 밀어 돌려 보세요')).toBeInTheDocument();
+    });
   });
 });
