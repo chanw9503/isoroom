@@ -76,6 +76,19 @@ describe('방 보기', () => {
     expect(screen.getByText('최대 2명')).toBeInTheDocument();
   });
 
+  it('3D를 못 쓰는 기기에서도 사진 자리와 빈 시간, 예약 버튼은 그대로 쓸 수 있다', async () => {
+    // 준비: 이 테스트 환경(jsdom)에는 WebGL2가 없다
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=19');
+    // 확인
+    expect(await screen.findByText('방 사진 준비 중')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('group', { name: '12월 7일 (월) 비어 있는 시간' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '시간 고르기' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '3D로 보기' })).not.toBeInTheDocument();
+  });
+
   it('고른 시간부터 그날 비어 있는 시간을 알약으로 보여준다', async () => {
     renderAt('/rooms/p1?date=2026-12-07&hour=19');
     const free = await screen.findByRole('group', { name: '12월 7일 (월) 비어 있는 시간' });

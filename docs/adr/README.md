@@ -18,7 +18,7 @@
 | [012](0012-error-handling.md) | 에러는 RFC 9457 + 에러 코드, 프론트는 중앙 + 선택 처리 | 채택 |
 | [013](0013-query-factories.md) | 데이터 조회는 TanStack Query + queryOptions 팩토리 | 채택 |
 | [014](0014-r3f-webgl2.md) | 3D는 R3F + WebGL2, 캔버스 하나, 2D 평면도 먼저 | 채택 |
-| [015](0015-procedural-3d.md) | 3D 공간은 데이터(JSON)로 코드가 대략 생성 | 채택 |
+| [015](0015-procedural-3d.md) | 3D 공간은 데이터(JSON)로 코드가 대략 생성 | 채택 (가구·사람 모델은 → 029) |
 | [016](0016-responsive-frames.md) | 모바일·PC는 틀만 나누기 | 채택 |
 | [017](0017-claude-code-setup.md) | AI 에이전트는 Claude Code 전용, CLAUDE.md 한 곳 | 채택 |
 | [018](0018-hall-cleanup-buffer.md) | 아트홀은 끝난 뒤 1시간만 비우고, 시작 30분 전부터 승인하지 않는다 | 채택 (승인 마감은 → 027) |
@@ -32,3 +32,4 @@
 | [026](0026-booking-token-from-secret.md) | 확인 링크 토큰은 서버 비밀값으로 계산한다 (두 번 눌러도 같은 링크) | 채택 |
 | [027](0027-hall-cutoff-and-payer-name.md) | 아트홀 승인은 시작 1시간 전까지, 입금자명은 이름 3자 + 번호 4자리 | 채택 |
 | [028](0028-booking-card-room-scene.md) | 예약 카드에는 방 사진(없으면 방 그림)을 넣는다 | 채택 |
+| [029](0029-procedural-furniture-and-people.md) | 3D 방의 가구·악기·사람도 코드로 그린다 | 채택 |

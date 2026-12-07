@@ -36,6 +36,10 @@ jobs:
         run: pnpm typecheck
       - name: 테스트와 커버리지
         run: pnpm test:coverage
+      - name: 빌드
+        run: pnpm build
+      - name: 첫 화면 묶음에 3D 코드가 없는지
+        run: pnpm check:bundle
 
   e2e:
     name: 사용자 흐름
