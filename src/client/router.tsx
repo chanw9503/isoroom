@@ -41,6 +41,13 @@ const homeRoute = createRoute({
   component: HomePage,
 });
 
+/** 홍보용 랜딩 (ADR 35). 첫 화면과 따로 받는다 */
+const landingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/landing',
+  component: lazyRouteComponent(() => import('./routes/landing-page'), 'LandingPage'),
+});
+
 const roomRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
@@ -144,6 +151,7 @@ const adminInquiriesRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
+  landingRoute,
   roomRoute,
   roomTimeRoute,
   roomInfoRoute,
