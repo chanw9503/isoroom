@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSceneStore, useSceneStore } from '../stores/scene-store';
 import { SceneSlot } from './scene-slot';
 
-const ROOM = { roomId: 'p1', name: '피아노 1', width: 3, depth: 3 };
+const ROOM = {
+  roomId: 'p1',
+  name: '피아노 1',
+  width: 3,
+  depth: 3,
+  scene: { floor: 'oak' as const, walls: [], items: [] },
+};
 
 /** WebGL2가 되는 기기처럼 꾸민다 (jsdom에는 없다) */
 function pretendWebgl2() {
