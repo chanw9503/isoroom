@@ -1,5 +1,5 @@
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { Box } from 'lucide-react';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { Box, ReceiptText } from 'lucide-react';
 
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
@@ -34,6 +34,7 @@ export function HomePage() {
         <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
           <Box aria-hidden className="size-5 text-oak" />
           <span className="text-section font-bold">{STUDIO_NAME}</span>
+          <MyBookingsLink />
         </div>
       </header>
       <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-4 pb-10 lg:max-w-6xl lg:gap-8 lg:px-10 lg:pt-8">
@@ -45,5 +46,17 @@ export function HomePage() {
         </div>
       </main>
     </>
+  );
+}
+
+/** 머리말 오른쪽 "내 예약 찾기" (시안 1-5) */
+function MyBookingsLink() {
+  return (
+    <Link
+      to="/my"
+      className="ml-auto inline-flex h-touch-min items-center gap-1.5 rounded-full px-3 text-small font-semibold text-ink-sub hover:bg-surface hover:text-ink lg:border lg:border-control-border lg:px-4 lg:text-ink"
+    >
+      <ReceiptText aria-hidden className="size-4" />내 예약 찾기
+    </Link>
   );
 }

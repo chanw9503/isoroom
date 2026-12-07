@@ -1,0 +1,155 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+
+import type { RoomSummary } from '@shared/schemas/room';
+import type { KstDate } from '@shared/time/kst';
+
+import { Button } from '@client/components/ui/button';
+import { dateLabel, hourLabel } from '@client/lib/kst-format';
+
+import type { useInquiryRequest } from '../hooks/use-inquiry-request';
+import type { HourRange } from '../types';
+import {
+  INQUIRY_FIELD_MESSAGES,
+  inquirySchemaFor,
+  isInquiryField,
+  type InquiryFields,
+} from '../utils/inquiry-schema';
+import { GuestField } from './guest-field';
+import { GuestTextArea } from './guest-text-area';
+import { RequestError } from './request-error';
+
+export type InquiryFormProps = {
+  room: RoomSummary;
+  date: KstDate;
+  range: HourRange;
+  request: ReturnType<typeof useInquiryRequest>;
+  headingLevel: 'h1' | 'h2';
+};
+
+const EMPTY: InquiryFields = {
+  purpose: '',
+  headcount: '',
+  equipmentNote: '',
+  name: '',
+  phone: '',
+  email: '',
+};
+
+/** 아트홀 문의 (시안 3-1): 고른 시간 요약 → 목적·인원·장비 → 이름·연락처·이메일 → 보내기 */
+export function InquiryForm({
+  room,
+  date,
+  range,
+  request,
+  headingLevel: Heading,
+}: InquiryFormProps) {
+  const form = useForm<InquiryFields>({
+    resolver: zodResolver(inquirySchemaFor(room.capacity)),
+    defaultValues: EMPTY,
+  });
+  const { errors } = form.formState;
+
+  async function send(values: InquiryFields) {
+    const failure = await request.submit(values);
+    for (const [field] of Object.entries(failure?.fields ?? {})) {
+      if (isInquiryField(field)) form.setError(field, { message: INQUIRY_FIELD_MESSAGES[field] });
+    }
+  }
+
+  const handleRetry = () => void form.handleSubmit(send)();
+  const hasFieldErrors = Object.keys(request.error?.fields ?? {}).some(isInquiryField);
+  const messageOf = (field: keyof InquiryFields) =>
+    errors[field] ? INQUIRY_FIELD_MESSAGES[field] : undefined;
+
+  return (
+    <form noValidate onSubmit={form.handleSubmit(send)} className="flex flex-1 flex-col gap-6">
+      <Heading className="text-page-title font-bold">어떤 자리로 쓰실 건가요?</Heading>
+
+      <section
+        aria-label="고른 시간"
+        className="flex flex-col gap-0.5 rounded-xl bg-surface px-4 py-3.5"
+      >
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sub font-semibold">
+            {room.name} · {range.to - range.from}시간
+          </span>
+          <span className="text-small font-medium text-ink-sub">금액은 확인 후 안내</span>
+        </div>
+        <span className="text-small text-ink-sub">
+          {dateLabel(date)} {hourLabel(range.from)}~{hourLabel(range.to)}
+        </span>
+      </section>
+
+      <div className="flex flex-col gap-5">
+        <GuestTextArea
+          id="inquiry-purpose"
+          label="이용 목적"
+          placeholder="예: 피아노 독주회 리허설"
+          error={messageOf('purpose')}
+          {...form.register('purpose')}
+        />
+        <GuestField
+          id="inquiry-headcount"
+          label="인원"
+          hint={`최대 ${room.capacity}명`}
+          inputMode="numeric"
+          error={messageOf('headcount')}
+          {...form.register('headcount')}
+        />
+        <GuestTextArea
+          id="inquiry-equipment"
+          label="필요한 장비"
+          isOptional
+          placeholder="예: 보면대 4개, 마이크 1개"
+          error={messageOf('equipmentNote')}
+          {...form.register('equipmentNote')}
+        />
+        <hr className="m-0 border-rule" />
+        <GuestField
+          id="inquiry-name"
+          label="이름"
+          autoComplete="name"
+          error={messageOf('name')}
+          {...form.register('name')}
+        />
+        <GuestField
+          id="inquiry-phone"
+          label="연락처"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          error={messageOf('phone')}
+          {...form.register('phone')}
+        />
+        <GuestField
+          id="inquiry-email"
+          label="이메일"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          error={messageOf('email')}
+          {...form.register('email')}
+        />
+      </div>
+
+      <p className="text-small text-ink-sub">
+        문의만으로는 시간이 잡히지 않아요. 사장님이 확인하고 메일로 연락드려요.
+      </p>
+
+      {/* 보이지 않는 봇 검사. 의심스러울 때만 여기에 확인 상자가 뜬다 */}
+      <div ref={request.turnstileRef} />
+
+      <div className="mt-auto flex flex-col gap-3">
+        {request.error && !hasFieldErrors && (
+          <RequestError error={request.error} roomId={room.id} date={date} onRetry={handleRetry} />
+        )}
+        <div className="sticky bottom-0 -mx-5 border-t border-rule bg-card px-5 pt-3.5 pb-[calc(16px+env(safe-area-inset-bottom))] lg:static lg:mx-0 lg:px-0 lg:pb-0">
+          <Button type="submit" size="cta" disabled={request.isSubmitting}>
+            {request.isSubmitting ? '보내는 중' : '문의 보내기'}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}

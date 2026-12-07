@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Box } from 'lucide-react';
+import { Box, ReceiptText } from 'lucide-react';
 
 export type SiteHeaderProps = { studioName: string };
 
@@ -11,6 +11,12 @@ export function SiteHeader({ studioName }: SiteHeaderProps) {
         <Link to="/" className="flex items-center gap-2">
           <Box aria-hidden className="size-5 text-oak" />
           <span className="text-section font-bold">{studioName}</span>
+        </Link>
+        <Link
+          to="/my"
+          className="ml-auto inline-flex h-control-dense items-center gap-1.5 rounded-full border border-control-border px-4 text-small font-semibold hover:bg-surface"
+        >
+          <ReceiptText aria-hidden className="size-4" />내 예약 찾기
         </Link>
       </div>
     </header>

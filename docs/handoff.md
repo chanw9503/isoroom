@@ -2,39 +2,37 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-06, M1 PR 4 올린 뒤 (병합 대기)
-- main: `39ceeda` (PR #47 병합)
+- 마지막 갱신: 2026-12-07, M2 PR 3 올린 뒤 (병합 대기)
+- main: `e574893` (PR #55 병합)
 
 ## 한눈에 보기
 
-- **지금:** M1 예약 핵심(서버)의 코드가 모두 끝났다. PR 1~3은 main에 있고, 마지막 PR 4(자동 만료와 마무리, 이슈 [#37](https://github.com/chanw9503/isoroom/issues/37))가 병합을 기다린다.
-- **M1로 되는 것:** 방 정보·빈 시간 조회, 손님 예약 신청과 내 예약 확인(비밀 링크), 아트홀 문의, 사장님 입금 확인·취소·빠른 입력·문의 승인/거절(Cloudflare 로그인 필요), 5분마다 기한 지난 입금 대기 자동 만료. 화면은 아직 홈 층 지도뿐이다 (M2부터).
-- **PR 4 병합 전에 사람이 할 일:** 운영 DB에 마이그레이션 `0001`(문의 중복 방지 키 칸)을 먼저 적용한다. 안 하면 병합(=배포) 순간부터 문의 접수가 모두 서버 오류가 된다. 아래 "사람이 할 일" 표 참고.
-- **다음:** PR 4 병합 → 에픽 [#2](https://github.com/chanw9503/isoroom/issues/2) 닫기(사람) → M2 손님 화면 계획 쓰기 (`docs/superpowers/plans/`, 테스트 목록 포함).
-- **확인:** https://isoroom.chanw9503.workers.dev 의 `/api/health` → `{"status":"ok"}`.
-- **주의:** 메일은 아직 실제로 보내지 않는다. 보낼 메일을 `messages` 표에 쌓기만 하고, 보내기는 M5에서 붙인다.
+- **지금:** M2 손님 화면의 마지막 PR 3(아트홀 문의, 내 예약 찾기, 홈 마무리, 이슈 [#51](https://github.com/chanw9503/isoroom/issues/51))이 병합을 기다린다. PR 1(#52), PR 2(#55)는 main에 있다.
+- **M2로 되는 것:** 손님이 층 지도에서 방을 고르고 → 방 보기 → 시간 고르기 → 예약자 정보 → 신청 → 입금 안내까지 폰·PC에서 2D로 끝까지 간다. 메일 링크(`/b/:code#t=토큰`)로 내 예약 상태를 본다. 아트홀은 시간을 고른 뒤 문의를 보낸다. `/my`에서 이 기기에서 신청한 예약을 다시 연다.
+- **다음:** PR 3 병합 → 인스타그램 앱 안 브라우저 확인(사람) → 에픽 [#3](https://github.com/chanw9503/isoroom/issues/3) 닫기(사람) → M3 3D 방 계획 쓰기 (`docs/superpowers/plans/`, 테스트 목록 포함).
+- **확인:** https://isoroom.chanw9503.workers.dev 에서 방 하나를 골라 신청까지 해 본다. `/api/health` → `{"status":"ok"}`.
+- **주의:** 메일은 아직 실제로 보내지 않는다 (M5). 그래서 화면은 "메일로 보냈어요" 대신 "이 화면 주소를 저장해 두세요"와 내 예약 찾기를 안내한다.
 
-## 오늘 병합한 것 (2026-12-06)
+## 봇 검사(Turnstile)는 계속 쓴다
+
+사용자가 한때 "봇 쓰지 말자"고 했지만, 원리를 듣고 **그대로 쓰기로 정했다** (2026-12-07). 사람이 운영에 위젯을 만들고, 빌드 변수 `VITE_TURNSTILE_SITE_KEY`와 서버 비밀값 `TURNSTILE_SECRET`을 넣은 뒤 다시 빌드했다. 빼는 ADR 초안은 버렸다.
+
+## M2에서 병합한 것
 
 | PR | 무엇 |
 | --- | --- |
-| #33 | M0 완료 인수인계 문서 |
-| #38 | M1-1 예약 장부와 기본 계산: 시간·정책 계산(`kst.ts`, `policy.ts`), 표 8개와 마이그레이션 `0000`, 샘플 방, 방 정보 API |
-| #39 | ADR 25 손님 첫 화면은 2D 층 지도, 3D는 방 보기에서만 |
-| #40 | M1-2 손님 기능: 빈 시간, 예약 신청(봇 검사, 중복 방지 키), 내 예약 확인(토큰), 아트홀 문의, 방 API에 층 배치 |
-| #42 | 홈 2D 층 지도와 날짜·시간 창 (샘플 데이터) |
-| #43 | 확인 링크 토큰 ADR 번호를 26으로 |
-| #45 | 홈 층 지도를 실제 서버 데이터로. CI 사용자 흐름 테스트 전에 로컬 D1 준비 |
-| #47 | M1-3 사장님 기능: Cloudflare Access 인증, 입금 확인·취소, 빠른 입력, 아트홀 문의 승인·거절 |
+| #48 | M1 마무리: 5분 자동 만료, 문의 중복 방지 키, ADR 27 |
+| #52 | M2-1 방 보기와 시간 고르기, M2 계획 문서 |
+| #54 | 홈에 업체 소개와 지도 아래 정보 |
+| #55 | M2-2 예약자 정보와 신청, 입금 안내·내 예약 확인, 예약 카드(ADR 28), 예약 한 바퀴 흐름 테스트 |
 
-## PR 4에 들어간 것 (병합 대기)
+## PR 3에 들어간 것 (병합 대기)
 
-- 5분 자동 만료 (`src/worker/jobs/expire-pending-bookings.ts`, `index.ts`의 `scheduled`). 업체 단위로 한 번에 50건, 건마다 조건부 batch. 한 건이 실패해도 나머지는 계속하고, 실패는 로그로 남긴다.
-- 아트홀 문의 중복 방지 키 (`Idempotency-Key` 머리글 필수, 마이그레이션 `0001`).
-- 봇 검사가 사이트 주소(hostname)까지 확인. 업체 설정이 없으면 `NOT_FOUND` 대신 `INTERNAL`.
-- 사람이 정한 정책 두 가지 ([ADR 27](adr/0027-hall-cutoff-and-payer-name.md)): 아트홀 승인은 **시작 1시간 전까지**, 입금자명은 **이름 앞 3자 + 번호 뒤 4자리(최대 7자)**.
-- 빈 테스트 채우기(예약번호 세 번 겹침, 문의 API 경로, 자동 만료와 새 신청 동시 실행 등)와 문서 문구 바로잡기(로드맵, PRD, ADR 26, 에픽 #2 본문).
-- `booking-rules-reviewer`로 M1 전체 검토: 막아야 할 문제 없음. 고치면 좋은 것 4건은 반영했고, 남은 참고 사항은 아래 "열린 작은 일"에 있다.
+- 아트홀 문의 (`/rooms/:roomId/inquiry?date&from&to`): 이용 목적·인원·필요한 장비·연락처. 보낸 뒤 접수 화면. 실패하면 같은 중복 방지 키로 다시 보내는 버튼.
+- 내 예약 찾기 (`/my`): 이 기기에 저장된 예약 목록. 저장 공간이 막힌 브라우저에서는 빈 화면 안내.
+- 홈 머리말과 아래에 "내 예약 찾기" 링크. PC 층 지도에서 방에 마우스를 올리거나 키보드로 가면 작은 카드(인원·가격·지금부터 이어진 빈 시간).
+- 층 지도의 가장 넓은 빈 곳에 "복도" 글자.
+- "이 폰" 대신 "이 기기"로 씀 (PC에서도 쓰므로).
 
 ## 사용자와 일하는 방식
 
@@ -54,10 +52,11 @@
 | --- | --- |
 | 제품, 범위 | [PRD](product/prd.md), [로드맵](product/roadmap.md) |
 | 구조, 데이터, 3D | [overview](architecture/overview.md), [data-model](architecture/data-model.md), [3d](architecture/3d.md) |
-| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 27 아트홀 승인 마감 1시간, 입금자명 7자](adr/0027-hall-cutoff-and-payer-name.md), [ADR 26 확인 링크 토큰은 서버 비밀값으로 계산](adr/0026-booking-token-from-secret.md) |
+| 결정 기록 | [ADR 목록](adr/README.md). 최신은 [ADR 28 예약 카드에 방 사진(없으면 방 그림)](adr/0028-booking-card-room-scene.md), [ADR 27 아트홀 승인 마감 1시간, 입금자명 7자](adr/0027-hall-cutoff-and-payer-name.md) |
 | 화면 부품 목록 | [component-inventory](design/component-inventory.md) |
 | 디자인 시스템 (토큰, 브랜드 북, 부품 미리보기 14개) | https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK |
-| 시안 캔버스 (맨 위 줄이 확정된 예약 흐름 4화면) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
+| 시안 캔버스 (예약 흐름, M2 PR 2·3 시안 포함) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
+| M2 계획 (PR 3개, 테스트 목록) | [2026-12-06-m2-guest-booking](superpowers/plans/2026-12-06-m2-guest-booking.md) |
 | M1 계획 (PR 4개, 테스트 목록) | [2026-12-06-m1-booking-core](superpowers/plans/2026-12-06-m1-booking-core.md) |
 | 홈 층 지도 계획 | [2026-12-06-home-floor-view](superpowers/plans/2026-12-06-home-floor-view.md) |
 | M0 계획 (계획 문서의 예) | [2026-12-05-m0-foundation](superpowers/plans/2026-12-05-m0-foundation.md) |
@@ -68,13 +67,11 @@
 
 | 언제 | 할 일 |
 | --- | --- |
-| **PR 4 병합 전** | 운영 DB에 마이그레이션 적용: `pnpm wrangler d1 migrations apply isoroom --remote`. 미리보기 DB도 쓰고 있으면 `pnpm db:migrate:preview` |
-| PR 4 병합 뒤 | 에픽 #2 닫기. Cloudflare 대시보드에서 정기 작업(Cron, 5분)이 도는지 한 번 보기 |
-| M2 | Turnstile 사이트 키(공개 값) 알려 주기 (신청 폼에서 씀). 운영 샘플 데이터를 넣을지 정하기 |
-| M2 | R2 저장소 만들기, 실제 방 사진·방 이름·인원·가격 주기, 인스타그램 앱 안 브라우저에서 확인 |
+| PR 3 병합 뒤 | 인스타그램 앱 안 브라우저에서 예약 한 바퀴와 문의를 직접 해 보기. 에픽 #3 닫기 |
+| 사진이 준비되면 | R2 저장소 만들기, 실제 방 사진·방 이름·인원·가격 주기 (작은 PR로 붙임) |
 | M4 | Cloudflare Access 설정 |
 | M5 | Resend 도메인 인증 |
-| 아무 때나 | GitHub 저장소 설정에서 "병합 후 브랜치 자동 삭제" 켜기 (끝난 원격 브랜치가 10개 넘게 남아 있음) |
+| 아무 때나 | GitHub 저장소 설정에서 "병합 후 브랜치 자동 삭제" 켜기 |
 
 ## 열린 작은 일
 
@@ -84,8 +81,7 @@
 - `pnpm-workspace.yaml`의 `minimumReleaseAgeExclude` 목록 정리 (설치 당시 너무 새 버전이라 예외로 둔 것).
 - Cloudflare 빌드 로그에 "Packages awaiting approval: @tanstack/react-router skills". 빌드는 성공한다. 무엇인지 확인하고 `pnpm approve` 여부를 사람에게 묻는다.
 - 심볼(로고)은 초안이다. 따로 다듬는다.
-- 홈 화면이 시안과 다른 곳: 헤더의 "내 예약 찾기", 지도의 "복도" 글자가 없고 아래 안내 문구가 다르다. 방 보기(`/rooms/:roomId`)는 아직 "준비 중" 자리다. 모두 M2 범위.
-- 기본 부품 중 `input`, `field`, `drawer`, `dialog`, `tabs`, `toggle-group`은 M2에서 처음 쓸 때 디자인 시스템 기준으로 맞춘다 ([부품 목록 마지막 절](design/component-inventory.md)).
+- 방 보기의 3D 자리는 아직 사진 자리(없으면 방 그림)다. M3 범위.
 
 ## 알아둘 함정
 
@@ -95,3 +91,6 @@
 - 버튼에 `outline-none`을 넣으면 Tailwind v4에서 `focus-visible:outline-2`가 보이지 않는다.
 - 디자인 시스템 산출물을 고칠 때: 바꾼 파일만 보내고, 목차 파일(`project/design-system.json`)은 마지막에 다시 읽은 뒤 `lastChange`만 고친다. 바로 앞 버전과 비교해 사람이 손으로 고친 곳이 있으면 지키고 알린다.
 - 이 작업 공간에서 Node 26은 `/opt/node26/package/bin`에 있다. 명령 앞에 `export PATH=/opt/node26/package/bin:$PATH`.
+- **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
+- 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.
+- React Compiler 린트: `form.watch` 대신 `useEffect` 안의 `form.subscribe`. 렌더 중 ref 읽기 금지. 쿼리 키에 쓰는 값은 모두 키에 넣는다(토큰 포함).
