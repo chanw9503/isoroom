@@ -70,6 +70,21 @@ describe('브랜드 색 대비', () => {
     },
   );
 
+  it.each([
+    ['stage-ink', 'stage-paper'],
+    ['stage-sub', 'stage-paper'],
+    ['stage-brass', 'stage-paper'],
+    ['status-open-ink', 'stage-paper'],
+    ['stage-paper', 'stage-ink'],
+    ['stage-sub-on-ink', 'stage-ink'],
+    ['stage-gold', 'stage-ink'],
+    ['stage-paper', 'stage-night'],
+    ['stage-glow', 'stage-night'],
+  ])('랜딩 글자 %s는 %s 위에서 4.5:1 이상이다 (ADR 35)', (foreground, background) => {
+    // 확인
+    expect(contrast(color(foreground), color(background))).toBeGreaterThanOrEqual(TEXT);
+  });
+
   it('오크(재료색)는 글자 기준에 못 미치므로 글자 토큰으로 쓰지 않는다', () => {
     // 확인: 이 값이 바뀌어 기준을 넘으면 ADR 23의 "따뜻한 색은 3D 방 안에만" 이유를 다시 본다
     expect(contrast(color('oak'), color('paper'))).toBeLessThan(TEXT);

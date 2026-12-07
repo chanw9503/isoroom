@@ -33,6 +33,18 @@
   --color-scene-track: #3a3531; /* 조명 레일 */
   --color-scene-floor: #ede9e1;
 
+  /* 랜딩 무대: /landing 한 장에서만 쓴다 (ADR 35). 불 꺼진 홀의 남색과 종이색, 빛의 금색 */
+  --color-stage-night: #141829; /* 불 꺼진 홀 */
+  --color-stage-ink: #1f2440; /* 랜딩 글자, 남색 면 */
+  --color-stage-paper: #f6f2eb; /* 랜딩 바탕, 남색 위 글자 */
+  --color-stage-sub: #5d5f6e; /* 종이 위 설명 */
+  --color-stage-sub-on-ink: #c9cad4; /* 남색 위 설명 */
+  --color-stage-rule: #dcd5c9; /* 종이 위 구분선 */
+  --color-stage-brass: #8a5e35; /* 종이 위 강조 글자 */
+  --color-stage-gold: #e3c597; /* 남색 위 강조 글자 */
+  --color-stage-glow: #f0d6a8; /* 무대 위 강조 글자 */
+  --color-stage-light: #fbe9c4; /* 가운데 빛줄기 (글자로 쓰지 않음) */
+
   /* 예약 상태: 색만으로 구분하지 않고 글자("예약됨", "예약 중")와 아이콘을 함께 쓴다 */
   --color-status-open-ink: #2a7350; /* 가능 (관리자 표 등에서 글자로) */
   --color-status-held-ink: #8c580d; /* 예약 중 / 입금 대기 */
