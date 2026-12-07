@@ -133,10 +133,6 @@ export function AdminDayBoard({
                     {row.room.bookingMode === 'inquiry' ? (
                       <span className="truncate text-caption font-normal text-ink-muted">
                         문의로 받음
-                        <span className="hidden lg:inline">
-                          {' '}
-                          · 시간당 {formatWon(row.room.hourlyRate)}
-                        </span>
                       </span>
                     ) : (
                       <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
