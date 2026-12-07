@@ -1,5 +1,5 @@
-import { cn } from '@client/lib/cn';
-import { hourLabel } from '@client/lib/kst-format';
+import { cn } from '@client/shared/lib/cn';
+import { hourLabel } from '@client/shared/lib/kst-format';
 
 export type HourChip = { hour: number; isPast: boolean; isFull: boolean };
 

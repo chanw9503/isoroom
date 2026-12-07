@@ -1,5 +1,5 @@
-import { hourLabel } from '@client/lib/kst-format';
-import { formatWon } from '@client/lib/money';
+import { hourLabel } from '@client/shared/lib/kst-format';
+import { formatWon } from '@client/shared/lib/money';
 
 import type { FloorDay, FloorRoom, RoomStatus } from '../types';
 import { freeRunFrom } from '../utils/free-run';

@@ -1,4 +1,4 @@
-import { StatusBadge } from '@client/components/common/status-badge';
+import { StatusBadge } from '@client/shared/components/status-badge';
 
 /** 지도 배지 설명 */
 export function MapLegend() {

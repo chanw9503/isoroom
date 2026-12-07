@@ -1,6 +1,6 @@
 import { Moon } from 'lucide-react';
 
-import { useIsDesktop } from '@client/hooks/use-is-desktop';
+import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 
 import { FloorMap } from './components/floor-map';
 import { FloorViewError } from './components/floor-view-error';
