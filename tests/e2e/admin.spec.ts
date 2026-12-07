@@ -37,35 +37,52 @@ const QUICK_ROOM_BY_PROJECT: Record<string, { id: string; name: string }> = {
 };
 
 test.describe('사장님 빠른 입력', () => {
-  test('빠른 입력으로 저장한 시간은 손님 화면에서 "예약됨"으로 막힌다', async ({
+  test('예약판 빈 칸에서 저장한 시간은 판에 막대로 생기고, 손님 화면에서 "예약됨"으로 막힌다', async ({
     page,
+    isMobile,
   }, testInfo) => {
-    // 준비: 메뉴의 빠른 입력으로 창을 연다
+    // 준비: 2~11일 뒤 하루의 예약판, 이 기기의 방
     const room = QUICK_ROOM_BY_PROJECT[testInfo.project.name] ?? QUICK_ROOM_BY_PROJECT.desktop!;
     await page.goto('/admin');
-    await page
-      .getByRole('navigation', { name: '사장님 메뉴' })
-      .getByRole('button', { name: '빠른 입력' })
-      .click();
-    const dialog = page.getByRole('dialog', { name: '빠른 입력' });
+    const days = 2 + Math.floor(Math.random() * 10);
+    for (let i = 0; i < days; i += 1) {
+      await page.getByRole('button', { name: '다음 날' }).click();
+    }
+    const grid = page.getByRole('grid', { name: /방별 시간표/ });
+    const free = grid.getByRole('gridcell', {
+      name: new RegExp(`^${room.name} \\d\\d:00 비어 있음`),
+    });
+    const first = free.first();
+    const firstHour = Number((await first.getAttribute('aria-label'))?.match(/(\d\d):00/)?.[1]);
+    const next = grid.getByRole('gridcell', {
+      name: `${room.name} ${String(firstHour + 1).padStart(2, '0')}:00 비어 있음`,
+    });
 
-    // 실행: 2~11일 뒤 하루, 이 기기의 방, 첫 빈 칸을 골라 저장한다
-    await dialog.getByRole('radio', { name: '다른 날' }).click();
-    await dialog
-      .getByRole('button', { disabled: false, name: /요일$/ })
-      .nth(2 + Math.floor(Math.random() * 10))
-      .click();
-    await dialog.getByRole('radio', { name: new RegExp(`^${room.name}`) }).click();
-    await dialog.locator('button[aria-pressed="false"]').first().click();
+    // 실행: PC는 다음 칸까지 끌고(비어 있으면), 폰은 누른다
+    if (!isMobile && (await next.count()) === 1) {
+      await first.hover();
+      await page.mouse.down();
+      await next.hover();
+      await page.mouse.up();
+    } else {
+      await first.click();
+    }
+    const dialog = page.getByRole('dialog', { name: new RegExp(`^빠른 입력: ${room.name}`) });
+    await expect(dialog).toBeVisible();
     const saved = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/api/admin/bookings'),
     );
     await dialog.getByRole('button', { name: '확정으로 저장' }).click();
     const body = (await saved).postDataJSON() as { date: string; hours: number[] };
     await expect(page.getByText(/저장했어요$/)).toBeVisible();
+    const hour = String(body.hours[0]).padStart(2, '0');
+
+    // 확인: 판에 막대가 생긴다
+    await expect(
+      grid.getByRole('gridcell', { name: new RegExp(`^${room.name} ${hour}:00 확정`) }),
+    ).toBeVisible();
 
     // 확인: 손님 시간 고르기에서 그 칸이 예약됨
-    const hour = String(body.hours[0]).padStart(2, '0');
     await page.goto(`/rooms/${room.id}/time?date=${body.date}`);
     await expect(
       page

@@ -5,7 +5,7 @@ import { ApiError } from '../api/api-client';
 import { AdminLoginRequired } from '../features/admin/components/admin-login-required';
 import { AdminShellDesktop } from '../features/admin/components/admin-shell-desktop';
 import { AdminShellMobile } from '../features/admin/components/admin-shell-mobile';
-import { QuickBookingDialog } from '../features/admin/components/quick-booking-dialog';
+import { QuickEntryDialog } from '../features/admin/components/quick-entry-dialog';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { livePending } from '../features/admin/utils/pending';
@@ -55,7 +55,7 @@ export function AdminLayout() {
           <Outlet />
         </AdminShellMobile>
       )}
-      <QuickBookingDialog />
+      <QuickEntryDialog />
     </>
   );
 }

@@ -6,6 +6,11 @@ export type HourRange = { from: number; to: number };
 /** 한 번 누른 결과. blocked: 사이에 찬 칸이 있어 늘리지 못함 (짧게 알린다) */
 export type RangeTap = { range: HourRange | null; blocked: boolean };
 
+/** 범위의 시간칸들: 19~21시 → [19, 20] (서버에 보내는 hours) */
+export function rangeHours(range: HourRange): number[] {
+  return Array.from({ length: range.to - range.from }, (_, i) => range.from + i);
+}
+
 const single = (hour: number): HourRange => ({ from: hour, to: hour + 1 });
 
 /**

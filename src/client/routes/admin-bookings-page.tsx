@@ -39,6 +39,8 @@ export function AdminBookingsPage() {
   const rooms = useQuery(roomQueries.list());
   const pending = useQuery(adminQueries.pending());
   const openQuick = useQuickBookingStore((s) => s.open);
+  const quickDraft = useQuickBookingStore((s) => s.draft);
+  const isQuickOpen = useQuickBookingStore((s) => s.isOpen);
 
   const goTo = (next: KstDate) => void navigate({ search: { date: next } });
   const openBooking = (id: string) => void navigate({ search: { date, selected: id } });
@@ -116,7 +118,7 @@ export function AdminBookingsPage() {
           <Button
             size="sm"
             className="ml-auto hidden lg:inline-flex lg:h-9"
-            onClick={() => openQuick({ date })}
+            onClick={() => openQuick()}
           >
             <CirclePlus aria-hidden className="size-4.5" />
             빠른 입력
@@ -150,9 +152,11 @@ export function AdminBookingsPage() {
             nowPercent={nowLinePercent(date, clock)}
             selectedId={selectedId}
             onOpenBooking={openBooking}
-            onPickFree={(roomId, hour) =>
+            draft={quickDraft?.date === date ? quickDraft : null}
+            isDraftOpen={isQuickOpen}
+            onPickRange={(roomId, span, cell) =>
               isQuickDate(date, clock)
-                ? openQuick({ date, roomId, hour })
+                ? openQuick({ draft: { date, roomId, ...span }, returnFocus: cell })
                 : toast(`빠른 입력은 오늘부터 ${QUICK_WINDOW_DAYS}일 안에서만 할 수 있어요`)
             }
             onInquiryCell={() => toast('아트홀은 문의를 승인해서 받아요')}
