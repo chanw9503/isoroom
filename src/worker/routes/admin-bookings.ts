@@ -11,18 +11,29 @@ import {
   cancelBooking,
   confirmBooking,
   createQuickBooking,
+  getBookingDetail,
   listBookings,
+  listBookingsInRange,
 } from '../services/admin-booking';
 
 /** 사장님 예약 관리. 인증은 app.ts에서 /admin/* 전체에 붙인다 (admin-auth). */
 export const adminBookings = new Hono<AppEnv>()
   .get('/admin/bookings', async (c) => {
-    const { date } = parseInput(adminBookingListQuerySchema, { date: c.req.query('date') });
-    const bookings = await listBookings(getDb(c.env), systemClock, {
-      studioId: c.env.STUDIO_ID,
-      date,
-    });
+    const query = parseInput(adminBookingListQuerySchema, c.req.query());
+    const db = getDb(c.env);
+    const studioId = c.env.STUDIO_ID;
+    const bookings =
+      'date' in query
+        ? await listBookings(db, systemClock, { studioId, date: query.date })
+        : await listBookingsInRange(db, systemClock, { studioId, ...query });
     return c.json({ bookings });
+  })
+  .get('/admin/bookings/:id', async (c) => {
+    const booking = await getBookingDetail(getDb(c.env), systemClock, {
+      studioId: c.env.STUDIO_ID,
+      bookingId: c.req.param('id'),
+    });
+    return c.json(booking);
   })
   .post('/admin/bookings', async (c) => {
     const raw: unknown = await c.req.json().catch(() => {

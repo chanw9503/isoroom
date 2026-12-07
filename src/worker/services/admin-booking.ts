@@ -1,5 +1,10 @@
-import type { AdminBooking, QuickBookingBody } from '@shared/schemas/admin';
-import { isValidKstDate, type Clock } from '@shared/time/kst';
+import {
+  ADMIN_RANGE_MAX_DAYS,
+  type AdminBooking,
+  type AdminBookingDetail,
+  type QuickBookingBody,
+} from '@shared/schemas/admin';
+import { addDays, isValidKstDate, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
@@ -7,6 +12,8 @@ import {
   cancelStatements,
   confirmStatements,
   findBookingByIdWithRoom,
+  findBookingEvents,
+  findBookingsInRange,
   findBookingsOfDate,
   quickBookingStatements,
   type BookingRow,
@@ -99,6 +106,38 @@ export async function listBookings(
     .filter((b) => b.status === 'pending_payment')
     .sort((a, b) => (a.depositDeadlineAt ?? 0) - (b.depositDeadlineAt ?? 0));
   return [...pending, ...rows.filter((b) => b.status !== 'pending_payment')];
+}
+
+/**
+ * 여러 날짜 예약 목록 (PC 주간 표). from~to 둘 다 포함, 최대 ADMIN_RANGE_MAX_DAYS일.
+ * 날짜 → 시작 시각순. 판정은 하지 않고 보이는 상태만 계산한다 (기한 지난 입금 대기 → expired).
+ */
+export async function listBookingsInRange(
+  db: Db,
+  clock: Clock,
+  { studioId, from, to }: { studioId: string; from: string; to: string },
+): Promise<AdminBooking[]> {
+  if (!isValidKstDate(from)) throw new AppError('VALIDATION', { from: 'VALIDATION' });
+  if (!isValidKstDate(to)) throw new AppError('VALIDATION', { to: 'VALIDATION' });
+  if (to < from || to > addDays(from, ADMIN_RANGE_MAX_DAYS - 1)) {
+    throw new AppError('VALIDATION', { to: 'VALIDATION' });
+  }
+  const now = clock.now();
+  return (await findBookingsInRange(db, studioId, from, to)).map(({ booking, roomName }) =>
+    toAdminBooking(booking, roomName, now),
+  );
+}
+
+/** 예약 상세: 예약 한 줄 + 상태 이력. 이 업체의 예약이 아니면 NOT_FOUND. */
+export async function getBookingDetail(
+  db: Db,
+  clock: Clock,
+  { studioId, bookingId }: { studioId: string; bookingId: string },
+): Promise<AdminBookingDetail> {
+  const found = await findBookingByIdWithRoom(db, studioId, bookingId);
+  if (!found) throw new AppError('NOT_FOUND');
+  const events = await findBookingEvents(db, studioId, bookingId);
+  return { ...toAdminBooking(found.booking, found.roomName, clock.now()), events };
 }
 
 export type QuickBookingInput = QuickBookingBody;
