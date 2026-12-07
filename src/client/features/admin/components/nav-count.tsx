@@ -1,6 +1,6 @@
 import { cn } from '@client/lib/cn';
 
-/** 메뉴 옆 건수 동그라미. 0이거나 없으면 그리지 않는다. 읽기 프로그램은 각 화면 제목 옆 건수로 듣는다 */
+/** 메뉴 옆 건수 동그라미. 0이거나 없으면 그리지 않는다. 읽기 프로그램에는 "3건"으로 들린다 */
 export function NavCount({ count, className }: { count: number | undefined; className?: string }) {
   if (!count) return null;
   return (
@@ -14,4 +14,10 @@ export function NavCount({ count, className }: { count: number | undefined; clas
       {count > 99 ? '99+' : count}
     </span>
   );
+}
+
+/** 같은 건수를 읽기 프로그램에만 들려준다. 메뉴 이름 뒤에 둬야 "입금 대기 3건"으로 들린다 */
+export function NavCountLabel({ count }: { count: number | undefined }) {
+  if (!count) return null;
+  return <span className="sr-only">{count}건</span>;
 }

@@ -6,8 +6,9 @@ import { kstTimeOf, type Clock } from '@shared/time/kst';
 
 import { dateLabel, deadlineLabel, hourLabel, remainingLabel } from '@client/lib/kst-format';
 import { formatWon } from '@client/lib/money';
+import { buttonVariants } from '@client/components/ui/button';
 
-import { eventLabel, phoneLabel, SOURCE_LABEL } from '../utils/format';
+import { eventLabel, nameLabel, phoneLabel, SOURCE_LABEL } from '../utils/format';
 import { AdminStatusBadge } from './admin-status-badge';
 
 export type BookingDetailProps = {
@@ -54,16 +55,23 @@ export function BookingDetail({ booking, clock, leading, actions }: BookingDetai
         {booking.payerName && <Item label="보낼 때 이름">{booking.payerName}</Item>}
         {booking.phone && (
           <Item label="연락처">
-            <a
-              href={`tel:${booking.phone}`}
-              className="inline-flex items-center gap-2 underline-offset-4 hover:underline"
-            >
+            <span className="inline-flex items-center gap-1.5">
               {phoneLabel(booking.phone)}
-              <Phone aria-hidden className="size-4.5" />
-            </a>
+              <a
+                href={`tel:${booking.phone}`}
+                aria-label={`${nameLabel(booking)} 님에게 전화 걸기`}
+                className={buttonVariants({
+                  variant: 'outline',
+                  size: 'icon',
+                  className: '-my-1.5',
+                })}
+              >
+                <Phone aria-hidden className="size-4.5" />
+              </a>
+            </span>
           </Item>
         )}
-        <Item label="인원 · 출처">
+        <Item label={booking.headcount ? '인원 · 출처' : '출처'}>
           {booking.headcount ? `${booking.headcount}명 · ` : ''}
           {SOURCE_LABEL[booking.source]}
         </Item>

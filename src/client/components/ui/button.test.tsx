@@ -68,6 +68,24 @@ describe('버튼', () => {
     });
   });
 
+  describe('테두리', () => {
+    it('테두리 종류는 cn 없이 class로 넘겨도 테두리 색이 살아 있다', () => {
+      // 실행: 기본 class가 border-transparent를 들고 있으면 variant의 색이 묻힌다
+      const classes = buttonVariants({ variant: 'outline' }).split(/\s+/);
+
+      // 확인
+      expect(classes).toContain('border-control-border');
+      expect(classes).not.toContain('border-transparent');
+    });
+
+    it('면으로 구분하는 종류는 테두리를 비워 둔다', () => {
+      // 실행 · 확인
+      for (const variant of ['default', 'secondary', 'ghost', 'link'] as const) {
+        expect(buttonVariants({ variant }).split(/\s+/)).toContain('border-transparent');
+      }
+    });
+  });
+
   describe('반응', () => {
     it('누를 때는 크기만 살짝 줄이고, 움직임 줄이기 설정이면 멈춘다', () => {
       // 실행

@@ -32,11 +32,11 @@ export function WeekStrip({ dates, selected, onSelect, today = dates[0] }: WeekS
         aria-label="이전 주"
         disabled={week === 0}
         onClick={() => setWeek(week - 1)}
-        className="flex h-touch-min w-6 shrink-0 items-center justify-center text-ink-sub disabled:text-rule"
+        className="flex h-touch-min w-touch-min shrink-0 items-center justify-center text-ink-sub disabled:text-rule"
       >
         <ChevronLeft aria-hidden className="size-4" />
       </button>
-      <div className="grid flex-1 grid-cols-7">
+      <div className="grid min-w-0 flex-1 grid-cols-7">
         {visible.map((date) => {
           const weekday = weekdayOf(date);
           const isSelected = date === selected;
@@ -47,7 +47,7 @@ export function WeekStrip({ dates, selected, onSelect, today = dates[0] }: WeekS
               aria-label={dateSpokenLabel(date)}
               aria-pressed={isSelected}
               onClick={() => onSelect(date)}
-              className="flex flex-col items-center gap-1 py-1"
+              className="flex flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <span
                 aria-hidden
@@ -76,7 +76,7 @@ export function WeekStrip({ dates, selected, onSelect, today = dates[0] }: WeekS
         aria-label="다음 주"
         disabled={week >= weekCount - 1}
         onClick={() => setWeek(week + 1)}
-        className="flex h-touch-min w-6 shrink-0 items-center justify-center text-ink-sub disabled:text-rule"
+        className="flex h-touch-min w-touch-min shrink-0 items-center justify-center text-ink-sub disabled:text-rule"
       >
         <ChevronRight aria-hidden className="size-4" />
       </button>

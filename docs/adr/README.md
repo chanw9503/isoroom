@@ -35,3 +35,4 @@
 | [029](0029-procedural-furniture-and-people.md) | 3D 방의 가구·악기·사람도 코드로 그린다 | 채택 |
 | [030](0030-3d-performance-log.md) | 3D 성능 기록은 정해진 숫자만 로그에 남긴다 (규칙 7의 예외) | 채택 |
 | [031](0031-separate-admin-worker.md) | 사장님 화면은 따로 배포한 사장님 전용 주소에서만 연다 | 채택 |
+| [032](0032-control-border-contrast.md) | 테두리로 구분하는 버튼은 흰 바탕과 3:1 이상 | 채택 |

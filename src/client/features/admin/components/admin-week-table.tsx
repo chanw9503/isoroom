@@ -60,8 +60,7 @@ export function AdminWeekTable({ rooms, dates, today, cells, selectedId }: Admin
             {dates.map((date) => (
               <td
                 key={date}
-                aria-label={`${room.name} ${dateLabel(date)}`}
-                className={cn('border-l border-rule p-1.5', date === today && 'bg-paper')}
+                className={cn('border-l border-rule p-1.5', date === today && 'bg-surface/60')}
               >
                 <div className="flex flex-col gap-1">
                   {(cells.get(cellKey(room.id, date)) ?? []).map((booking) => (
@@ -69,10 +68,11 @@ export function AdminWeekTable({ rooms, dates, today, cells, selectedId }: Admin
                       key={booking.id}
                       to="/admin"
                       search={{ date, selected: booking.id }}
-                      aria-label={`${shortRangeLabel(booking)} ${booking.customerName ?? '이름 없음'} ${ADMIN_STATUS_LABEL[booking.status]}`}
+                      aria-label={`${room.name} ${dateLabel(date)} ${shortRangeLabel(booking)} ${booking.customerName ?? '이름 없음'} ${ADMIN_STATUS_LABEL[booking.status]}`}
                       aria-current={booking.id === selectedId ? 'true' : undefined}
                       className={cn(
                         'block rounded-sm px-1.75 py-1.25 text-caption leading-4 hover:brightness-95',
+                        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                         CHIP_STYLE[booking.status],
                         booking.id === selectedId && 'outline-2 outline-offset-1 outline-ink',
                       )}

@@ -16,7 +16,7 @@
   --color-ink-sub: #5c5a57; /* 설명 문장 */
   --color-ink-muted: #6e6b66; /* 라벨, 시간 눈금 */
   --color-rule: #ecebe8; /* 구분선 */
-  --color-control-border: #e3e2df; /* 글자가 있는 알약 버튼의 테두리 (장식) */
+  --color-control-border: #8f8b85; /* 테두리로 구분하는 버튼의 테두리 (바탕 위 3:1 이상, ADR 32) */
   --color-field-border: #8f8b85; /* 입력칸 밑줄 (바탕 위 3:1 이상) */
   --color-danger: #b3261e; /* 입력 오류, 위험 버튼만 */
 

@@ -190,7 +190,7 @@ describe('사장님 입금 대기', () => {
     const row = await findRow('김하늘1234');
 
     // 실행: 줄의 버튼 → 확인 창
-    await userEvent.click(within(row).getByRole('button', { name: '입금 확인' }));
+    await userEvent.click(within(row).getByRole('button', { name: /입금 확인$/ }));
     const dialog = await screen.findByRole('alertdialog', {
       name: '김하늘1234 · 16,000원 입금을 확인했나요?',
     });
@@ -225,7 +225,7 @@ describe('사장님 입금 대기', () => {
     const calls = usePendingServer([SKY]);
     renderAt('/admin/pending');
     const row = await findRow('김하늘1234');
-    await userEvent.click(within(row).getByRole('button', { name: '입금 확인' }));
+    await userEvent.click(within(row).getByRole('button', { name: /입금 확인$/ }));
 
     // 실행
     await userEvent.click(
@@ -247,7 +247,7 @@ describe('사장님 입금 대기', () => {
     const listCallsBefore = calls.list;
 
     // 실행
-    await userEvent.click(within(row).getByRole('button', { name: '입금 확인' }));
+    await userEvent.click(within(row).getByRole('button', { name: /입금 확인$/ }));
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: '입금 확인' }),
     );
@@ -265,6 +265,36 @@ describe('사장님 입금 대기', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  it('줄의 버튼 이름에 누구 것인지가 들어간다', async () => {
+    // 준비
+    usePendingServer([DOYUN, SKY]);
+
+    // 실행
+    renderAt('/admin/pending');
+
+    // 확인
+    const list = await screen.findByRole('list', { name: '입금 대기 목록' });
+    expect(within(list).getByRole('button', { name: '이도윤5521 입금 확인' })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: '김하늘1234 입금 확인' })).toBeInTheDocument();
+  });
+
+  it('PC 목록에는 보낼 때 이름·방·일시·금액·기한 열 제목이 보인다', async () => {
+    // 준비
+    useDesktopWidth();
+    usePendingServer([SKY]);
+
+    // 실행
+    renderAt('/admin/pending');
+    await findRow('김하늘1234');
+
+    // 확인
+    const header = screen.getByTestId('pending-columns');
+    expect(header).toHaveTextContent('보낼 때 이름');
+    expect(header).toHaveTextContent('방 · 일시');
+    expect(header).toHaveTextContent('금액');
+    expect(header).toHaveTextContent('기한');
+  });
+
   it('사장님 메뉴의 "입금 대기"에 기한 전 건수가 보인다', async () => {
     // 준비
     usePendingServer([DOYUN, SKY]);
@@ -274,8 +304,10 @@ describe('사장님 입금 대기', () => {
 
     // 확인
     const menu = await screen.findByRole('navigation', { name: '사장님 메뉴' });
-    const link = within(menu).getByRole('link', { name: '입금 대기' });
+    const link = within(menu).getByRole('link', { name: /^입금 대기/ });
     expect(await within(link).findByText('2')).toBeInTheDocument();
+    // 읽기 프로그램에도 건수가 들린다 (이름 뒤에 붙는다)
+    expect(within(menu).getByRole('link', { name: '입금 대기2건' })).toBeInTheDocument();
   });
 
   it('PC에서도 같은 목록과 확인 창으로 입금을 확인한다', async () => {
@@ -286,7 +318,7 @@ describe('사장님 입금 대기', () => {
     const row = await findRow('김하늘1234');
 
     // 실행
-    await userEvent.click(within(row).getByRole('button', { name: '입금 확인' }));
+    await userEvent.click(within(row).getByRole('button', { name: /입금 확인$/ }));
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: '입금 확인' }),
     );
@@ -341,8 +373,8 @@ describe('사장님 예약 상세의 입금 확인과 취소', () => {
       }),
     );
     renderAt('/admin?date=2026-12-07&selected=bk-2');
-    const cell = await screen.findByRole('cell', { name: '관현악 A 12월 7일 (월)' });
-    expect(within(cell).getByRole('link', { name: /박서연/ })).toBeInTheDocument();
+    const chipName = /^관현악 A 12월 7일 \(월\) .*박서연/;
+    expect(await screen.findByRole('link', { name: chipName })).toBeInTheDocument();
     const detail = await screen.findByRole('region', { name: '예약 상세' });
 
     // 실행
@@ -354,7 +386,7 @@ describe('사장님 예약 상세의 입금 확인과 취소', () => {
     // 확인
     await waitFor(() => expect(cancelled).toEqual(['bk-2']));
     await waitFor(() =>
-      expect(within(cell).queryByRole('link', { name: /박서연/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('link', { name: chipName })).not.toBeInTheDocument(),
     );
     expect(await screen.findByText('박서연 님 예약을 취소했어요')).toBeInTheDocument();
   });
