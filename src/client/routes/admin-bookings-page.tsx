@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
+import type { AdminBooking } from '@shared/schemas/admin';
 import { addDays, isValidKstDate, todayOf, type KstDate } from '@shared/time/kst';
 
 import { roomQueries } from '../api/queries/room-queries';
@@ -10,6 +11,7 @@ import { Button, buttonVariants } from '../components/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { AdminDayList } from '../features/admin/components/admin-day-list';
 import { AdminWeekTable } from '../features/admin/components/admin-week-table';
+import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
 import { bookingsByCell, weekDates, weekStartOf } from '../features/admin/utils/week';
 import { useClock } from '../hooks/use-clock';
@@ -205,9 +207,19 @@ function DetailPanel({
   return (
     <>
       {trailing && <div className="flex justify-end px-3 pt-3">{trailing}</div>}
-      <BookingDetail booking={detail.data} clock={clock} leading={leading} />
+      <BookingDetail
+        booking={detail.data}
+        clock={clock}
+        leading={leading}
+        actions={isActionable(detail.data) ? <BookingActions booking={detail.data} /> : undefined}
+      />
     </>
   );
+}
+
+/** 입금 대기·확정만 손댈 수 있다 (취소·기한 지남은 버튼 없음) */
+function isActionable(booking: AdminBooking) {
+  return booking.status === 'pending_payment' || booking.status === 'confirmed';
 }
 
 function LoadFailed({ onRetry }: { onRetry: () => void }) {

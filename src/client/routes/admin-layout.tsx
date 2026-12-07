@@ -6,8 +6,10 @@ import { AdminLoginRequired } from '../features/admin/components/admin-login-req
 import { AdminShellDesktop } from '../features/admin/components/admin-shell-desktop';
 import { AdminShellMobile } from '../features/admin/components/admin-shell-mobile';
 import { adminQueries } from '../features/admin/api/admin-queries';
+import { livePending } from '../features/admin/utils/pending';
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { useIsDesktop } from '../hooks/use-is-desktop';
+import { useNow } from '../hooks/use-now';
 import { RouteErrorState } from './route-error-state';
 
 /**
@@ -17,6 +19,12 @@ import { RouteErrorState } from './route-error-state';
 export function AdminLayout() {
   const isDesktop = useIsDesktop();
   const me = useQuery(adminQueries.me());
+  const now = useNow();
+  // 메뉴의 입금 대기 건수. 로그인을 확인한 뒤에만 묻는다
+  const pending = useQuery({ ...adminQueries.pending(), enabled: me.isSuccess });
+  const counts = {
+    '/admin/pending': pending.data ? livePending(pending.data.bookings, now).length : 0,
+  };
 
   if (me.error instanceof ApiError && me.error.code === 'UNAUTHENTICATED') {
     return <AdminLoginRequired />;
@@ -25,11 +33,11 @@ export function AdminLayout() {
   if (!me.data) return <div className="min-h-dvh" aria-busy="true" />;
 
   return isDesktop ? (
-    <AdminShellDesktop studioName={STUDIO_NAME} email={me.data.email}>
+    <AdminShellDesktop studioName={STUDIO_NAME} email={me.data.email} counts={counts}>
       <Outlet />
     </AdminShellDesktop>
   ) : (
-    <AdminShellMobile>
+    <AdminShellMobile counts={counts}>
       <Outlet />
     </AdminShellMobile>
   );

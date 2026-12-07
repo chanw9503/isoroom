@@ -1,12 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { ADMIN_NAV } from '../constants';
+import { ADMIN_NAV, type AdminNavCounts } from '../constants';
+import { NavCount } from './nav-count';
 
-export type AdminShellMobileProps = { children: ReactNode };
+export type AdminShellMobileProps = {
+  /** 메뉴 옆 건수 (입금 대기 등) */
+  counts?: AdminNavCounts;
+  children: ReactNode;
+};
 
 /** 폰 사장님 틀: 내용 + 아래 탭 4개. 배치만 한다. */
-export function AdminShellMobile({ children }: AdminShellMobileProps) {
+export function AdminShellMobile({ counts, children }: AdminShellMobileProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="flex flex-1 flex-col pb-[calc(74px+env(safe-area-inset-bottom))]">
@@ -23,7 +28,10 @@ export function AdminShellMobile({ children }: AdminShellMobileProps) {
             activeOptions={{ exact: true, includeSearch: false }}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 text-caption font-medium text-ink-muted data-[status=active]:font-bold data-[status=active]:text-ink"
           >
-            <Icon aria-hidden className="size-6" />
+            <span className="relative">
+              <Icon aria-hidden className="size-6" />
+              <NavCount count={counts?.[to]} className="absolute -top-1.5 -right-2.5" />
+            </span>
             {label}
           </Link>
         ))}

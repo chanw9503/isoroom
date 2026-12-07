@@ -211,6 +211,24 @@ export const handlers = [
     );
     return HttpResponse.json({ bookings });
   }),
+  // 예약 상세(:id)보다 먼저 둔다
+  http.get('/api/admin/bookings/pending', () =>
+    HttpResponse.json({
+      bookings: TEST_ADMIN_BOOKINGS.filter((b) => b.status === 'pending_payment'),
+    }),
+  ),
+  http.post('/api/admin/bookings/:id/confirm', ({ params }) => {
+    const booking = TEST_ADMIN_BOOKINGS.find((b) => b.id === params.id);
+    return booking
+      ? HttpResponse.json({ ...booking, status: 'confirmed' })
+      : problem(404, 'NOT_FOUND');
+  }),
+  http.post('/api/admin/bookings/:id/cancel', ({ params }) => {
+    const booking = TEST_ADMIN_BOOKINGS.find((b) => b.id === params.id);
+    return booking
+      ? HttpResponse.json({ ...booking, status: 'cancelled' })
+      : problem(404, 'NOT_FOUND');
+  }),
   http.get('/api/admin/bookings/:id', ({ params }) => {
     const booking = TEST_ADMIN_BOOKINGS.find((b) => b.id === params.id);
     return booking ? HttpResponse.json(adminDetailOf(booking)) : problem(404, 'NOT_FOUND');

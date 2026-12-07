@@ -257,6 +257,22 @@ export async function findBookingsInRange(db: Db, studioId: string, from: string
     );
 }
 
+/** 이 업체의 기한 전 입금 대기 전부와 방 이름 (날짜 상관없이, 기한 임박순) */
+export async function findLivePendingBookings(db: Db, studioId: string, now: number) {
+  return db
+    .select({ booking: bookings, roomName: rooms.name })
+    .from(bookings)
+    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .where(
+      and(
+        eq(bookings.studioId, studioId),
+        eq(bookings.status, 'pending_payment'),
+        gt(bookings.depositDeadlineAt, now),
+      ),
+    )
+    .orderBy(asc(bookings.depositDeadlineAt), asc(bookings.createdAt));
+}
+
 /** 예약 하나의 상태 이력 (오래된 것부터) */
 export async function findBookingEvents(db: Db, studioId: string, bookingId: string) {
   return db

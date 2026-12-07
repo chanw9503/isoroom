@@ -117,6 +117,12 @@ const adminBookingsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/admin-bookings-page'), 'AdminBookingsPage'),
 });
 
+const adminPendingRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/pending',
+  component: lazyRouteComponent(() => import('./routes/admin-pending-page'), 'AdminPendingPage'),
+});
+
 const adminSoon = <TPath extends string>(path: TPath, title: string) =>
   createRoute({
     getParentRoute: () => adminRoute,
@@ -137,7 +143,7 @@ const routeTree = rootRoute.addChildren([
   myBookingsRoute,
   adminRoute.addChildren([
     adminBookingsRoute,
-    adminSoon('/pending', '입금 대기'),
+    adminPendingRoute,
     adminSoon('/quick', '빠른 입력'),
     adminSoon('/inquiries', '아트홀 문의'),
   ]),

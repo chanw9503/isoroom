@@ -14,6 +14,7 @@ import {
   getBookingDetail,
   listBookings,
   listBookingsInRange,
+  listPendingBookings,
 } from '../services/admin-booking';
 
 /** 사장님 예약 관리. 인증은 app.ts에서 /admin/* 전체에 붙인다 (admin-auth). */
@@ -26,6 +27,13 @@ export const adminBookings = new Hono<AppEnv>()
       'date' in query
         ? await listBookings(db, systemClock, { studioId, date: query.date })
         : await listBookingsInRange(db, systemClock, { studioId, ...query });
+    return c.json({ bookings });
+  })
+  // /admin/bookings/:id 보다 먼저 둔다 (아니면 'pending'을 예약 id로 읽는다)
+  .get('/admin/bookings/pending', async (c) => {
+    const bookings = await listPendingBookings(getDb(c.env), systemClock, {
+      studioId: c.env.STUDIO_ID,
+    });
     return c.json({ bookings });
   })
   .get('/admin/bookings/:id', async (c) => {

@@ -36,6 +36,14 @@ export const adminQueries = {
       staleTime: ADMIN_STALE_MS,
       refetchInterval: ADMIN_REFRESH_MS,
     }),
+  /** 날짜 상관없이 기한 전 입금 대기 (기한 임박순). 메뉴의 건수도 이것으로 센다 */
+  pending: () =>
+    queryOptions({
+      queryKey: [...adminQueries.bookings(), 'pending'] as const,
+      queryFn: () => parseResponse<BookingList>(api.api.admin.bookings.pending.$get()),
+      staleTime: ADMIN_STALE_MS,
+      refetchInterval: ADMIN_REFRESH_MS,
+    }),
   detail: (id: string) =>
     queryOptions({
       queryKey: [...adminQueries.bookings(), 'detail', { id }] as const,

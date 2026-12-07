@@ -1,16 +1,19 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { ADMIN_NAV } from '../constants';
+import { ADMIN_NAV, type AdminNavCounts } from '../constants';
+import { NavCount } from './nav-count';
 
 export type AdminShellDesktopProps = {
   studioName: string;
   email: string;
+  /** 메뉴 옆 건수 (입금 대기 등) */
+  counts?: AdminNavCounts;
   children: ReactNode;
 };
 
 /** PC 사장님 틀: 왼쪽 메뉴 + 내용. 배치만 한다. */
-export function AdminShellDesktop({ studioName, email, children }: AdminShellDesktopProps) {
+export function AdminShellDesktop({ studioName, email, counts, children }: AdminShellDesktopProps) {
   return (
     <div className="flex min-h-dvh">
       <nav
@@ -29,7 +32,8 @@ export function AdminShellDesktop({ studioName, email, children }: AdminShellDes
             className="flex h-touch-min items-center gap-2.5 rounded-md px-3 text-sub font-medium text-ink hover:bg-surface data-[status=active]:bg-surface data-[status=active]:font-bold"
           >
             <Icon aria-hidden className="size-5" />
-            {longLabel}
+            <span className="flex-1">{longLabel}</span>
+            <NavCount count={counts?.[to]} />
           </Link>
         ))}
         <div className="mt-auto truncate px-3 text-caption text-ink-muted">{email}</div>
