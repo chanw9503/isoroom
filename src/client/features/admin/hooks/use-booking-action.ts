@@ -37,6 +37,9 @@ export function useBookingAction(kind: BookingActionKind) {
         kind === 'confirm' ? LATE_CONFIRM_MESSAGE : '예약 상태가 바뀌어 취소할 수 없어요.',
       );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: adminQueries.bookings() }),
+    // 기다리지 않는다: 확인 창이 먼저 닫히고, 목록은 새로 받는 대로 바뀐다
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminQueries.bookings() });
+    },
   });
 }
