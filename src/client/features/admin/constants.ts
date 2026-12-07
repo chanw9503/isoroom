@@ -15,3 +15,6 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { to: '/admin/quick', label: '빠른 입력', longLabel: '빠른 입력', icon: CirclePlus },
   { to: '/admin/inquiries', label: '아트홀', longLabel: '아트홀 문의', icon: Mail },
 ];
+
+/** 메뉴 옆에 보이는 건수 */
+export type AdminNavCounts = Partial<Record<AdminNavItem['to'], number>>;

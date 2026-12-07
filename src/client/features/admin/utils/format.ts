@@ -24,6 +24,18 @@ export function whoLabel(booking: Pick<AdminBooking, 'customerName' | 'source'>)
   return `${booking.customerName ?? '이름 없음'} · ${SOURCE_LABEL[booking.source]}`;
 }
 
+type Names = Pick<AdminBooking, 'customerName' | 'payerName'>;
+
+/** 입금 대기에서 부르는 이름: 보낼 때 이름(`김하늘1234`), 없으면 예약자 이름 */
+export function payerLabel(booking: Names): string {
+  return booking.payerName ?? booking.customerName ?? '이름 없음';
+}
+
+/** 예약자 이름, 없으면 보낼 때 이름 */
+export function nameLabel(booking: Names): string {
+  return booking.customerName ?? booking.payerName ?? '이름 없음';
+}
+
 /** `01023451234` → `010-2345-1234`. 모르는 형식은 그대로 */
 export function phoneLabel(phone: string): string {
   const match = /^(\d{3})(\d{3,4})(\d{4})$/.exec(phone);
