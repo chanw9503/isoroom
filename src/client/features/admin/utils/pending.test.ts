@@ -90,6 +90,22 @@ describe('남은 시간 표시', () => {
     expect(left).toEqual({ label: '내일 10:00까지', isUrgent: false });
   });
 
+  it('딱 6시간 남았으면 아직 남은 시간과 기한을 같이 보인다', () => {
+    // 실행
+    const left = deadlineLeft(clock, at('2026-12-07', 20, 20));
+    // 확인
+    expect(left).toEqual({ label: '6시간 남음 · 20:20까지', isUrgent: false });
+  });
+
+  it('기한이 자정을 넘으면 "내일"을 남긴다 ("1시간 30분 남음 · 내일 01:00까지")', () => {
+    // 준비: 밤 23:30
+    const night = fixedClock('2026-12-07 23:30');
+    // 실행
+    const left = deadlineLeft(night, slotStartAt('2026-12-08', 1));
+    // 확인
+    expect(left).toEqual({ label: '1시간 30분 남음 · 내일 01:00까지', isUrgent: false });
+  });
+
   it('기한이 지났으면 null이다', () => {
     // 실행
     const left = deadlineLeft(clock, at('2026-12-07', 14, 0));

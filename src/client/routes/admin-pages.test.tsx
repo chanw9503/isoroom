@@ -90,9 +90,8 @@ describe('사장님 화면', () => {
 
       // 확인
       const pending = await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ });
-      expect(
-        within(pending).getByText('입금 대기 · 3시간 35분 남음 · 18:30까지'),
-      ).toBeInTheDocument();
+      // 막대 색이 입금 대기를 알리므로 글은 남은 시간만
+      expect(within(pending).getByText('3시간 35분 남음 · 18:30까지')).toBeInTheDocument();
       const confirmed = screen.getByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
       expect(within(confirmed).getByText('10:00~12:00 · 네이버')).toBeInTheDocument();
     });
@@ -104,7 +103,9 @@ describe('사장님 화면', () => {
       // 확인
       expect(await screen.findByText('오늘 3건')).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: /입금 대기 1건 · 가장 급한 것 3시간 35분 남음/ }),
+        screen.getByRole('link', {
+          name: /입금 대기 1건 · 가장 급한 것 3시간 35분 남음 · 18:30까지/,
+        }),
       ).toHaveAttribute('href', '/admin/pending');
       expect(screen.getByText(/지금 넣을 수 있는 방/)).toBeInTheDocument();
     });
@@ -270,7 +271,10 @@ describe('사장님 화면', () => {
       const user = userEvent.setup();
       renderAt('/admin');
       const card = await screen.findByRole('link', { name: /^가장 급한 입금 대기/ });
-      expect(card).toHaveTextContent('김하늘');
+      // 막대와 같은 이름, 보고 있는 날짜면 날짜는 빼고 두 줄로
+      expect(card).toHaveTextContent('김하늘 · 피아노 1 19:00~21:00');
+      expect(card).not.toHaveTextContent('김하늘1234');
+      expect(card).not.toHaveTextContent('12월');
       expect(card).toHaveTextContent('3시간 35분 남음 · 18:30까지');
 
       // 실행
