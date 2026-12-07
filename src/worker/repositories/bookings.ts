@@ -350,7 +350,13 @@ export function cancelStatements(db: Db, { studioId, bookingId, ownerEmail, now 
 export function quickBookingStatements(
   db: Db,
   input: {
-    booking: NewBooking & { id: string; studioId: string; roomId: string; date: string };
+    booking: NewBooking & {
+      id: string;
+      studioId: string;
+      roomId: string;
+      date: string;
+      status: 'confirmed' | 'pending_payment';
+    };
     slots: { hour: number; isCleanup: boolean }[];
     ownerEmail: string;
     now: number;
@@ -381,7 +387,7 @@ export function quickBookingStatements(
       studioId: booking.studioId,
       bookingId: booking.id,
       fromStatus: null,
-      toStatus: 'confirmed',
+      toStatus: booking.status,
       actor: 'owner',
       actorEmail: input.ownerEmail,
       createdAt: now,

@@ -66,7 +66,13 @@ export type AdminBookingDetail = z.infer<typeof adminBookingDetailSchema>;
 /** 빠른 입력에 쓸 수 있는 출처. 웹 신청(web)과 시간 막기(block)는 여기로 들어오지 않는다. */
 export const QUICK_SOURCES = ['naver', 'phone', 'dm', 'walk_in', 'other'] as const;
 
-/** 빠른 예약 입력 (네이버·전화로 받은 예약). 바로 확정된다. */
+/** 빠른 입력으로 저장할 수 있는 상태: 입금 받음(확정) 또는 입금 기다림 */
+export const QUICK_STATUSES = ['confirmed', 'pending_payment'] as const;
+
+/**
+ * 빠른 예약 입력 (네이버·전화로 받은 예약). 상태가 없으면 확정.
+ * 입금 대기의 기한과 입금자명은 서버가 정한다 (본문으로 받지 않는다).
+ */
 export const quickBookingBodySchema = z.strictObject({
   roomId: z.string().min(1).max(100),
   date: dateSchema,
@@ -74,6 +80,7 @@ export const quickBookingBodySchema = z.strictObject({
   source: z.enum(QUICK_SOURCES),
   name: z.string().trim().min(1).max(30).optional(),
   memo: z.string().trim().max(500).optional(),
+  status: z.enum(QUICK_STATUSES).optional(),
 });
 
 export type QuickBookingBody = z.infer<typeof quickBookingBodySchema>;
