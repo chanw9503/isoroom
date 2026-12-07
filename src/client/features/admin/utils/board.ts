@@ -161,3 +161,28 @@ export function bookingText(
         : null,
   };
 }
+
+/** 고른 시간 범위 (from 칸부터 to 시 앞까지) */
+export type HourSpan = { from: number; to: number };
+
+/** 끌기: 누른 칸(anchor)과 지금 칸 사이 전부. 누르기만 하면 1시간 */
+export function dragRange(anchorHour: number, currentHour: number): HourSpan {
+  return { from: Math.min(anchorHour, currentHour), to: Math.max(anchorHour, currentHour) + 1 };
+}
+
+/** 시작·끝 −/+: 문 연 시간 안에서, 1시간보다 짧아지지 않게 */
+export function stepRange(range: HourSpan, edge: 'from' | 'to', delta: number): HourSpan {
+  if (edge === 'from') {
+    return { ...range, from: Math.min(Math.max(range.from + delta, FIRST_HOUR), range.to - 1) };
+  }
+  return { ...range, to: Math.max(Math.min(range.to + delta, POLICY.closeHour), range.from + 1) };
+}
+
+/** 빠른 입력 버튼: 이른 시간부터, 방 순서대로 처음 빈 연습실 칸. 없으면 null */
+export function firstFreeSlot(rows: readonly BoardRow[]): { roomId: string; hour: number } | null {
+  for (const hour of OPEN_HOURS) {
+    const row = rows.find((r) => r.cells.some((c) => c.hour === hour && c.state === 'free'));
+    if (row) return { roomId: row.room.id, hour };
+  }
+  return null;
+}
