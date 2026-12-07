@@ -156,9 +156,9 @@ describe('아트홀 승인 표시', () => {
   it('입금 기한 미리보기는 지금+2시간과 시작 30분 전 중 이른 때다', () => {
     // 실행·확인: 멀리 있는 예약은 지금+2시간
     expect(depositDeadlinePreview(NOW, '2026-12-12', 15)).toBe(NOW.now() + 120 * 60_000);
-    // 오늘 15시 시작이면 14:30
-    expect(depositDeadlinePreview(NOW, '2026-12-07', 15)).toBe(
-      slotStartAt('2026-12-07', 14) + 30 * 60_000,
+    // 오늘 14시 시작이면 시작 30분 전인 13:30 (지금+2시간 14:20보다 이르다)
+    expect(depositDeadlinePreview(NOW, '2026-12-07', 14)).toBe(
+      slotStartAt('2026-12-07', 13) + 30 * 60_000,
     );
   });
 
