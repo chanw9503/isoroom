@@ -357,8 +357,8 @@ describe('사장님 예약 상세의 입금 확인과 취소', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('취소는 위험 확인 창을 거치고, 성공하면 주간 표에서 그 칸이 빈다', async () => {
-    // 준비: PC 주간 표. 취소가 성공하면 서버 목록에서 그 예약이 빠진다
+  it('취소는 위험 확인 창을 거치고, 성공하면 예약판에서 그 막대가 사라진다', async () => {
+    // 준비: PC 예약판. 취소가 성공하면 서버 목록에서 그 예약이 빠진다
     useDesktopWidth();
     let bookings = [...TEST_ADMIN_BOOKINGS];
     const cancelled: string[] = [];
@@ -373,8 +373,8 @@ describe('사장님 예약 상세의 입금 확인과 취소', () => {
       }),
     );
     renderAt('/admin?date=2026-12-07&selected=bk-2');
-    const chipName = /^관현악 A 12월 7일 \(월\) .*박서연/;
-    expect(await screen.findByRole('link', { name: chipName })).toBeInTheDocument();
+    const barName = /^관현악 A 10:00~12:00 박서연/;
+    expect(await screen.findByRole('button', { name: barName })).toBeInTheDocument();
     const detail = await screen.findByRole('region', { name: '예약 상세' });
 
     // 실행
@@ -386,7 +386,7 @@ describe('사장님 예약 상세의 입금 확인과 취소', () => {
     // 확인
     await waitFor(() => expect(cancelled).toEqual(['bk-2']));
     await waitFor(() =>
-      expect(screen.queryByRole('link', { name: chipName })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('button', { name: barName })).not.toBeInTheDocument(),
     );
     expect(await screen.findByText('박서연 님 예약을 취소했어요')).toBeInTheDocument();
   });
