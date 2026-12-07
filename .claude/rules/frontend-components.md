@@ -28,7 +28,7 @@ paths:
 | `three/` | `api`, `stores`, `client/shared`, `src/shared` | `features`, `routes` |
 | `client/shared/` | 서로, `api`, `stores`, `src/shared` | `features`, `routes`, `three` |
 
-- `src/client` 바로 아래에는 `api`, `features`, `routes`, `shared`, `stores`, `styles`, `test`, `three`만 둔다. 다른 폴더를 만들면 린트가 막는다.
+- `src/client` 바로 아래에는 `api`, `features`, `routes`, `shared`, `stores`, `styles`, `test`, `three`만 둔다. 다른 폴더를 만들면 `scripts/client-folders.test.ts`가 막는다.
 - 처음엔 기능 폴더에 만들고, 두 번째 기능에서 쓰게 될 때 `shared/`(또는 `api/queries/`)로 올린다. 쿼리 팩토리를 복사하지 않는다.
 - 다른 기능의 컴포넌트가 필요하면 페이지가 조립하고 자리(props)로 넘긴다. 같은 기능 안의 컴포넌트는 직접 쓴다.
 - `shared/hooks/`: React 상태·효과 (`use-` 로 시작). `shared/lib/`: React 없는 순수 함수.

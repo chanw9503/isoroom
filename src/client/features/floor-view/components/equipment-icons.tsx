@@ -1,4 +1,3 @@
-import type { IconProps } from '@client/shared/icons/icon-base';
 import { GrandPianoIcon } from '@client/shared/icons/grand-piano-icon';
 import { MixingConsoleIcon } from '@client/shared/icons/mixing-console-icon';
 import { MusicStandIcon } from '@client/shared/icons/music-stand-icon';
@@ -27,7 +26,7 @@ export function EquipmentIcons({ equipment }: EquipmentIconsProps) {
   );
 }
 
-const ICONS: Record<EquipmentKind, (props: IconProps) => React.JSX.Element> = {
+const ICONS: Record<EquipmentKind, typeof UprightPianoIcon> = {
   upright: UprightPianoIcon,
   grand: GrandPianoIcon,
   stand: MusicStandIcon,
