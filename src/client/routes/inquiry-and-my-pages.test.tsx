@@ -337,3 +337,12 @@ describe('PC 층 지도의 작은 카드', () => {
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
   });
 });
+
+describe('층 지도의 복도', () => {
+  it('방 사이 빈 곳에 "복도" 글자가 보인다', async () => {
+    // 실행
+    renderAt('/?date=2026-12-06&hour=19');
+    // 확인
+    expect(await screen.findByText('복도')).toBeInTheDocument();
+  });
+});
