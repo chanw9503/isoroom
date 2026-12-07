@@ -41,7 +41,7 @@ export type RenderSettings = { antialias: boolean; dpr: number };
 
 const MAX_DPR: Record<DeviceTier, number> = { low: 1.5, mid: 2, high: 2 };
 
-/** 등급별 화질 (ADR 35). 저사양만 테두리 부드럽게 하기를 끄고 배율 1.5까지, 나머지는 켜고 2까지 */
+/** 등급별 화질 (ADR 36). 저사양만 테두리 부드럽게 하기를 끄고 배율 1.5까지, 나머지는 켜고 2까지 */
 export function renderSettings(tier: DeviceTier, devicePixelRatio: number): RenderSettings {
   return {
     antialias: tier !== 'low',
@@ -91,7 +91,7 @@ export function probeDevice(): { support: DeviceSupport; info: DeviceInfo } {
   return { support: { webgl2: true, saveData }, info };
 }
 
-/** 그리는 점(가로×세로×배율²) 상한. 중간 등급 GPU 메모리 예산 안에 들게 (ADR 35) */
+/** 그리는 점(가로×세로×배율²) 상한. 중간 등급 GPU 메모리 예산 안에 들게 (ADR 36) */
 const MAX_DRAW_PIXELS = 600_000;
 
 /** 캔버스가 넓으면(가로 폰, 태블릿) 그리는 점 수가 상한을 넘지 않게 배율을 낮춘다. 1 아래로는 내리지 않는다 */

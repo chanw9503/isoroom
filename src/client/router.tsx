@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { roomQueries } from '@client/api/queries/room-queries';
 import { INQUIRY_STATUSES, type InquiryStatus } from '@shared/constants/booking-status';
 
 import { HomePage } from './routes/home-page';
@@ -40,6 +41,17 @@ const homeRoute = createRoute({
   path: '/',
   validateSearch: validateWhenSearch,
   component: HomePage,
+});
+
+/** 홍보용 랜딩 (ADR 35). 첫 화면과 따로 받는다 */
+const landingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/landing',
+  // 방 목록은 날짜와 상관없어 페이지 코드를 받는 동안 같이 받는다 (빈 시간은 화면이 날짜를 정한 뒤)
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(roomQueries.list());
+  },
+  component: lazyRouteComponent(() => import('./routes/landing-page'), 'LandingPage'),
 });
 
 const roomRoute = createRoute({
@@ -149,6 +161,7 @@ const adminInquiriesRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
+  landingRoute,
   roomRoute,
   roomTimeRoute,
   roomInfoRoute,
