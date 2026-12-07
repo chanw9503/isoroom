@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, CirclePlus, X } from 'lucide-react';
 
@@ -11,6 +11,8 @@ import { roomQueries } from '../api/queries/room-queries';
 import { Button, buttonVariants } from '../components/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
 import { AdminDayBoard } from '../features/admin/components/admin-day-board';
+import { AdminWeekBoard } from '../features/admin/components/admin-week-board';
+import { BoardViewToggle } from '../features/admin/components/board-view-toggle';
 import { BoardSummary } from '../features/admin/components/board-summary';
 import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
@@ -35,15 +37,28 @@ export function AdminBookingsPage() {
   const today = todayOf(clock);
   const date = search.date && isValidKstDate(search.date) ? search.date : today;
   const selectedId = search.selected;
+  const isWeek = search.view === 'week';
+  /** 이전·다음 버튼이 옮기는 날 수 */
+  const step = isWeek ? 7 : 1;
+  /** 주 보기의 끝날 (보는 날부터 7일) */
+  const weekEnd = addDays(date, 6);
 
-  const day = useQuery(adminQueries.byDate(date));
+  const day = useQuery({ ...adminQueries.byDate(date), enabled: !isWeek });
+  const week = useQuery({
+    ...adminQueries.byRange(date, weekEnd),
+    enabled: isWeek,
+    placeholderData: keepPreviousData,
+  });
   const rooms = useQuery(roomQueries.list());
   const pending = useQuery(adminQueries.pending());
   const openQuick = useQuickBookingStore((s) => s.open);
   const quickDraft = useQuickBookingStore((s) => s.draft);
   const isQuickOpen = useQuickBookingStore((s) => s.isOpen);
 
-  const goTo = (next: KstDate) => void navigate({ search: { date: next } });
+  /** 지금 보기의 예약 조회 (에러·다시 시도용) */
+  const board = isWeek ? week : day;
+  const goTo = (next: KstDate) => void navigate({ search: { date: next, view: search.view } });
+  const setView = (view: 'week' | undefined) => void navigate({ search: { date, view } });
   const openBooking = (id: string) => void navigate({ search: { date, selected: id } });
 
   if (!isDesktop && selectedId) {
@@ -53,7 +68,7 @@ export function AdminBookingsPage() {
         leading={
           <Link
             to="/admin"
-            search={{ date }}
+            search={{ date, view: search.view }}
             aria-label="예약판으로"
             className={buttonVariants({
               variant: 'ghost',
@@ -84,9 +99,9 @@ export function AdminBookingsPage() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="이전 날"
+            aria-label={isWeek ? '이전 주' : '이전 날'}
             className="size-touch-min lg:size-8"
-            onClick={() => goTo(addDays(date, -1))}
+            onClick={() => goTo(addDays(date, -step))}
           >
             <ChevronLeft aria-hidden className="size-5" />
           </Button>
@@ -94,15 +109,15 @@ export function AdminBookingsPage() {
             aria-live="polite"
             className="min-w-[9.5em] text-center text-body font-bold lg:text-sub"
           >
-            {dateLabel(date)}
-            {isToday && ' · 오늘'}
+            {isWeek ? `${monthDayLabel(date)} ~ ${monthDayLabel(weekEnd)}` : dateLabel(date)}
+            {!isWeek && isToday && ' · 오늘'}
           </span>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="다음 날"
+            aria-label={isWeek ? '다음 주' : '다음 날'}
             className="size-touch-min lg:size-8"
-            onClick={() => goTo(addDays(date, 1))}
+            onClick={() => goTo(addDays(date, step))}
           >
             <ChevronRight aria-hidden className="size-5" />
           </Button>
@@ -116,6 +131,7 @@ export function AdminBookingsPage() {
               오늘
             </Button>
           )}
+          <BoardViewToggle isWeek={isWeek} onChange={setView} />
           <Button
             size="sm"
             className="ml-auto hidden lg:inline-flex lg:h-9"
@@ -125,7 +141,7 @@ export function AdminBookingsPage() {
             빠른 입력
           </Button>
         </div>
-        {rows && (
+        {!isWeek && rows && (
           <BoardSummary
             dayWord={isToday ? '오늘' : monthDayLabel(date)}
             isToday={isToday}
@@ -140,13 +156,26 @@ export function AdminBookingsPage() {
         {!isDesktop && urgent && (
           <UrgentPendingCard booking={urgent} clock={clock} boardDate={date} />
         )}
-        {day.isError || rooms.isError ? (
+        {board.isError || rooms.isError ? (
           <LoadFailed
             onRetry={() => {
-              void day.refetch();
+              void board.refetch();
               void rooms.refetch();
             }}
           />
+        ) : isWeek ? (
+          rooms.data && week.data ? (
+            <AdminWeekBoard
+              rooms={rooms.data.rooms}
+              start={date}
+              today={today}
+              bookings={week.data.bookings}
+              isStale={week.isPlaceholderData}
+              onOpenDay={(next) => void navigate({ search: { date: next } })}
+            />
+          ) : (
+            <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
+          )
         ) : rows ? (
           <AdminDayBoard
             key={date}
@@ -177,7 +206,7 @@ export function AdminBookingsPage() {
             trailing={
               <Link
                 to="/admin"
-                search={{ date }}
+                search={{ date, view: search.view }}
                 aria-label="상세 닫기"
                 className={buttonVariants({
                   variant: 'ghost',

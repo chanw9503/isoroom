@@ -106,8 +106,8 @@ const adminRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/admin-layout'), 'AdminLayout'),
 });
 
-/** 예약 확인: 고른 날짜(`?date=`)와 열린 예약(`?selected=`) */
-type AdminBookingsSearch = { date?: string; selected?: string };
+/** 예약 확인: 고른 날짜(`?date=`), 열린 예약(`?selected=`), 주 보기(`?view=week`) */
+type AdminBookingsSearch = { date?: string; selected?: string; view?: 'week' };
 
 const adminBookingsRoute = createRoute({
   getParentRoute: () => adminRoute,
@@ -115,6 +115,7 @@ const adminBookingsRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): AdminBookingsSearch => ({
     date: typeof search.date === 'string' ? search.date : undefined,
     selected: typeof search.selected === 'string' ? search.selected : undefined,
+    view: search.view === 'week' ? 'week' : undefined,
   }),
   component: lazyRouteComponent(() => import('./routes/admin-bookings-page'), 'AdminBookingsPage'),
 });
