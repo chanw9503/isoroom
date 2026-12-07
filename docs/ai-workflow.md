@@ -18,9 +18,9 @@ flowchart TD
   D --> E[사람: 승인]
   E --> F[AI: 단계별 구현 계획 → 이슈]
   F --> G[AI: 테스트 먼저 → 구현]
-  G --> H[자동 검사: 포맷·린트·타입·테스트]
-  H -->|실패| G
-  H --> I[AI 리뷰: 예약 규칙 · Fundamentals · 성능]
+  G --> H[PR 전 점검 /pre-pr: 디자인·접근성 리뷰 → 코드 리뷰 → 반영 → 정리 → 검사]
+  H -->|고칠 것| G
+  H --> I[훅: 점검 기록이 있어야 PR 생성]
   I --> J[사람: 실제 폰·인앱 브라우저 확인, 리뷰 판단]
   J -->|고칠 것| G
   J --> K[합치기 · 배포]
@@ -45,9 +45,10 @@ flowchart TD
 | 규칙 파일 | `.claude/rules/*.md` | 커밋·글쓰기 규칙은 항상, 나머지(서버, DB, 화면, 데이터 조회, 에러, 3D, 테스트, 도구)는 그 폴더를 다룰 때 읽힘. 새 파일을 만들 땐 AI가 먼저 읽도록 CLAUDE.md에 적음 |
 | 자동 정리·검사 | `.claude/settings.json` 훅, lefthook, CI | AI가 파일을 고치면 바로 포맷·린트, 일을 마칠 때 바뀐 부분 테스트, 커밋 형식 검사, PR마다 전체 검사 |
 | 권한 | `.claude/settings.json`, GitHub 브랜치 보호 | 비밀 파일 읽기 금지. 배포·운영 DB·PR 병합·main 푸시는 사람만 ([ADR 0019](adr/0019-human-merges-and-deploys.md)) |
-| 전문 리뷰 에이전트 | `.claude/agents/` | 예약 규칙 검토자(`booking-rules-reviewer`, 읽기 전용), 모바일 성능 측정자(`mobile-perf-checker`) |
+| PR 전 점검 | `.claude/skills/pre-pr/`, `.claude/hooks/pre-pr-gate.mjs` | 모든 PR이 같은 순서(디자인·접근성 리뷰 → 코드 리뷰 → 반영 → `/simplify` → 검사)를 거친다. 기억에 맡기지 않고, 기록이 없으면 훅이 PR 생성을 막는다 |
+| 전문 리뷰 에이전트 | `.claude/agents/` | 디자인·접근성(`design-reviewer`, 시안·스크린샷), 프론트엔드 코드(`frontend-reviewer`), 예약 규칙(`booking-rules-reviewer`), 모바일 성능(`mobile-perf-checker`). 모두 읽기 전용 |
 | 반복 작업 명령 | `.claude/skills/` | `/new-component`, `/db-migration`, `/deploy`(사람용 점검 목록). 방 추가·모바일 확인은 M3 |
-| 프론트 리뷰 | 토스 `frontend-fundamentals` 플러그인 | 가독성·예측 가능성·응집도·결합도 기준 리뷰 |
+| 프론트 리뷰 기준 | 토스 `frontend-fundamentals` 플러그인, Vercel `react-best-practices`·`web-design-guidelines` 스킬 | 가독성·예측 가능성·응집도·결합도, React 성능, 웹 접근성·UX. `frontend-reviewer`·`design-reviewer`가 읽는다 |
 | 테스트 먼저 | [TDD 전략](engineering/tdd-strategy.md) | 테스트 목록을 사람이 확인한 뒤 시작, 테스트 커밋이 구현 커밋보다 먼저, 구현 중 테스트 수정 금지 |
 | 기록 | PR 템플릿 "AI 활용" 칸 | AI가 한 일, 받아들이거나 거절한 리뷰, 사람이 확인한 것 |
 
