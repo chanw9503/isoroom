@@ -11,6 +11,16 @@ describe('Worker 설정', () => {
     expect(guest.vars).not.toHaveProperty('ADMIN_ENABLED');
   });
 
+  it('손님 Worker는 로컬 인증 건너뛰기 자리를 빈 값으로 두어 .dev.vars 값이 들어오게 한다', () => {
+    // 확인: secrets.required가 있으면 Wrangler는 vars나 required에 적힌 이름만 .dev.vars에서 읽는다
+    expect(guest.vars).toHaveProperty('ADMIN_AUTH_BYPASS', '');
+  });
+
+  it('사장님 Worker에는 로컬 인증 건너뛰기 자리가 없다', () => {
+    // 확인
+    expect(admin.vars).not.toHaveProperty('ADMIN_AUTH_BYPASS');
+  });
+
   it('사장님 Worker는 이름이 isoroom-admin이고 관리자 API를 연다', () => {
     // 확인
     expect(admin.name).toBe('isoroom-admin');
