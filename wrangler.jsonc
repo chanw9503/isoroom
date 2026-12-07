@@ -48,4 +48,30 @@
   "observability": {
     "enabled": true,
   },
+  // 사장님 Worker (ADR 31): 같은 코드를 isoroom-admin 주소로 한 번 더 배포하고, 그 Worker 전체를 Access로 잠근다.
+  // 빌드: CLOUDFLARE_ENV=admin pnpm build. 아래 값은 위에서 물려받지 않으므로 다시 적는다.
+  "env": {
+    "admin": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "isoroom",
+          "database_id": "61e4d8e0-abab-4ddf-8aa9-802a8ea63b2d",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "vars": {
+        "STUDIO_ID": "sample-studio",
+        // 이 Worker만 관리자 API(/api/admin/*)를 연다. 손님 Worker에는 절대 넣지 않는다
+        "ADMIN_ENABLED": "1",
+      },
+      "secrets": {
+        "required": ["TURNSTILE_SECRET", "BOOKING_TOKEN_SECRET"],
+      },
+      // 만료 처리(Cron)는 손님 Worker 하나만 돌린다
+      "triggers": {
+        "crons": [],
+      },
+    },
+  },
 }

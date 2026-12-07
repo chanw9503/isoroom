@@ -88,3 +88,6 @@ export const rejectInquiryBodySchema = z.strictObject({
 });
 
 export type RejectInquiryBody = z.infer<typeof rejectInquiryBodySchema>;
+
+/** 지금 들어온 사장님 (Access가 확인한 이메일) */
+export const adminMeSchema = z.object({ email: z.string() });

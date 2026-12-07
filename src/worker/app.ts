@@ -6,6 +6,7 @@ import { adminAuth } from './middleware/admin-auth';
 import { requestId } from './middleware/request-id';
 import { adminBookings } from './routes/admin-bookings';
 import { adminInquiries } from './routes/admin-inquiries';
+import { adminSession } from './routes/admin-session';
 import { publicAvailability } from './routes/public-availability';
 import { publicBookings } from './routes/public-bookings';
 import { publicInquiries } from './routes/public-inquiries';
@@ -32,6 +33,7 @@ export const app = createBaseApp()
   .route('/', publicTelemetry)
   // 사장님 API: 인증을 먼저 통과해야 한다 (기본은 거부)
   .use('/admin/*', adminAuth)
+  .route('/', adminSession)
   .route('/', adminBookings)
   .route('/', adminInquiries);
 
