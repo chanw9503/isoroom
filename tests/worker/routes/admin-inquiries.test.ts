@@ -1,4 +1,8 @@
-import { adminBookingSchema } from '@shared/schemas/admin';
+import {
+  adminBookingSchema,
+  adminInquiryListSchema,
+  approvedInquirySchema,
+} from '@shared/schemas/admin';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
 import { env } from 'cloudflare:workers';
@@ -65,6 +69,30 @@ describe('사장님 문의 API', () => {
     expect(adminBookingSchema.parse(await res.json())).toMatchObject({
       status: 'pending_payment',
       amount: 120000,
+    });
+  });
+
+  it('승인 응답에는 손님 안내 문장에 쓸 입금 계좌가 함께 온다', async () => {
+    // 준비
+    const inquiry = await hallInquiry('pay');
+
+    // 실행
+    const res = await app.request(
+      `/api/admin/inquiries/${inquiry.id}/approve`,
+      {
+        method: 'POST',
+        headers: await headers(),
+        body: JSON.stringify({ date: '2099-01-01', hours: [14, 15], amount: 120000 }),
+      },
+      accessEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(200);
+    expect(approvedInquirySchema.parse(await res.json()).payment).toEqual({
+      bankName: '샘플은행',
+      bankAccount: '000-000-000000',
+      bankHolder: '샘플',
     });
   });
 
@@ -146,5 +174,25 @@ describe('사장님 문의 API', () => {
       code: 'VALIDATION',
       fields: { amount: 'VALIDATION' },
     });
+  });
+
+  it('인증되면 상태별 문의 목록을 주고, 상태가 없거나 모르는 값이면 400 VALIDATION이다', async () => {
+    // 준비
+    const inquiry = await hallInquiry('list');
+    const h = await headers();
+    const get = (query: string) =>
+      app.request(`/api/admin/inquiries${query}`, { headers: h }, accessEnv);
+
+    // 실행
+    const ok = await get('?status=open');
+    const missing = await get('');
+    const unknown = await get('?status=done');
+
+    // 확인
+    expect(ok.status).toBe(200);
+    const body = adminInquiryListSchema.parse(await ok.json());
+    expect(body.inquiries.map((i) => i.id)).toContain(inquiry.id);
+    expect(missing.status).toBe(400);
+    expect(unknown.status).toBe(400);
   });
 });

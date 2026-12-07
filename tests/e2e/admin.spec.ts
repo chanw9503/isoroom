@@ -75,3 +75,78 @@ test.describe('사장님 빠른 입력', () => {
     ).toBeVisible();
   });
 });
+
+// 아트홀 승인 흐름: 기기마다 다른 날짜를 써서 동시에 돌아도 같은 칸을 두고 다투지 않게 한다
+const HALL = 'sample-studio_hall';
+const HALL_DAY_BY_PROJECT: Record<string, number> = {
+  'mobile-chrome': 2,
+  'mobile-safari': 3,
+  desktop: 4,
+};
+
+const FAKE_TURNSTILE = `
+window.turnstile = {
+  render: function (_el, options) { window.__turnstileCallback = options.callback; return 'w1'; },
+  execute: function () { setTimeout(function () { window.__turnstileCallback('XXXX.DUMMY.TOKEN.XXXX'); }, 0); },
+  reset: function () {},
+  remove: function () {},
+};`;
+
+const randomDigits = (length: number) =>
+  Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
+
+test.describe('사장님 아트홀 승인', () => {
+  test('손님이 보낸 문의를 사장님이 승인하면 손님 화면에서 그 시간과 정리 시간이 막힌다', async ({
+    page,
+  }, testInfo) => {
+    // 준비: 손님이 아트홀 2시간을 문의한다
+    await page.route('https://challenges.cloudflare.com/turnstile/**', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),
+    );
+    const guestName = `승인${randomDigits(4)}`;
+    await page.goto(`/rooms/${HALL}/time`);
+    await page
+      .getByRole('button', { name: /요일$/ })
+      .nth(HALL_DAY_BY_PROJECT[testInfo.project.name] ?? 4)
+      .click();
+    const grid = page.getByRole('group', { name: '시간칸' });
+    // 고른 날짜의 칸이 다 그려질 때까지 기다린다
+    await expect(grid).toHaveAttribute('aria-busy', 'false');
+    await expect(grid.getByRole('button').first()).toBeVisible();
+    // 2시간 + 정리 1시간이 들어가게, 빈 칸이 셋 이어지는 첫 자리를 고른다
+    const free = await grid.getByRole('button', { disabled: false }).allTextContents();
+    const hours = free.map((text) => Number(/(\d+):00/.exec(text)?.[1]));
+    const from = hours.find((h) => hours.includes(h + 1) && hours.includes(h + 2));
+    expect(from, '그날 아트홀에 3시간 이어진 빈 칸이 있어야 한다').toBeDefined();
+    const start = String(from).padStart(2, '0');
+    const next = String(Number(from) + 1).padStart(2, '0');
+    await grid.getByRole('button', { name: `${start}:00`, exact: true }).click();
+    await grid.getByRole('button', { name: `${next}:00`, exact: true }).click();
+    const date = /date=([\d-]+)/.exec(page.url())?.[1];
+    await page.getByRole('button', { name: '2시간 문의하기' }).click();
+    await page.getByLabel('이용 목적').fill('승인 흐름 확인');
+    await page.getByLabel('인원').fill('10');
+    await page.getByLabel('이름').fill(guestName);
+    await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${randomDigits(4)}`);
+    await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('button', { name: '문의 보내기' }).click();
+    await expect(page.getByRole('heading', { name: '문의를 보냈어요' })).toBeVisible();
+
+    // 실행: 사장님이 그 문의를 열어 희망값 그대로 승인한다
+    await page.goto('/admin/inquiries');
+    await page
+      .getByRole('list', { name: '아트홀 문의 목록' })
+      .getByRole('link', { name: new RegExp(guestName) })
+      .click();
+    await page.getByRole('button', { name: /^승인 · / }).click();
+    await expect(page.getByRole('heading', { name: '승인했어요' })).toBeVisible();
+
+    // 확인: 손님 화면에서 고른 시간은 입금 대기("예약 중"), 끝난 뒤 정리 시간도 막힌다
+    await page.goto(`/rooms/${HALL}/time?date=${date}`);
+    const after = page.getByRole('group', { name: '시간칸' });
+    await expect(after.getByRole('button', { name: `${start}:00 예약 중` })).toBeVisible();
+    await expect(after.getByRole('button', { name: `${next}:00 예약 중` })).toBeVisible();
+    const cleanup = String(Number(from) + 2).padStart(2, '0');
+    await expect(after.getByRole('button', { name: new RegExp(`^${cleanup}:00 `) })).toBeDisabled();
+  });
+});

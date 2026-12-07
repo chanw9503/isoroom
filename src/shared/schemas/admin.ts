@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-import { ACTORS, BOOKING_SOURCES, BOOKING_STATUSES } from '../constants/booking-status';
+import {
+  ACTORS,
+  BOOKING_SOURCES,
+  BOOKING_STATUSES,
+  INQUIRY_STATUSES,
+} from '../constants/booking-status';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const hoursSchema = z.array(z.number().int()).min(1).max(12);
@@ -82,6 +87,13 @@ export const approveInquiryBodySchema = z.strictObject({
 
 export type ApproveInquiryBody = z.infer<typeof approveInquiryBodySchema>;
 
+/** 승인 응답: 만들어진 입금 대기 예약 + 손님에게 보낼 안내 문장에 쓸 입금 계좌 */
+export const approvedInquirySchema = adminBookingSchema.extend({
+  payment: z.object({ bankName: z.string(), bankAccount: z.string(), bankHolder: z.string() }),
+});
+
+export type ApprovedInquiry = z.infer<typeof approvedInquirySchema>;
+
 /** 아트홀 문의 거절. 이유는 손님 안내 메일에 들어간다. */
 export const rejectInquiryBodySchema = z.strictObject({
   reason: z.string().trim().min(1).max(500),
@@ -91,3 +103,30 @@ export type RejectInquiryBody = z.infer<typeof rejectInquiryBodySchema>;
 
 /** 지금 들어온 사장님 (Access가 확인한 이메일) */
 export const adminMeSchema = z.object({ email: z.string() });
+
+/** 사장님 화면의 아트홀 문의 한 줄. 개인정보를 지운 문의는 이름·연락처·이메일이 null. 승인한 문의에는 만들어진 예약 */
+export const adminInquirySchema = z.object({
+  id: z.string(),
+  roomId: z.string(),
+  roomName: z.string(),
+  desiredDate: z.string(),
+  desiredStartHour: z.number().int(),
+  desiredEndHour: z.number().int(),
+  purpose: z.string(),
+  headcount: z.number().int(),
+  equipmentNote: z.string().nullable(),
+  customerName: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  status: z.enum(INQUIRY_STATUSES),
+  rejectReason: z.string().nullable(),
+  decidedAt: z.number().int().nullable(),
+  createdAt: z.number().int(),
+  booking: adminBookingSchema.nullable(),
+});
+
+export type AdminInquiry = z.infer<typeof adminInquirySchema>;
+
+export const adminInquiryListQuerySchema = z.strictObject({ status: z.enum(INQUIRY_STATUSES) });
+
+export const adminInquiryListSchema = z.object({ inquiries: z.array(adminInquirySchema) });

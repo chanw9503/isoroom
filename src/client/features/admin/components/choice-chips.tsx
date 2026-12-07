@@ -14,6 +14,8 @@ export type ChoiceChipsProps<T extends string> = {
   onChange: (value: T) => void;
   /** 이미 고른 알약을 다시 눌렀을 때 (예: 고른 날짜의 달력을 다시 열기) */
   onReselect?: (value: T) => void;
+  /** 제목을 화면에서 숨기고 읽기 프로그램에만 들려준다 (아트홀 문의 거르기처럼 뜻이 뻔할 때) */
+  isLabelHidden?: boolean;
 };
 
 /**
@@ -26,11 +28,15 @@ export function ChoiceChips<T extends string>({
   value,
   onChange,
   onReselect,
+  isLabelHidden = false,
 }: ChoiceChipsProps<T>) {
   const labelId = useId();
   return (
     <div>
-      <div id={labelId} className="mb-1.5 text-caption text-ink-muted">
+      <div
+        id={labelId}
+        className={isLabelHidden ? 'sr-only' : 'mb-1.5 text-caption text-ink-muted'}
+      >
         {label}
       </div>
       <RadioGroup

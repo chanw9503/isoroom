@@ -7,6 +7,8 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { INQUIRY_STATUSES, type InquiryStatus } from '@shared/constants/booking-status';
+
 import { HomePage } from './routes/home-page';
 import { NotFoundPage } from './routes/not-found-page';
 import { RootLayout } from './routes/root-layout';
@@ -123,15 +125,21 @@ const adminPendingRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/admin-pending-page'), 'AdminPendingPage'),
 });
 
-const adminSoon = <TPath extends string>(path: TPath, title: string) =>
-  createRoute({
-    getParentRoute: () => adminRoute,
-    path,
-    component: lazyRouteComponent(async () => {
-      const { AdminSoonPage } = await import('./routes/admin-soon-page');
-      return { Page: () => <AdminSoonPage title={title} /> };
-    }, 'Page'),
-  });
+/** 아트홀 문의: 거르기(`?status=`)와 연 문의(`?selected=`) */
+type AdminInquiriesSearch = { status?: InquiryStatus; selected?: string };
+
+const adminInquiriesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/inquiries',
+  validateSearch: (search: Record<string, unknown>): AdminInquiriesSearch => ({
+    status: INQUIRY_STATUSES.find((s) => s === search.status),
+    selected: typeof search.selected === 'string' ? search.selected : undefined,
+  }),
+  component: lazyRouteComponent(
+    () => import('./routes/admin-inquiries-page'),
+    'AdminInquiriesPage',
+  ),
+});
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
@@ -141,11 +149,7 @@ const routeTree = rootRoute.addChildren([
   roomInquiryRoute,
   bookingRoute,
   myBookingsRoute,
-  adminRoute.addChildren([
-    adminBookingsRoute,
-    adminPendingRoute,
-    adminSoon('/inquiries', '아트홀 문의'),
-  ]),
+  adminRoute.addChildren([adminBookingsRoute, adminPendingRoute, adminInquiriesRoute]),
 ]);
 
 export function createAppRouter(

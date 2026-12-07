@@ -2,16 +2,16 @@
 
 새 세션은 이 문서를 먼저 읽고, 그다음 [CLAUDE.md](../CLAUDE.md)의 "먼저 읽을 것"을 따른다. 세션이 끝날 때마다 이 문서를 새 상태로 고쳐 쓴다 (기록은 git에 남는다).
 
-- 마지막 갱신: 2026-12-07, M4 PR 3(빠른 입력) 올린 뒤 (병합 대기)
-- main: `c41b61c` (PR #68 병합, M4 PR 2)
+- 마지막 갱신: 2026-12-07, M4 PR 4(아트홀 승인) 올린 뒤 (병합 대기)
+- main: `0ebea11` (PR #70 병합, M4 PR 3)
 
 ## 한눈에 보기
 
-- **지금:** M4 사장님 화면. 계획 [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)의 PR 4개 중 PR 1(#67)·PR 2(#68)는 main에 있다. 디자인 리뷰 반영 PR #69(테두리 색 ADR 32 포함)와 PR 3 빠른 입력(#65)이 병합을 기다린다. **#69를 먼저 병합**한다 (빠른 입력 브랜치가 그 위에 있다).
+- **지금:** M4 사장님 화면. 계획 [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md)의 PR 4개 중 PR 1(#67)·PR 2(#68)·PR 3(#70)과 테두리 색 PR(#69, ADR 32)은 main에 있다. PR 4 아트홀 승인(#66)이 병합을 기다린다. DB 변경 없음.
 - **사장님 주소 결정 (ADR 31):** 같은 코드를 `isoroom-admin` Worker로 한 번 더 배포하고 그 Worker 전체를 Cloudflare Access로 잠근다. 관리자 API는 `ADMIN_ENABLED=1`인 사장님 Worker에서만 열린다.
-- **디자인 리뷰를 받으며 진행 (사용자 요청):** 시안 → `design:design-critique`·`design:accessibility-review` 리뷰(새 에이전트, 내 결론을 주지 않고) → 시안 고침 → 만든 화면 스크린샷으로 다시 리뷰 → 반영. 시안은 캔버스 아티팩트 4-x번, 생성 스크립트는 세션 임시 폴더라 남지 않으니 필요하면 다시 만든다.
-- **PR 3로 되는 것:** 메뉴의 "빠른 입력"(화면을 옮기지 않고 창), PC 예약 화면 오른쪽 위 버튼, PC 주간 표 칸의 "+"(그 날짜·방이 골라진 채)로 연다. 오늘·최근에 쓴 방·네이버가 기본. 아트홀은 빠짐(문의 승인으로). 지금 시각이 든 칸부터, 60일까지. 찬 칸을 누르면 출처·이름·상태 안내. 저장 중 웹 예약이 먼저 들어오면(`SLOT_TAKEN`) 창을 연 채 칸을 새로 받는다.
-- **다음:** #69 → PR 3 병합 → 사람이 사장님 Worker와 Access 설정(아직이면) → PR 4 아트홀 승인(#66, 같은 방식으로 시안·리뷰 먼저).
+- **디자인 리뷰를 받으며 진행 (사용자 요청):** 시안 → `design:design-critique`·`design:accessibility-review` 리뷰(새 에이전트, 내 결론을 주지 않고) → 시안 고침 → 만든 화면 스크린샷으로 다시 리뷰 → 반영. 시안은 캔버스 아티팩트 4-x번, 만든 화면 사진은 프로젝트 파일 `isoroom/screens/m4/pr4/built/`.
+- **PR 4로 되는 것:** 메뉴 "아트홀"(접수 건수 표시) → 접수·승인·거절 거르기 → 문의를 열면 희망 날짜·시간과 금액(요금 × 시간)이 채워진 승인 폼. 끝난 뒤 1시간은 빗금 "정리 시간", 다른 예약과 겹치면 "겹침"과 이유, 승인 막힘. 승인하면 손님에게 보낼 안내 문장(계좌·입금자명·기한·예약번호)과 "안내 복사"·"문자로 보내기". 거절은 이유가 있어야 보냄(지금은 손님에게 자동으로 가지 않음, 메일은 M5). 서버는 `GET /api/admin/inquiries?status=`를 더했고, 승인 응답에 입금 계좌(`payment`)를 함께 준다.
+- **다음:** PR 4 병합 → 사람이 사장님 Worker와 Access 설정(아직이면) → 폰으로 입금 확인·빠른 입력·아트홀 승인 한 번씩 (M4 완료 기준) → 에픽 #5 닫기 → M5 메일.
 - **확인:** 로컬은 `pnpm dev` 뒤 `http://localhost:5173/admin` (`.dev.vars`의 `ADMIN_AUTH_BYPASS=local`). 운영은 사장님 Worker 주소에서 이메일 코드로 로그인한 뒤 같은 화면.
 - **주의:** M3 실제 기기 확인(사람)은 아직이다. 아래 "사람이 할 일" 참고.
 
@@ -56,7 +56,7 @@
 | 디자인 시스템 (토큰, 브랜드 북, 부품 미리보기 14개) | https://claude.ai/artifact/VdCg2kMPNtnFWxUMvvGERK |
 | 시안 캔버스 (예약 흐름, M2 PR 2·3 시안 포함) | https://claude.ai/artifact/TaxTondPAKRA333d7cXuQp |
 | M4 계획 (PR 4개, 테스트 목록) | [2026-12-07-m4-owner-admin](superpowers/plans/2026-12-07-m4-owner-admin.md) |
-| M4 사장님 화면 시안 (폰 A1~A6, PC B1~B2) | 시안 캔버스의 "M4 사장님 화면 (시안)" |
+| M4 사장님 화면 시안 (폰 A1~A6·C1~C4, PC B1~B4) | 시안 캔버스의 "M4 사장님 화면 (시안)" |
 | M3 계획 (PR 3개, 테스트 목록) | [2026-12-07-m3-room-3d](superpowers/plans/2026-12-07-m3-room-3d.md) |
 | M3 3D 시안 (실제로 돌아가는 샘플 방 6개) | https://claude.ai/artifact/SYC3f87rrAwePQLFoiuAQe |
 | M2 계획 (PR 3개, 테스트 목록) | [2026-12-06-m2-guest-booking](superpowers/plans/2026-12-06-m2-guest-booking.md) |
@@ -102,5 +102,6 @@
 - 사장님 화면 테스트에서 확인 창(`alertdialog`)이 떠 있으면 뒤 화면은 보조 기술에서 가려진다. 뒤의 줄을 찾으려면 `{ hidden: true }`.
 - 사장님 Worker 설정은 `env.admin`에 있고 위쪽 값을 물려받지 않는다 (`vars`, D1 다시 적음). `scripts/wrangler-config.test.ts`가 지킨다.
 - **로컬에서는 예약 신청·문의 흐름 테스트(e2e)가 제출 단계에서 실패한다.** 이 작업 공간에서 서버가 Turnstile 확인 주소에 닿지 못하기 때문이다 (화면에 "잠시 후 다시 시도해 주세요."). CI에서는 통과한다. 실패 원인이 이것인지는 `test-results/*/error-context.md`로 확인한다.
+- 같은 손님(연락처)에게 입금 대기 예약이 있으면 아트홀 승인도 `PENDING_LIMIT`로 막힌다. 로컬에서 승인 화면을 여러 번 찍을 때는 문의마다 연락처를 다르게 넣는다.
 - 흐름 테스트(`tests/e2e/`)는 `src/shared`를 import할 수 없다 (tsconfig.node 범위 밖). 날짜는 화면의 주 띠에서 고른다.
 - React Compiler 린트: `form.watch` 대신 `useEffect` 안의 `form.subscribe`. 렌더 중 ref 읽기 금지. 쿼리 키에 쓰는 값은 모두 키에 넣는다(토큰 포함).

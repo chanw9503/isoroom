@@ -1,7 +1,7 @@
-import { and, eq, exists, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, isNotNull, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
-import { bookings, inquiries, messages, slots } from '../db/schema';
+import { bookings, inquiries, messages, rooms, slots } from '../db/schema';
 import { eventsFor, expireStaleStatements, guestMailsFor } from './bookings';
 
 type NewInquiry = typeof inquiries.$inferInsert & { id: string; studioId: string; email: string };
@@ -49,6 +49,21 @@ export async function findInquiry(db: Db, studioId: string, inquiryId: string) {
     .from(inquiries)
     .where(and(eq(inquiries.studioId, studioId), eq(inquiries.id, inquiryId)));
   return row;
+}
+
+/** 이 업체의 한 상태 문의 전부와 방 이름, 승인으로 생긴 예약 (최근 접수순) */
+export async function findInquiriesWithBooking(
+  db: Db,
+  studioId: string,
+  status: (typeof inquiries.$inferSelect)['status'],
+) {
+  return db
+    .select({ inquiry: inquiries, roomName: rooms.name, booking: bookings })
+    .from(inquiries)
+    .innerJoin(rooms, and(eq(rooms.id, inquiries.roomId), eq(rooms.studioId, studioId)))
+    .leftJoin(bookings, and(eq(bookings.inquiryId, inquiries.id), eq(bookings.studioId, studioId)))
+    .where(and(eq(inquiries.studioId, studioId), eq(inquiries.status, status)))
+    .orderBy(desc(inquiries.createdAt), desc(inquiries.id));
 }
 
 type Decision = { studioId: string; inquiryId: string; ownerEmail: string; now: number };

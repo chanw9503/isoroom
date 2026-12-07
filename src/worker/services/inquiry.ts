@@ -1,4 +1,5 @@
-import type { AdminBooking } from '@shared/schemas/admin';
+import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
+import type { InquiryStatus } from '@shared/constants/booking-status';
 import { payerName } from '@shared/payer-name';
 import { normalizePhone } from '@shared/phone';
 import { slotStartAt, type Clock } from '@shared/time/kst';
@@ -12,6 +13,7 @@ import {
   approveInquiryStatements,
   createInquiryStatements,
   findInquiry,
+  findInquiriesWithBooking,
   findInquiryByIdempotencyKey,
   rejectInquiryStatements,
 } from '../repositories/inquiries';
@@ -149,7 +151,7 @@ export async function approveInquiry(
   db: Db,
   clock: Clock,
   input: ApproveInquiryInput,
-): Promise<AdminBooking> {
+): Promise<ApprovedInquiry> {
   if (!input.tokenSecret) throw new AppError('INTERNAL');
   const inquiry = await findInquiry(db, input.studioId, input.inquiryId);
   if (!inquiry) throw new AppError('NOT_FOUND');
@@ -164,6 +166,14 @@ export async function approveInquiry(
   if (!inquiry.customerName || !inquiry.phoneNormalized || !inquiry.email) {
     throw new AppError('INVALID_STATE');
   }
+  const studio = await findStudio(db, input.studioId);
+  // 이 서버가 맡은 업체가 장부에 없으면 설정 실수다
+  if (!studio) throw new AppError('INTERNAL');
+  const payment = {
+    bankName: studio.bankName,
+    bankAccount: studio.bankAccount,
+    bankHolder: studio.bankHolder,
+  };
 
   const { customerName, phoneNormalized } = inquiry;
   return saveWithFreshCode(async (code) => {
@@ -194,7 +204,7 @@ export async function approveInquiry(
     if (changesOf(results.at(-1)) === 0) throw new AppError('INVALID_STATE');
     const created = await findBookingByIdWithRoom(db, input.studioId, id);
     if (!created) throw new AppError('INTERNAL');
-    return toAdminBooking(created.booking, created.roomName, now);
+    return { ...toAdminBooking(created.booking, created.roomName, now), payment };
   });
 }
 
@@ -215,4 +225,33 @@ export async function rejectInquiry(
   }
   if (changesOf(results.at(-1)) === 0) throw new AppError('INVALID_STATE');
   return { inquiryId: inquiry.id, status: 'rejected' };
+}
+
+/** 사장님 아트홀 문의 목록 (한 상태, 최근 접수순). 읽기만 하고 판정하지 않는다 */
+export async function listInquiries(
+  db: Db,
+  clock: Clock,
+  { studioId, status }: { studioId: string; status: InquiryStatus },
+): Promise<AdminInquiry[]> {
+  const rows = await findInquiriesWithBooking(db, studioId, status);
+  const now = clock.now();
+  return rows.map(({ inquiry, roomName, booking }) => ({
+    id: inquiry.id,
+    roomId: inquiry.roomId,
+    roomName,
+    desiredDate: inquiry.desiredDate,
+    desiredStartHour: inquiry.desiredStartHour,
+    desiredEndHour: inquiry.desiredEndHour,
+    purpose: inquiry.purpose,
+    headcount: inquiry.headcount,
+    equipmentNote: inquiry.equipmentNote,
+    customerName: inquiry.customerName,
+    phone: inquiry.phoneNormalized,
+    email: inquiry.email,
+    status: inquiry.status,
+    rejectReason: inquiry.rejectReason,
+    decidedAt: inquiry.decidedAt,
+    createdAt: inquiry.createdAt,
+    booking: booking ? toAdminBooking(booking, roomName, now) : null,
+  }));
 }

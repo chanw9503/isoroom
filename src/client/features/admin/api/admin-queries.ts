@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import type { AdminBooking, AdminBookingDetail } from '@shared/schemas/admin';
+import type { InquiryStatus } from '@shared/constants/booking-status';
+import type { AdminBooking, AdminBookingDetail, AdminInquiry } from '@shared/schemas/admin';
 import type { KstDate } from '@shared/time/kst';
 
 import { api, parseResponse } from '@client/api/api-client';
@@ -50,5 +51,17 @@ export const adminQueries = {
       queryFn: () =>
         parseResponse<AdminBookingDetail>(api.api.admin.bookings[':id'].$get({ param: { id } })),
       staleTime: ADMIN_STALE_MS,
+    }),
+  inquiries: () => [...adminQueries.all(), 'inquiries'] as const,
+  /** 아트홀 문의 (한 상태, 최근 접수순). 메뉴의 접수 건수도 이것으로 센다 */
+  inquiriesByStatus: (status: InquiryStatus) =>
+    queryOptions({
+      queryKey: [...adminQueries.inquiries(), { status }] as const,
+      queryFn: () =>
+        parseResponse<{ inquiries: AdminInquiry[] }>(
+          api.api.admin.inquiries.$get({ query: { status } }),
+        ),
+      staleTime: ADMIN_STALE_MS,
+      refetchInterval: ADMIN_REFRESH_MS,
     }),
 };

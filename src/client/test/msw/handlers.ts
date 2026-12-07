@@ -3,7 +3,12 @@ import { http, HttpResponse } from 'msw';
 import type { ErrorCode } from '@shared/errors/error-codes';
 import type { ProblemDetails } from '@shared/errors/problem-details';
 import type { Availability } from '@shared/schemas/availability';
-import type { AdminBooking, AdminBookingDetail } from '@shared/schemas/admin';
+import type {
+  AdminBooking,
+  AdminBookingDetail,
+  AdminInquiry,
+  ApprovedInquiry,
+} from '@shared/schemas/admin';
 import type { BookingPublic, BookingView } from '@shared/schemas/booking';
 import { slotStartAt } from '@shared/time/kst';
 import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
@@ -172,6 +177,74 @@ export function adminDetailOf(booking: AdminBooking): AdminBookingDetail {
   };
 }
 
+/** 사장님 화면의 아트홀 문의 (기본: 정유나, 12/12(토) 15~17시 희망, 12/6 21:10 접수) */
+export function adminInquiryOf(over: Partial<AdminInquiry> = {}): AdminInquiry {
+  return {
+    id: 'inq-1',
+    roomId: 'hall',
+    roomName: '아트홀',
+    desiredDate: '2026-12-12',
+    desiredStartHour: 15,
+    desiredEndHour: 17,
+    purpose: '피아노 트리오 연주회 리허설',
+    headcount: 12,
+    equipmentNote: '그랜드 피아노, 보면대 3개',
+    customerName: '정유나',
+    phone: '01034560917',
+    email: 'yuna@example.com',
+    status: 'open',
+    rejectReason: null,
+    decidedAt: null,
+    createdAt: slotStartAt('2026-12-06', 21) + 10 * 60_000,
+    booking: null,
+    ...over,
+  };
+}
+
+/** 접수된 문의 둘: 정유나(12/12 15~17시), 오세훈(12/19 13~16시) */
+export const TEST_ADMIN_INQUIRIES: AdminInquiry[] = [
+  adminInquiryOf(),
+  adminInquiryOf({
+    id: 'inq-2',
+    desiredDate: '2026-12-19',
+    desiredStartHour: 13,
+    desiredEndHour: 16,
+    purpose: '합창단 정기 연습',
+    headcount: 30,
+    equipmentNote: null,
+    customerName: '오세훈',
+    phone: '01055550202',
+    email: 'se@example.com',
+    createdAt: slotStartAt('2026-12-07', 10) + 20 * 60_000,
+  }),
+];
+
+/** 승인 응답: 만들어진 입금 대기 예약 + 입금 계좌 */
+export function approvedInquiryOf(
+  inquiry: AdminInquiry,
+  body: { date: string; hours: number[]; amount: number },
+): ApprovedInquiry {
+  return {
+    ...adminBookingOf({
+      id: `bk-${inquiry.id}`,
+      code: '20261290',
+      roomId: inquiry.roomId,
+      roomName: inquiry.roomName,
+      date: body.date,
+      startHour: body.hours[0] ?? 0,
+      endHour: (body.hours.at(-1) ?? 0) + 1,
+      customerName: inquiry.customerName,
+      phone: inquiry.phone,
+      email: inquiry.email,
+      payerName: `${inquiry.customerName ?? ''}1290`,
+      headcount: inquiry.headcount,
+      amount: body.amount,
+      depositDeadlineAt: slotStartAt('2026-12-07', 14) + 20 * 60_000,
+    }),
+    payment: { bankName: '테스트은행', bankAccount: '000-00-000000', bankHolder: '테스트 예금주' },
+  };
+}
+
 export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDetails> {
   return HttpResponse.json(
     { type: 'about:blank', title: code, status, code, requestId: 'req-test' },
@@ -233,6 +306,24 @@ export const handlers = [
     const booking = TEST_ADMIN_BOOKINGS.find((b) => b.id === params.id);
     return booking ? HttpResponse.json(adminDetailOf(booking)) : problem(404, 'NOT_FOUND');
   }),
+  http.get('/api/admin/inquiries', ({ request }) => {
+    const status = new URL(request.url).searchParams.get('status');
+    return HttpResponse.json({
+      inquiries: TEST_ADMIN_INQUIRIES.filter((i) => i.status === status),
+    });
+  }),
+  http.post('/api/admin/inquiries/:id/approve', async ({ params, request }) => {
+    const inquiry = TEST_ADMIN_INQUIRIES.find((i) => i.id === params.id);
+    const body = (await request.json()) as { date: string; hours: number[]; amount: number };
+    return inquiry
+      ? HttpResponse.json(approvedInquiryOf(inquiry, body))
+      : problem(404, 'NOT_FOUND');
+  }),
+  http.post('/api/admin/inquiries/:id/reject', ({ params }) =>
+    TEST_ADMIN_INQUIRIES.some((i) => i.id === params.id)
+      ? HttpResponse.json({ inquiryId: params.id, status: 'rejected' })
+      : problem(404, 'NOT_FOUND'),
+  ),
   http.get('/api/bookings/:code', ({ params, request }) =>
     params.code === TEST_BOOKING_VIEW.code && request.headers.get('X-Booking-Token') === 'tok'
       ? HttpResponse.json(TEST_BOOKING_VIEW)

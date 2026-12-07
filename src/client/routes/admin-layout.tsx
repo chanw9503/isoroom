@@ -25,8 +25,11 @@ export function AdminLayout() {
   const openQuick = useQuickBookingStore((s) => s.open);
   // 메뉴의 입금 대기 건수. 로그인을 확인한 뒤에만 묻는다
   const pending = useQuery({ ...adminQueries.pending(), enabled: me.isSuccess });
+  // 메뉴의 아트홀 접수 건수
+  const inquiries = useQuery({ ...adminQueries.inquiriesByStatus('open'), enabled: me.isSuccess });
   const counts = {
     '/admin/pending': pending.data ? livePending(pending.data.bookings, now).length : 0,
+    '/admin/inquiries': inquiries.data?.inquiries.length ?? 0,
   };
 
   if (me.error instanceof ApiError && me.error.code === 'UNAUTHENTICATED') {
