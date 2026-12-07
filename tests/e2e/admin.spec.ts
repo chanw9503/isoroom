@@ -11,13 +11,12 @@ test.describe('사장님 화면', () => {
     await page.goto('/admin');
     const menu = page.getByRole('navigation', { name: '사장님 메뉴' });
 
-    // 확인: 폰은 그날 목록(주 띠), PC는 주간 표
-    await expect(page.getByRole('heading', { name: '예약', level: 1 })).toBeVisible();
-    if (isMobile) {
-      await expect(page.getByRole('button', { name: /요일$/ }).first()).toBeVisible();
-    } else {
-      await expect(page.getByRole('table')).toBeVisible();
-    }
+    // 확인: 폰·PC 모두 방 × 시간 예약판 (ADR 33). 폰은 옆으로 밀어 보고, PC는 판 위에 빠른 입력 버튼이 있다
+    await expect(page.getByRole('heading', { name: '예약', level: 1 })).toBeAttached();
+    await expect(page.getByRole('grid', { name: /방별 시간표/ })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: '빠른 입력' })).toBeVisible({
+      visible: !isMobile,
+    });
 
     // 실행: 입금 대기로 갔다가 예약으로 돌아온다
     await menu.getByRole('link', { name: '입금 대기' }).click();

@@ -58,7 +58,9 @@ export function QuickBookingForm({ preset, onDone }: QuickBookingFormProps) {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [roomChoice, setRoomChoice] = useState<string | null>(preset.roomId ?? null);
   const [recentRoom] = useState(readRecentRoom);
-  const [range, setRange] = useState<HourRange | null>(null);
+  const [range, setRange] = useState<HourRange | null>(
+    preset.hour === undefined ? null : { from: preset.hour, to: preset.hour + 1 },
+  );
   const [source, setSource] = useState<QuickSource>('naver');
   const [name, setName] = useState('');
   const [memo, setMemo] = useState('');

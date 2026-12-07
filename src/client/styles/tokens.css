@@ -37,6 +37,7 @@
   --color-status-open-ink: #2a7350; /* 가능 (관리자 표 등에서 글자로) */
   --color-status-held-ink: #8c580d; /* 예약 중 / 입금 대기 */
   --color-status-held-bg: #fbf3e4;
+  --color-status-held-edge: #b07a1f; /* 입금 대기 막대 테두리 (흰 바탕 3.7:1, ADR 33) */
   --color-status-busy-ink: #66635e; /* 예약됨 */
   --color-status-busy-bg: #f2f1ef;
 
