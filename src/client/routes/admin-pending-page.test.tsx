@@ -202,7 +202,8 @@ describe('사장님 입금 대기', () => {
     // 확인: 응답 전에는 그대로 있고, 두 번 눌러도 한 번만 간다
     await userEvent.click(confirm);
     expect(calls.confirm).toEqual(['bk-1']);
-    expect(screen.getByRole('listitem', { name: '김하늘1234' })).toBeInTheDocument();
+    // 확인 창이 떠 있는 동안 뒤 화면은 보조 기술에서 가려지므로 hidden까지 찾는다
+    expect(screen.getByRole('listitem', { name: '김하늘1234', hidden: true })).toBeInTheDocument();
 
     // 실행: 서버가 성공을 돌려준다 (다시 받은 목록에는 없음)
     server.use(
