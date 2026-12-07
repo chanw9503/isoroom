@@ -36,6 +36,15 @@ const STATUS_OPTIONS = [
 ] as const satisfies readonly { value: QuickStatus; label: string }[];
 type DateChoice = 'today' | 'tomorrow' | 'other';
 
+/** 입금 대기 저장을 서버가 막았을 때 창 안에 띄우는 사장님용 안내 */
+type PendingNotice = 'PENDING_LIMIT' | 'BOOKING_CLOSED';
+const PENDING_NOTICE: Record<PendingNotice, string> = {
+  PENDING_LIMIT:
+    '이 번호로 입금 대기 중인 예약이 이미 있어요. 확정하거나 취소한 뒤 다시 저장해 주세요.',
+  BOOKING_CLOSED: `시작 ${POLICY.paymentBeforeStartMinutes}분 전이 지나 입금 대기로는 저장할 수 없어요. 입금을 받았다면 확정으로 저장해 주세요.`,
+};
+const isPendingNotice = (code: string): code is PendingNotice => code in PENDING_NOTICE;
+
 const SOURCE_OPTIONS = QUICK_SOURCES.map((value) => ({ value, label: SOURCE_LABEL[value] }));
 
 export type QuickEntryFormProps = {
@@ -63,6 +72,8 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   const isPending = status === 'pending_payment';
   const [memo, setMemo] = useState('');
   const [slotTaken, setSlotTaken] = useState<QuickDraft | null>(null);
+  const [notice, setNotice] = useState<PendingNotice | null>(null);
+  const [isPhoneInvalid, setIsPhoneInvalid] = useState(false);
   const isSubmitting = useRef(false);
   const slotTakenRef = useRef<HTMLDivElement>(null);
 
@@ -124,6 +135,8 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   function handleSave() {
     if (!room || !draft || isSubmitting.current) return;
     isSubmitting.current = true;
+    setNotice(null);
+    setIsPhoneInvalid(false);
     const picked = draft;
     const trimmedName = name.trim();
     const trimmedMemo = memo.trim();
@@ -147,7 +160,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
           );
         },
         onError: (error) => {
-          if (error instanceof ApiError && error.code === 'SLOT_TAKEN') setSlotTaken(picked);
+          if (!(error instanceof ApiError)) return;
+          if (error.code === 'SLOT_TAKEN') setSlotTaken(picked);
+          else if (isPendingNotice(error.code)) setNotice(error.code);
+          else if (error.code === 'VALIDATION' && error.fields?.phone) setIsPhoneInvalid(true);
         },
         onSettled: () => {
           isSubmitting.current = false;
@@ -340,13 +356,15 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
             <ChoiceChips
               label="입금"
               value={status}
-              onChange={setStatus}
+              onChange={(next) => {
+                setStatus(next);
+                setNotice(null);
+              }}
               options={STATUS_OPTIONS}
             />
             {isPending && (
               <p className="mt-1.5 text-caption text-ink-muted">
-                {POLICY.paymentWindowMinutes / 60}시간 안에(늦어도 시작{' '}
-                {POLICY.paymentBeforeStartMinutes}분 전까지) 입금 확인이 없으면 자동으로 취소돼요.
+                {POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면 자동 취소돼요.
               </p>
             )}
           </div>
@@ -358,21 +376,41 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               onChange={setName}
               placeholder="손님 이름"
               maxLength={30}
+              autoComplete="off"
+              required={isPending}
             />
             {isPending ? (
               <QuickTextField
                 label="연락처"
                 type="tel"
                 value={phone}
-                onChange={setPhone}
+                onChange={(next) => {
+                  setPhone(next);
+                  setIsPhoneInvalid(false);
+                }}
                 placeholder="010-0000-0000"
                 maxLength={30}
+                autoComplete="off"
+                required
+                error={isPhoneInvalid ? '연락처를 다시 확인해 주세요' : undefined}
               />
             ) : (
               memoField
             )}
           </div>
           {isPending && memoField}
+          {isPending && !hasPendingFields && (
+            <p className="text-caption text-ink-muted">이름과 연락처를 넣으면 저장할 수 있어요</p>
+          )}
+          {notice && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-danger/8 px-3 py-2.5 text-small font-semibold text-danger"
+            >
+              <CircleAlert aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+              {PENDING_NOTICE[notice]}
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 gap-2 border-t border-rule px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:px-4 lg:pb-3">
           <Dialog.Close
