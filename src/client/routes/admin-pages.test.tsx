@@ -90,7 +90,9 @@ describe('사장님 화면', () => {
 
       // 확인
       const pending = await screen.findByRole('button', { name: /^피아노 1 19:00~21:00 김하늘/ });
-      expect(within(pending).getByText('입금 대기 · 3시간 35분 남음')).toBeInTheDocument();
+      expect(
+        within(pending).getByText('입금 대기 · 3시간 35분 남음 · 18:30까지'),
+      ).toBeInTheDocument();
       const confirmed = screen.getByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
       expect(within(confirmed).getByText('10:00~12:00 · 네이버')).toBeInTheDocument();
     });
