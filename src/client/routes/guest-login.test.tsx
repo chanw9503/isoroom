@@ -99,13 +99,14 @@ function renderAt(url: string, clock: Clock = fixedClock('2026-12-06 13:20')) {
   const router = createAppRouter(queryClient, {
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  return render(
+  const view = render(
     <ClockContext value={clock}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
     </ClockContext>,
   );
+  return Object.assign(view, { queryClient });
 }
 
 /** 움직이는 시계. 화면의 1초 타이머는 가짜 타이머로 돌린다 */
@@ -437,6 +438,71 @@ describe('예약 전 이메일 코드 로그인', () => {
     ).toBeInTheDocument();
     expect(auth.signOuts).toBe(1);
   });
+
+  it('맞는 코드를 적으면 예약 폼 제목으로 포커스가 간다', async () => {
+    // 준비
+    serveAuth();
+    const user = userEvent.setup();
+    renderAt(INFO_URL);
+    const codeInput = await requestCode(user);
+
+    // 실행
+    await user.type(codeInput, '384615');
+
+    // 확인
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: '누구 이름으로 예약할까요?' })).toHaveFocus(),
+    );
+  });
+
+  it('이메일 바꾸기를 누르면 이메일 칸으로 포커스가 간다', async () => {
+    // 준비
+    serveAuth();
+    const user = userEvent.setup();
+    renderAt(INFO_URL);
+    await requestCode(user);
+
+    // 실행
+    await user.click(screen.getByRole('button', { name: '이메일 바꾸기' }));
+
+    // 확인
+    expect(screen.getByLabelText('이메일')).toHaveFocus();
+  });
+
+  it('로그아웃하면 로그인 화면 제목으로 포커스가 가고 이 탭에 남은 예약 입력도 지운다', async () => {
+    // 준비
+    serveAuth({ me: { email: EMAIL, lastGuest: null } });
+    const user = userEvent.setup();
+    renderAt(INFO_URL);
+    await user.type(await screen.findByLabelText('입금자명'), '김하늘');
+
+    // 실행
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    // 확인
+    const heading = await screen.findByRole('heading', {
+      name: '이메일로 시작하고 예약을 이어 가요',
+    });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(useBookingFlowStore.getState().draft.name).toBe('');
+  });
+
+  it('손님 정보를 다시 묻다 실패해도 쓰던 폼은 그대로 남는다', async () => {
+    // 준비
+    serveAuth({ me: { email: EMAIL, lastGuest: null } });
+    const user = userEvent.setup();
+    const { queryClient } = renderAt(INFO_URL);
+    await user.type(await screen.findByLabelText('입금자명'), '김하늘');
+    // 4xx는 다시 시도하지 않아 바로 실패로 끝난다
+    server.use(http.get('/api/me', () => problem(404, 'NOT_FOUND')));
+
+    // 실행
+    await act(() => queryClient.refetchQueries({ queryKey: ['me'] }));
+
+    // 확인
+    expect(screen.getByLabelText('입금자명')).toHaveValue('김하늘');
+    expect(screen.queryByText('로그인 상태를 확인하지 못했어요.')).not.toBeInTheDocument();
+  });
 });
 
 describe('로그인한 손님의 예약자 정보', () => {
@@ -537,5 +603,34 @@ describe('아트홀 문의 전 로그인', () => {
     expect(await screen.findByLabelText('이름')).toHaveValue('김하늘');
     expect(screen.getByLabelText('연락처')).toHaveValue('010-1234-5678');
     expect(screen.getByText(`${EMAIL} 으로 문의해요`)).toBeInTheDocument();
+  });
+
+  it('문의 신청이 401이면 로그인으로 돌아가고 입력 값은 남는다', async () => {
+    // 준비
+    const auth = serveAuth({ me: { email: EMAIL, lastGuest: null } });
+    server.use(
+      http.post('/api/inquiries', () => {
+        auth.me = null;
+        return problem(401, 'UNAUTHENTICATED');
+      }),
+    );
+    const user = userEvent.setup();
+    renderAt(INQUIRY_URL);
+    await user.type(await screen.findByLabelText('이용 목적'), '피아노 독주회 리허설');
+    await user.type(screen.getByLabelText('인원'), '25');
+    await user.type(screen.getByLabelText('이름'), '김하늘');
+    await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
+    await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+
+    // 실행
+    await user.click(screen.getByRole('button', { name: '문의 보내기' }));
+
+    // 확인
+    expect(
+      await screen.findByRole('heading', { name: '이메일로 시작하고 문의를 이어 가요' }),
+    ).toBeInTheDocument();
+    await user.type(await requestCode(user), '384615');
+    expect(await screen.findByLabelText('이용 목적')).toHaveValue('피아노 독주회 리허설');
+    expect(screen.getByLabelText('이름')).toHaveValue('김하늘');
   });
 });
