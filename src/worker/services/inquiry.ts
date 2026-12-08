@@ -74,7 +74,11 @@ export async function createInquiry(
   db: Db,
   clock: Clock,
   input: CreateInquiryInput,
-  { studioId, idempotencyKey }: { studioId: string; idempotencyKey: string },
+  {
+    studioId,
+    idempotencyKey,
+    customerId,
+  }: { studioId: string; idempotencyKey: string; customerId?: string },
 ): Promise<{ inquiryId: string; replayed: boolean }> {
   const phone = normalizePhone(input.phone);
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
@@ -113,6 +117,7 @@ export async function createInquiry(
           email: input.email,
           status: 'open',
           idempotencyKey,
+          customerId,
           createdAt: now,
         },
         ownerEmail: studio.ownerEmail,

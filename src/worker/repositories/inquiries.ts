@@ -152,6 +152,8 @@ export function approveInquiryStatements(
           piiDeletedAt: sql<null>`NULL`.as('pii_deleted_at'),
           createdAt: sql<number>`${now}`.as('created_at'),
           updatedAt: sql<number>`${now}`.as('updated_at'),
+          // 문의한 손님 계정을 예약에도 잇는다 (ADR 38). 표의 마지막 칸이라 마지막에 둔다
+          customerId: inquiries.customerId,
         })
         .from(inquiries)
         .where(openInquiry(input)),

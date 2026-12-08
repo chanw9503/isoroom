@@ -28,8 +28,16 @@
     "STUDIO_ID": "lien-musicstudio",
   },
   // 비밀값은 이름만 적는다. 값은 사람이 Cloudflare에 등록한다 (ADR 0019). 없으면 배포가 멈춘다.
+  // 손님 로그인(ADR 38): BETTER_AUTH_SECRET(세션 서명), RESEND_API_KEY(코드 메일), MAIL_FROM(보내는 주소, 예: 아이소룸 <no-reply@도메인>).
+  // MAIL_FROM은 비밀은 아니지만 도메인이 정해져야 알 수 있어 같이 등록받는다 (빠지면 로그인 코드가 안 나가므로 배포를 멈춘다).
   "secrets": {
-    "required": ["TURNSTILE_SECRET", "BOOKING_TOKEN_SECRET"],
+    "required": [
+      "TURNSTILE_SECRET",
+      "BOOKING_TOKEN_SECRET",
+      "BETTER_AUTH_SECRET",
+      "RESEND_API_KEY",
+      "MAIL_FROM",
+    ],
   },
   "triggers": {
     "crons": ["*/5 * * * *"],

@@ -18,5 +18,7 @@ export type AppEnv = {
     requestId: string;
     /** 관리자 인증(admin-auth)을 통과한 사장님 이메일. /api/admin/* 에서만 있다 (ownerEmailOf로 읽는다) */
     ownerEmail?: string;
+    /** 손님 로그인(requireCustomer)을 통과한 손님 계정 (customerOf로 읽는다) */
+    customer?: { id: string; email: string };
   };
 };

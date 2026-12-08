@@ -120,7 +120,8 @@ export async function createBooking(
     studioId,
     idempotencyKey,
     tokenSecret,
-  }: { studioId: string; idempotencyKey: string; tokenSecret: string },
+    customerId,
+  }: { studioId: string; idempotencyKey: string; tokenSecret: string; customerId?: string },
 ): Promise<CreateBookingResult> {
   // 비밀값이 없으면 설정 실수다. 무작위 토큰으로 대신하지 않는다 (재요청에 같은 링크를 못 줌)
   if (!tokenSecret) throw new AppError('INTERNAL');
@@ -158,6 +159,7 @@ export async function createBooking(
     amount: priceOf(room.hourlyRate, input.hours.length),
     depositDeadlineAt: paymentDeadlineAt(now, slotStartAt(input.date, startHour)),
     idempotencyKey,
+    customerId,
     createdAt: now,
     updatedAt: now,
   };
