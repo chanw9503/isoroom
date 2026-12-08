@@ -28,7 +28,7 @@ describe('로컬 메일함 보기', () => {
 
   it('MAIL_CHANNEL이 local이 아니면 404', async () => {
     // 실행
-    const res = await app.request(LOCAL_URL, {}, env);
+    const res = await app.request(LOCAL_URL, {}, { ...env, MAIL_CHANNEL: undefined });
 
     // 확인
     expect(res.status).toBe(404);
