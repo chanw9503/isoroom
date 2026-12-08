@@ -1,4 +1,4 @@
-import { parseResponse } from '@client/api/api-client';
+import { api, parseResponse } from '@client/api/api-client';
 
 // 손님 로그인 (Better Auth, ADR 38). 서버가 열어 둔 세 주소만 부른다.
 // 이 주소들은 서버 타입(hc)에 길이 없어 fetch로 부르고, 실패는 parseResponse가 ApiError로 바꾼다.
@@ -29,4 +29,9 @@ export function verifyLoginCode(email: string, otp: string) {
 
 export function signOut() {
   return parseResponse<unknown>(postJson(SIGN_OUT, {}));
+}
+
+/** 회원 탈퇴: 계정과 로그인 정보를 지운다. 이미 한 예약은 남는다 (ADR 38) */
+export function deleteAccount() {
+  return parseResponse<void>(api.api.me.$delete());
 }

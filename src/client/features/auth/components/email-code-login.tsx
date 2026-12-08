@@ -9,7 +9,7 @@ import { EmailStep } from './email-step';
 export type EmailCodeLoginProps = {
   purpose: LoginPurpose;
   headingLevel: 'h1' | 'h2';
-  summary: ReactNode;
+  summary?: ReactNode;
 };
 
 /** 이메일 코드 로그인 (ADR 38, 시안 v2). 예약자 정보·문의 자리에 그대로 들어간다 */

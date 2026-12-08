@@ -130,6 +130,12 @@ const policyRefundRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/policy-refund-page'), 'PolicyRefundPage'),
 });
 
+const policyTermsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/policy/terms',
+  component: lazyRouteComponent(() => import('./routes/policy-terms-page'), 'PolicyTermsPage'),
+});
+
 const policyPrivacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/policy/privacy',
@@ -206,6 +212,7 @@ const routeTree = rootRoute.addChildren([
   myBookingsRoute,
   policyRefundRoute,
   policyPrivacyRoute,
+  policyTermsRoute,
   adminRoute.addChildren([
     adminBookingsRoute,
     adminPendingRoute,

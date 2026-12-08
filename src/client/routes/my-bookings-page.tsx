@@ -1,22 +1,29 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, Mail } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 
+import { meQueries } from '../api/queries/me-queries';
 import { SiteFooter } from '../shared/components/site-footer';
 import { SiteHeader } from '../shared/components/site-header';
 import { buttonVariants } from '../shared/ui/button';
+import { CustomerGate } from '../features/auth/components/customer-gate';
+import { WithdrawButton } from '../features/auth/components/withdraw-button';
+import { useBookingFlowStore } from '../features/booking-flow/stores/booking-flow-store';
+import { myBookingQueries } from '../features/booking-status/api/my-booking-queries';
 import { RecentBookingList } from '../features/booking-status/components/recent-booking-list';
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { listRecentBookings } from '../shared/lib/recent-bookings';
 
 /**
- * 내 예약 찾기 (시안 3-3·3-4). 이 기기에 남긴 예약(최근 10건)만 보여 준다.
- * 이름·연락처는 기기에 남기지 않으므로, 다른 기기에서 한 예약은 메일 링크로 연다.
+ * 내 예약 (ADR 38, 시안 D·E). 로그인하면 이 계정으로 한 예약을 어느 기기에서든 본다.
+ * 로그인 전이면 같은 자리에 이메일 코드 로그인과, 이 기기에 남긴 예약(로그인 전에 한 예약)을 보여 준다.
  */
 export function MyBookingsPage() {
   const isDesktop = useIsDesktop();
-  const [bookings] = useState(() => listRecentBookings());
+  const clearDrafts = useBookingFlowStore((state) => state.clearDrafts);
+  const { data: me } = useQuery(meQueries.detail());
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -33,51 +40,75 @@ export function MyBookingsPage() {
           </Link>
         </div>
       )}
-      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-2 pb-8 lg:pt-8">
-        <div>
-          <h1 className="text-page-title font-bold">내 예약</h1>
-          {bookings.length > 0 && (
-            <p className="mt-1.5 text-sub text-ink-sub">
-              이 기기에서 신청한 예약이에요. 눌러서 입금 안내와 상태를 봐요.
-            </p>
-          )}
-        </div>
-
-        {bookings.length > 0 ? (
-          <>
-            <RecentBookingList bookings={bookings} />
-            <p className="text-small text-ink-muted">
-              다른 기기에서 신청했다면 받은 메일의 확인 링크를 열어 주세요.
-            </p>
-            <Link
-              to="/"
-              className={buttonVariants({
-                variant: 'secondary',
-                size: 'cta',
-                className: 'mt-auto',
-              })}
-            >
-              층 지도로 가기
-            </Link>
-          </>
-        ) : (
-          <>
-            <div className="mt-16 flex flex-col items-center gap-2.5 text-center">
-              <span className="flex size-14 items-center justify-center rounded-xl bg-surface">
-                <Mail aria-hidden className="size-6.5 text-ink-muted" />
-              </span>
-              <p className="mt-1.5 text-section font-bold">이 기기에서 신청한 예약이 없어요</p>
-              <p className="text-body text-ink-sub">
-                예약할 때 받은 메일의 확인 링크를 열어 주세요.
-              </p>
+      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-8 px-5 pt-2 pb-8 lg:pt-8">
+        <CustomerGate purpose="내 예약" headingLevel="h1" onSignedOut={clearDrafts}>
+          {({ account }) => (
+            <div className="flex flex-1 flex-col gap-6">
+              <h1 className="text-page-title font-bold">내 예약</h1>
+              {account}
+              <AccountBookings />
+              <WithdrawButton onWithdrawn={clearDrafts} />
             </div>
-            <Link to="/" className={buttonVariants({ size: 'cta', className: 'mt-auto' })}>
-              방 고르러 가기
-            </Link>
-          </>
-        )}
+          )}
+        </CustomerGate>
+        {me === null && <DeviceBookings />}
       </main>
       <SiteFooter studioName={STUDIO_NAME} />
     </div>
+  );
+}
+
+/** 이 계정으로 한 예약. 날짜가 늦은 것부터 */
+function AccountBookings() {
+  const { data, isPending, isError, refetch } = useQuery(myBookingQueries.list());
+
+  if (isPending) {
+    return (
+      <output className="block h-48 animate-pulse rounded-xl bg-surface">
+        <span className="sr-only">예약을 불러오는 중</span>
+      </output>
+    );
+  }
+  if (isError) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <p className="text-sub text-ink-sub">예약을 불러오지 못했어요.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className={buttonVariants({ variant: 'secondary' })}
+        >
+          다시 시도
+        </button>
+      </div>
+    );
+  }
+  if (data.bookings.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-body text-ink-sub">이 계정으로 신청한 예약이 없어요</p>
+        <Link to="/" className={buttonVariants({ size: 'cta' })}>
+          방 고르러 가기
+        </Link>
+      </div>
+    );
+  }
+  return <RecentBookingList bookings={data.bookings} label="이 계정의 예약" />;
+}
+
+/** 로그인 전에 이 기기에서 한 예약 (최근 10건). 이름·연락처는 기기에 남기지 않는다 */
+function DeviceBookings() {
+  const [bookings] = useState(() => listRecentBookings());
+  if (bookings.length === 0) return null;
+  return (
+    <section aria-labelledby="device-bookings" className="flex flex-col gap-3">
+      <h2 id="device-bookings" className="text-section font-bold">
+        이 기기에서 신청한 예약
+      </h2>
+      <RecentBookingList bookings={bookings} label="이 기기의 예약" />
+      <p className="text-small text-ink-muted">
+        다른 기기에서 신청했다면 받은 메일의 확인 링크를 열어 주세요.
+      </p>
+    </section>
   );
 }

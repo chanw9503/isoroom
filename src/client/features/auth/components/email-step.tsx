@@ -11,11 +11,11 @@ import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 import { Button } from '@client/shared/ui/button';
 
-import { PURPOSE_OBJECT, type LoginPurpose } from '../constants';
+import { LOGIN_COPY, type LoginPurpose } from '../constants';
 import type { CodeLogin } from '../hooks/use-code-login';
 
 /** 로그인은 이메일만 받으므로 회원용 개인정보 동의를 받는다 (환불 규정은 예약 폼에서) */
-const LOGIN_AGREEMENTS = ['age', 'memberPrivacy'] as const;
+const LOGIN_AGREEMENTS = ['age', 'terms', 'memberPrivacy'] as const;
 
 /** 예약 신청과 같은 이메일 규칙 */
 const emailSchema = createBookingBodySchema.shape.email;
@@ -24,8 +24,8 @@ export type EmailStepProps = {
   login: CodeLogin;
   purpose: LoginPurpose;
   headingLevel: 'h1' | 'h2';
-  /** 고른 방·시간 요약 (로그인 뒤에도 같은 자리) */
-  summary: ReactNode;
+  /** 고른 방·시간 요약 (로그인 뒤에도 같은 자리). 내 예약에는 없다 */
+  summary?: ReactNode;
 };
 
 function sendErrorMessage(error: ApiError) {
@@ -69,11 +69,9 @@ export function EmailStep({ login, purpose, headingLevel: Heading, summary }: Em
     <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Heading className="text-page-title font-bold text-balance">
-          이메일로 시작하고 {PURPOSE_OBJECT[purpose]} 이어 가요
+          {LOGIN_COPY[purpose].title}
         </Heading>
-        <p className="text-sub text-ink-sub">
-          이메일로 받은 코드만 적으면 돼요. 비밀번호는 없어요.
-        </p>
+        <p className="text-sub text-ink-sub">{LOGIN_COPY[purpose].description}</p>
       </div>
 
       {summary}

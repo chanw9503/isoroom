@@ -40,6 +40,9 @@ export function SiteFooter({ studioName, tone = 'plain' }: SiteFooterProps) {
           <FooterLink to="/policy/refund" isStage={isStage}>
             취소·환불 규정
           </FooterLink>
+          <FooterLink to="/policy/terms" isStage={isStage}>
+            이용약관
+          </FooterLink>
         </nav>
         <button
           type="button"
@@ -95,7 +98,7 @@ function FooterLink({
   isStage,
   children,
 }: {
-  to: '/policy/privacy' | '/policy/refund';
+  to: '/policy/privacy' | '/policy/refund' | '/policy/terms';
   isStrong?: boolean;
   isStage: boolean;
   children: string;

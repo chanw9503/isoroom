@@ -6,7 +6,7 @@ import { cn } from '@client/shared/lib/cn';
 import type { AgreementKey, Agreements } from '../hooks/use-agreements';
 import { InlineAlert } from './inline-alert';
 
-type PolicyPath = '/policy/privacy' | '/policy/refund';
+type PolicyPath = '/policy/privacy' | '/policy/refund' | '/policy/terms';
 
 /** 항목 문구와 "보기"로 여는 정책 페이지 */
 const AGREEMENT_ITEMS: Record<
@@ -14,6 +14,10 @@ const AGREEMENT_ITEMS: Record<
   { label: string; policy?: { to: PolicyPath; name: string } }
 > = {
   age: { label: '만 14세 이상이에요' },
+  terms: {
+    label: '이용약관에 동의해요',
+    policy: { to: '/policy/terms', name: '이용약관 보기' },
+  },
   privacy: {
     label: '개인정보 수집·이용에 동의해요',
     policy: { to: '/policy/privacy', name: '개인정보 수집·이용 보기' },
