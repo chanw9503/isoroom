@@ -64,3 +64,27 @@ export function weekCellLabel(cell: WeekCell, options: CellOptions = {}): string
   const { main, held } = weekCellParts(cell, options);
   return held ? `${main} · ${held}` : main;
 }
+
+/** 폰 주 보기 한 줄: 그날 모든 방의 건수·시간·입금 대기, 방 순서대로 방별 건수 */
+export type WeekDaySummary = {
+  count: number;
+  hours: number;
+  pending: number;
+  byRoom: { name: string; count: number }[];
+};
+
+export function weekDaySummary(
+  bookings: readonly AdminBooking[],
+  rooms: readonly { id: string; name: string }[],
+  date: KstDate,
+): WeekDaySummary {
+  const mine = bookings.filter((b) => b.date === date && !HIDDEN_STATUSES.has(b.status));
+  return {
+    count: mine.length,
+    hours: mine.reduce((sum, b) => sum + (b.endHour - b.startHour), 0),
+    pending: mine.filter((b) => b.status === 'pending_payment').length,
+    byRoom: rooms
+      .map((room) => ({ name: room.name, count: mine.filter((b) => b.roomId === room.id).length }))
+      .filter((room) => room.count > 0),
+  };
+}

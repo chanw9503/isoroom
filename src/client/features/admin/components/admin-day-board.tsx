@@ -150,7 +150,7 @@ export function AdminDayBoard({
     <div
       style={{ ['--hours' as string]: BOARD_HOURS }}
       className={cn(
-        'relative [--hour:60px] [--rooms:96px] lg:[--hour:76px] lg:[--rooms:148px]',
+        'relative [--hour:60px] [--rooms:76px] lg:[--hour:76px] lg:[--rooms:148px]',
         // 끄는 동안 글자가 선택되지 않게
         selection.pickingSpan && 'select-none',
       )}
