@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { adminBookingOf } from '../../../test/msw/handlers';
-import { weekCell, weekCellLabel, weekDates } from './week';
+import { weekCell, weekCellLabel, weekDates, weekDaySummary } from './week';
 
 describe('사장님 주 보기', () => {
   it('보는 날부터 이어진 7일을 준다 (달을 넘어가도)', () => {
@@ -94,5 +94,50 @@ describe('사장님 주 보기', () => {
     // 실행 · 확인
     expect(weekCellLabel(weekCell([confirmed], 'p1', '2026-12-07'))).toBe('1건 · 1시간');
     expect(weekCellLabel(weekCell([], 'p1', '2026-12-07'))).toBe('비어 있음');
+  });
+});
+
+describe('폰 주 보기의 하루 요약', () => {
+  const rooms = [
+    { id: 'a', name: '관현악 A' },
+    { id: 'p1', name: '피아노 1' },
+  ];
+
+  it('그날 모든 방의 건수·시간·입금 대기 수와 방 순서대로 방별 건수를 센다', () => {
+    // 준비
+    const bookings = [
+      adminBookingOf({ roomId: 'p1', startHour: 19, endHour: 21, status: 'pending_payment' }),
+      adminBookingOf({ id: 'x2', roomId: 'a', startHour: 10, endHour: 12, status: 'confirmed' }),
+      adminBookingOf({ id: 'x3', roomId: 'p1', startHour: 13, endHour: 14, status: 'confirmed' }),
+    ];
+
+    // 실행
+    const summary = weekDaySummary(bookings, rooms, '2026-12-07');
+
+    // 확인
+    expect(summary).toEqual({
+      count: 3,
+      hours: 5,
+      pending: 1,
+      byRoom: [
+        { name: '관현악 A', count: 1 },
+        { name: '피아노 1', count: 2 },
+      ],
+    });
+  });
+
+  it('취소·기한 지남과 다른 날 예약은 세지 않는다', () => {
+    // 준비
+    const bookings = [
+      adminBookingOf({ status: 'cancelled' }),
+      adminBookingOf({ id: 'x2', status: 'expired' }),
+      adminBookingOf({ id: 'x3', date: '2026-12-08', status: 'confirmed' }),
+    ];
+
+    // 실행
+    const summary = weekDaySummary(bookings, rooms, '2026-12-07');
+
+    // 확인
+    expect(summary).toEqual({ count: 0, hours: 0, pending: 0, byRoom: [] });
   });
 });
