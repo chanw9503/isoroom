@@ -64,9 +64,12 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
   }
 
   // 입력칸 검사와 동의 확인을 함께 한다. 둘 다 통과해야 보낸다
-  const submit = form.handleSubmit(async (values) => {
-    if (agreements.confirm()) await send(values);
-  });
+  const submit = form.handleSubmit(
+    async (values) => {
+      if (agreements.confirm()) await send(values);
+    },
+    () => agreements.showError(),
+  );
 
   // 다시 시도: 지금 입력 그대로 다시 보낸다. 내용이 같으면 같은 중복 방지 키가 쓰인다
   const handleRetry = () => void submit();
@@ -137,7 +140,16 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
         />
       </div>
 
-      <BookingAgreements agreements={agreements} />
+      <BookingAgreements
+        agreements={agreements}
+        privacySummary={
+          <>
+            <p>받는 것: 입금자명, 연락처, 이메일, 인원</p>
+            <p>쓰는 곳: 예약 확인, 입금 안내, 출입 안내</p>
+            <p>보관: 이용일로부터 1년 뒤 지워요</p>
+          </>
+        }
+      />
 
       {/* 보이지 않는 봇 검사. 의심스러울 때만 여기에 확인 상자가 뜬다 */}
       <div ref={request.turnstileRef} />

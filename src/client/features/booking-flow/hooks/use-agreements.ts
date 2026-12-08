@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 /** 예약·문의 전 필수 동의 항목 */
 export type AgreementKey = 'age' | 'privacy' | 'refund';
@@ -29,15 +30,30 @@ export function useAgreements(keys: readonly AgreementKey[]) {
     update(isComplete ? new Set() : new Set(keys));
   }
 
-  /** 보내기 직전에 부른다. 모두 동의했으면 true */
+  /** 입력칸 오류와 함께 보일 때: 문구만 켠다 (포커스는 첫 입력칸 오류가 받는다) */
+  function showError() {
+    if (!isComplete) setIsErrorShown(true);
+  }
+
+  /** 보내기 직전에 부른다. 모두 동의했으면 true. 아니면 문구를 그린 뒤 첫 빈 칸으로 포커스 */
   function confirm() {
     if (isComplete) return true;
-    setIsErrorShown(true);
+    flushSync(() => setIsErrorShown(true));
     groupRef.current?.querySelector<HTMLInputElement>('input[data-item]:not(:checked)')?.focus();
     return false;
   }
 
-  return { keys, checked, isComplete, isErrorShown, groupRef, toggle, toggleAll, confirm };
+  return {
+    keys,
+    checked,
+    isComplete,
+    isErrorShown,
+    groupRef,
+    toggle,
+    toggleAll,
+    showError,
+    confirm,
+  };
 }
 
 export type Agreements = ReturnType<typeof useAgreements>;

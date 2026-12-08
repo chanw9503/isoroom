@@ -31,14 +31,19 @@ export function PrivacyPolicy() {
       <nav aria-label="목차">
         <ol className="flex flex-col border-t border-rule text-sub">
           {SECTIONS.map((title, i) => (
-            <li key={title} className="border-b border-rule py-2.5">
-              {heading(i)}
+            <li key={title} className="border-b border-rule">
+              <a
+                href={`#privacy-${i + 1}`}
+                className="flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                {heading(i)}
+              </a>
             </li>
           ))}
         </ol>
       </nav>
 
-      <PolicySection title={heading(0)}>
+      <PolicySection id="privacy-1" title={heading(0)}>
         <p>
           예약할 때 이름(입금자명), 휴대폰 번호, 이메일, 인원을 받아요. 아트홀 문의는 이용 목적과
           필요한 장비도 받아요.
@@ -52,7 +57,7 @@ export function PrivacyPolicy() {
         </p>
       </PolicySection>
 
-      <PolicySection title={heading(1)}>
+      <PolicySection id="privacy-2" title={heading(1)}>
         <p>이용일로부터 1년이 지나면 지워요.</p>
         <p>
           다만 전자상거래법이 정한 기록은 그 기간 동안 따로 보관해요: 계약·취소 기록과 대금 결제
@@ -60,18 +65,18 @@ export function PrivacyPolicy() {
         </p>
       </PolicySection>
 
-      <PolicySection title={heading(2)}>
+      <PolicySection id="privacy-3" title={heading(2)}>
         <p>손님의 개인정보를 다른 곳에 주지 않아요. 법에 따른 요청이 있을 때만 예외예요.</p>
       </PolicySection>
 
-      <PolicySection title={heading(3)}>
+      <PolicySection id="privacy-4" title={heading(3)}>
         <ul className="list-disc pl-5">
           <li>Cloudflare: 사이트 운영, 예약 장부 보관, 봇 확인</li>
           <li>Resend: 예약 안내 메일 보내기</li>
         </ul>
       </PolicySection>
 
-      <PolicySection title={heading(4)}>
+      <PolicySection id="privacy-5" title={heading(4)}>
         <p>위 두 곳의 서버가 미국 등 해외에 있어, 예약할 때 인터넷으로 옮겨져 보관돼요.</p>
         <ul className="list-disc pl-5">
           <li>Cloudflare, Inc. (미국): 예약 정보 전체, 보관 기간 동안</li>
@@ -80,25 +85,25 @@ export function PrivacyPolicy() {
         <p>옮기기를 원하지 않으면 예약하지 않거나 전화로 예약해 주세요.</p>
       </PolicySection>
 
-      <PolicySection title={heading(5)}>
+      <PolicySection id="privacy-6" title={heading(5)}>
         <p>
           내 정보를 보거나 고치거나 지워 달라고, 또는 쓰지 말아 달라고 언제든 요청할 수 있어요.{' '}
           {BUSINESS_INFO.phone} · {BUSINESS_INFO.email}로 알려 주시면 바로 처리해요.
         </p>
       </PolicySection>
 
-      <PolicySection title={heading(6)}>
+      <PolicySection id="privacy-7" title={heading(6)}>
         <p>만 14세 미만은 예약할 수 없어요.</p>
       </PolicySection>
 
-      <PolicySection title={heading(7)}>
+      <PolicySection id="privacy-8" title={heading(7)}>
         <p>
           예약 장부는 사장님만 이메일 인증으로 볼 수 있어요. 모든 연결은 암호화(HTTPS)하고, 예약
           확인 링크의 비밀 값은 원래 값을 알 수 없게 바꿔서만 저장해요.
         </p>
       </PolicySection>
 
-      <PolicySection title={heading(8)}>
+      <PolicySection id="privacy-9" title={heading(8)}>
         <p>
           {BUSINESS_INFO.privacyOfficer} · {BUSINESS_INFO.phone} · {BUSINESS_INFO.email}
         </p>
@@ -108,7 +113,7 @@ export function PrivacyPolicy() {
         </p>
       </PolicySection>
 
-      <PolicySection title={heading(9)}>
+      <PolicySection id="privacy-10" title={heading(9)}>
         <p>내용이 바뀌면 시행 7일 전부터 이 페이지에 알려요.</p>
       </PolicySection>
     </>
