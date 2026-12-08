@@ -77,7 +77,8 @@ export function QuickEntryDialog() {
           finalFocus={() => (returnFocus?.isConnected ? returnFocus : true)}
           style={isPopover ? position : undefined}
           className={cn(
-            'fixed z-(--z-sheet) flex flex-col bg-card',
+            // 창 자체는 누르는 부품이 아니라 초점 테두리를 그리지 않는다 (안의 칸은 그린다)
+            'fixed z-(--z-sheet) flex flex-col bg-card outline-none',
             isPopover
               ? 'w-96 rounded-2xl border border-rule shadow-pop'
               : isDesktop

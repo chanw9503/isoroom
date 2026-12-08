@@ -2,6 +2,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, CircleAlert, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { POLICY } from '@shared/constants/policy-defaults';
 import { QUICK_SOURCES } from '@shared/schemas/admin';
@@ -11,6 +12,7 @@ import { ApiError } from '@client/api/api-client';
 import { roomQueries } from '@client/api/queries/room-queries';
 import { DateCalendar } from '@client/shared/components/date-calendar';
 import { Button, buttonVariants } from '@client/shared/ui/button';
+import { cn } from '@client/shared/lib/cn';
 import { useClock } from '@client/shared/hooks/use-clock';
 import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 import { FIRST_HOUR } from '@client/shared/lib/booking-window';
@@ -19,18 +21,12 @@ import { dateLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
-import type { ApprovalCell } from '../utils/inquiry';
 import { QUICK_HANDLED, useQuickBooking } from '../hooks/use-quick-booking';
 import { useQuickBookingStore, type QuickDraft } from '../stores/quick-booking-store';
-import { boardRows, firstFreeSlot, rangeClashes } from '../utils/board';
+import { boardRows, firstFreeSlot, pickedHourCells, rangeClashes } from '../utils/board';
 import { SOURCE_LABEL } from '../utils/format';
-import {
-  hourRangeLabel,
-  pickedHourCells,
-  quickDateRange,
-  QUICK_WINDOW_DAYS,
-  quickRooms,
-} from '../utils/quick';
+import type { ApprovalCell } from '../utils/inquiry';
+import { hourRangeLabel, quickDateRange, QUICK_WINDOW_DAYS, quickRooms } from '../utils/quick';
 import { ApprovalHourGrid } from './approval-hour-grid';
 import { ChoiceChips } from './choice-chips';
 import { PaidSwitch } from './paid-switch';
@@ -75,6 +71,12 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   const setDraft = useQuickBookingStore((s) => s.setDraft);
 
   const [openRow, setOpenRow] = useState<OpenRow | null>(null);
+  /** 시간칸을 펼친 뒤 첫 누름은 시작, 다음 누름은 끝 ("시작 칸, 끝 칸 순서로") */
+  const [isAwaitingStart, setIsAwaitingStart] = useState(true);
+  /** 시간칸을 누른 결과 안내 (사이에 찬 칸이 있어 다시 골랐을 때) */
+  const [hourNote, setHourNote] = useState<string | null>(null);
+  /** 고른 뒤 초점을 돌려줄 줄 버튼 */
+  const rowRefs = useRef<Partial<Record<OpenRow, HTMLButtonElement | null>>>({});
   /** PC에서 판의 칸으로 열면 날짜·시간·방은 판에서 고르므로 접어 둔다 ("바꾸기"로 펼친다) */
   const [isPickerShown, setIsPickerShown] = useState(!(isDesktop && isFromBoard));
   const [source, setSource] = useState<QuickSource>('naver');
@@ -133,7 +135,18 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   }
 
   function toggleRow(row: OpenRow) {
-    setOpenRow((current) => (current === row ? null : row));
+    const isOpening = openRow !== row;
+    setOpenRow(isOpening ? row : null);
+    if (isOpening && row === 'time') {
+      setIsAwaitingStart(true);
+      setHourNote(null);
+    }
+  }
+
+  /** 펼친 칸에서 고른 뒤: 접고 그 줄 버튼으로 초점을 돌린다 (사라진 칸에 있던 초점이 창 맨 위로 튀지 않게) */
+  function closeRow(row: OpenRow) {
+    setOpenRow(null);
+    rowRefs.current[row]?.focus();
   }
 
   function handleSave() {
@@ -172,7 +185,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   }
 
   const header = isDesktop ? (
-    <div className="flex shrink-0 justify-end px-1.5 pt-1.5">
+    <div className="absolute top-1.5 right-1.5 z-1">
       <Dialog.Close
         aria-label="닫기"
         className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-ink-sub' })}
@@ -183,10 +196,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   ) : (
     <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-2 pt-2">
       <Dialog.Close
-        className={buttonVariants({
-          variant: 'ghost',
-          className: 'justify-self-start px-2 text-body font-normal text-ink-sub',
-        })}
+        className={cn(
+          buttonVariants({ variant: 'ghost' }),
+          'justify-self-start px-2 text-body font-normal text-ink-sub',
+        )}
       >
         취소
       </Dialog.Close>
@@ -263,11 +276,24 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
 
   function handleHourTap(cell: ApprovalCell) {
     if (!draft || cell.state !== 'free') return;
+    const single = { from: cell.hour, to: cell.hour + 1 };
+    if (isAwaitingStart) {
+      change(single);
+      setIsAwaitingStart(false);
+      setHourNote(null);
+      return;
+    }
     const open = new Set(hourCells.filter((c) => c.state === 'free').map((c) => c.hour));
     const result = nextRange(draft, cell.hour, open);
-    const next =
-      result.range && !result.blocked ? result.range : { from: cell.hour, to: cell.hour + 1 };
-    change(next);
+    if (result.blocked || !result.range) {
+      // 사이에 찬 칸이 있으면 누른 칸부터 다시 시작한다
+      change(single);
+      setHourNote(result.blocked ? '사이에 찬 시간이 있어 누른 칸부터 다시 골랐어요' : null);
+      return;
+    }
+    change(result.range);
+    setIsAwaitingStart(true);
+    setHourNote(null);
   }
 
   const pickerRows = (
@@ -278,17 +304,20 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         isOpen={openRow === 'date'}
         controls={`${pickerId}-date`}
         onToggle={() => toggleRow('date')}
+        ref={(el) => {
+          rowRefs.current.date = el;
+        }}
       />
       {openRow === 'date' && (
-        <div id={`${pickerId}-date`} className="border-b border-rule px-3 py-2">
+        <div id={`${pickerId}-date`} className="border-b border-rule px-4 py-2">
           <DateCalendar
             selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
               addDays(dateWindow.first, i),
             )}
             selected={date}
             onSelect={(next: KstDate) => {
-              setOpenRow(null);
               change({ date: next });
+              closeRow('date');
             }}
           />
         </div>
@@ -299,15 +328,31 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         isOpen={openRow === 'time'}
         controls={`${pickerId}-time`}
         onToggle={() => toggleRow('time')}
+        ref={(el) => {
+          rowRefs.current.time = el;
+        }}
       />
       {openRow === 'time' && (
         <div id={`${pickerId}-time`} className="border-b border-rule px-4 py-3">
           <ApprovalHourGrid
             cells={hourCells}
             isStale={day.isPlaceholderData}
+            isCompact
+            describedBy={`${pickerId}-time-hint`}
             onTap={handleHourTap}
           />
-          <p className="mt-2 text-caption text-ink-muted">시작 칸, 끝 칸 순서로 눌러요</p>
+          <div className="mt-2 flex items-center justify-between gap-3 text-caption text-ink-muted">
+            <p id={`${pickerId}-time-hint`} aria-live="polite">
+              {hourNote ?? (isAwaitingStart ? '시작 칸을 눌러요' : '끝 칸을 눌러요')}
+            </p>
+            <span className="flex shrink-0 items-center gap-1">
+              <span
+                aria-hidden
+                className="size-3 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-surface)_2px_5px)]"
+              />
+              예약 있음
+            </span>
+          </div>
         </div>
       )}
       <QuickFieldRow
@@ -316,6 +361,9 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         isOpen={openRow === 'room'}
         controls={`${pickerId}-room`}
         onToggle={() => toggleRow('room')}
+        ref={(el) => {
+          rowRefs.current.room = el;
+        }}
       />
       {openRow === 'room' && (
         <div id={`${pickerId}-room`} className="border-b border-rule px-4 py-3">
@@ -323,7 +371,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
             label="방"
             isLabelHidden
             value={room.id}
-            onChange={(roomId) => change({ roomId })}
+            onChange={(roomId) => {
+              change({ roomId });
+              closeRow('room');
+            }}
             options={rooms.map((r) => ({ value: r.id, label: r.name }))}
           />
         </div>
@@ -342,7 +393,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
         }}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="flex items-start gap-2 px-4 pt-1 pb-5 lg:px-5">
+          <div className="flex items-start gap-2 px-4 pt-1 pb-5 lg:pt-5 lg:pr-14">
             <div className="min-w-0 flex-1">
               {title}
               <Dialog.Description className="m-0">
@@ -358,8 +409,10 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               <button
                 type="button"
                 aria-label="날짜·시간·방 바꾸기"
-                aria-expanded={false}
-                onClick={() => setIsPickerShown(true)}
+                onClick={() => {
+                  flushSync(() => setIsPickerShown(true));
+                  rowRefs.current.date?.focus();
+                }}
                 className="mt-5 flex h-touch-min shrink-0 items-center gap-1 rounded-md px-2 text-small font-semibold text-ink-sub hover:bg-surface focus-visible:outline-2 focus-visible:outline-ink"
               >
                 바꾸기
@@ -402,6 +455,9 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               isOpen={openRow === 'source'}
               controls={`${pickerId}-source`}
               onToggle={() => toggleRow('source')}
+              ref={(el) => {
+                rowRefs.current.source = el;
+              }}
             />
             {openRow === 'source' && (
               <div id={`${pickerId}-source`} className="border-b border-rule px-4 py-3">
@@ -411,7 +467,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                   value={source}
                   onChange={(next) => {
                     setSource(next);
-                    setOpenRow(null);
+                    closeRow('source');
                   }}
                   options={SOURCE_OPTIONS}
                 />
@@ -423,13 +479,8 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 setIsPaid(next);
                 save.reset();
               }}
+              pendingNote={`입금 대기로 저장돼요. ${POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면 자동 취소돼요.`}
             />
-            {isPending && (
-              <p className="border-b border-rule px-4 py-2.5 text-small text-status-held-ink">
-                입금 대기로 저장돼요. {POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면
-                자동 취소돼요.
-              </p>
-            )}
             <QuickTextField
               label="이름"
               value={name}
@@ -437,6 +488,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               placeholder={isPending ? '손님 이름' : '선택'}
               maxLength={30}
               autoComplete="off"
+              enterKeyHint={isPending ? 'next' : 'done'}
               required={isPending}
             />
             {isPending && (
@@ -451,6 +503,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 placeholder="010-0000-0000"
                 maxLength={30}
                 autoComplete="off"
+                enterKeyHint="done"
                 required
                 error={isPhoneInvalid ? '연락처를 다시 확인해 주세요' : undefined}
               />
@@ -461,13 +514,9 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               onChange={setMemo}
               placeholder="선택"
               maxLength={500}
+              enterKeyHint="done"
             />
           </div>
-          {isPending && !hasPendingFields && (
-            <p className="px-4 pt-2.5 text-caption text-ink-muted">
-              이름과 연락처를 넣으면 저장할 수 있어요
-            </p>
-          )}
           {notice && (
             <div
               role="alert"
@@ -478,7 +527,13 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
             </div>
           )}
         </div>
-        <div className="flex shrink-0 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:justify-end lg:border-t lg:border-rule lg:px-5 lg:pb-4">
+        <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:flex-row lg:items-center lg:justify-end lg:gap-3 lg:border-t lg:border-rule lg:pb-4">
+          {/* 저장이 막힌 이유는 버튼 바로 옆에 둔다 (스크롤 밖에 숨지 않게) */}
+          {isPending && !hasPendingFields && (
+            <p className="text-center text-caption text-ink-muted lg:mr-auto lg:text-left">
+              이름과 연락처를 넣으면 저장할 수 있어요
+            </p>
+          )}
           <Button
             type="submit"
             size="cta"
