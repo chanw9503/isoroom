@@ -9,6 +9,7 @@ import { Button } from '@client/shared/ui/button';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
+import { useAgreements } from '../hooks/use-agreements';
 import { useBookingRequest } from '../hooks/use-booking-request';
 import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
@@ -18,9 +19,12 @@ import {
   isGuestField,
   type GuestFields,
 } from '../utils/guest-schema';
+import { BookingAgreements } from './booking-agreements';
 import { GuestField } from './guest-field';
 import { HeadcountStepper } from './headcount-stepper';
 import { RequestError } from './request-error';
+
+const BOOKING_AGREEMENTS = ['age', 'privacy', 'refund'] as const;
 
 export type GuestFormProps = {
   room: RoomSummary;
@@ -40,6 +44,7 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
     defaultValues: { ...draft, headcount: Math.min(Math.max(draft.headcount, 1), room.capacity) },
   });
   const { errors } = form.formState;
+  const agreements = useAgreements(BOOKING_AGREEMENTS);
 
   // 시간을 다시 고르러 갔다 와도 입력이 남도록 이 탭의 메모리에 둔다
   useEffect(
@@ -58,8 +63,13 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
     }
   }
 
+  // 입력칸 검사와 동의 확인을 함께 한다. 둘 다 통과해야 보낸다
+  const submit = form.handleSubmit(async (values) => {
+    if (agreements.confirm()) await send(values);
+  });
+
   // 다시 시도: 지금 입력 그대로 다시 보낸다. 내용이 같으면 같은 중복 방지 키가 쓰인다
-  const handleRetry = () => void form.handleSubmit(send)();
+  const handleRetry = () => void submit();
 
   const hasFieldErrors = Object.keys(request.error?.fields ?? {}).some(isGuestField);
   const hours = range.to - range.from;
@@ -68,7 +78,11 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
     errors[field] ? GUEST_FIELD_MESSAGES[field] : undefined;
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(send)} className="flex flex-1 flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-1 flex-col gap-6"
+    >
       <Heading className="text-page-title font-bold">누구 이름으로 예약할까요?</Heading>
 
       <section
@@ -122,6 +136,8 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
           )}
         />
       </div>
+
+      <BookingAgreements agreements={agreements} />
 
       {/* 보이지 않는 봇 검사. 의심스러울 때만 여기에 확인 상자가 뜬다 */}
       <div ref={request.turnstileRef} />

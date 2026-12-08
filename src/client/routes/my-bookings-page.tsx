@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft, Mail } from 'lucide-react';
 import { useState } from 'react';
 
+import { SiteFooter } from '../shared/components/site-footer';
 import { SiteHeader } from '../shared/components/site-header';
 import { buttonVariants } from '../shared/ui/button';
 import { RecentBookingList } from '../features/booking-status/components/recent-booking-list';
@@ -76,6 +77,7 @@ export function MyBookingsPage() {
           </>
         )}
       </main>
+      <SiteFooter studioName={STUDIO_NAME} />
     </div>
   );
 }

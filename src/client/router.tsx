@@ -116,6 +116,19 @@ const myBookingsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/my-bookings-page'), 'MyBookingsPage'),
 });
 
+/** 정책 페이지: 취소·환불 규정, 개인정보 처리방침 (계획: 2026-12-08-legal-notice) */
+const policyRefundRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/policy/refund',
+  component: lazyRouteComponent(() => import('./routes/policy-refund-page'), 'PolicyRefundPage'),
+});
+
+const policyPrivacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/policy/privacy',
+  component: lazyRouteComponent(() => import('./routes/policy-privacy-page'), 'PolicyPrivacyPage'),
+});
+
 /** 사장님 화면 (ADR 31). 사장님 주소에서만 관리자 API가 열린다. 3D 코드를 받지 않게 모두 따로 불러온다 */
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -168,6 +181,8 @@ const routeTree = rootRoute.addChildren([
   roomInquiryRoute,
   bookingRoute,
   myBookingsRoute,
+  policyRefundRoute,
+  policyPrivacyRoute,
   adminRoute.addChildren([adminBookingsRoute, adminPendingRoute, adminInquiriesRoute]),
 ]);
 

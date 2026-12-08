@@ -9,6 +9,7 @@ import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when'
 import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
 import { StudioIntro } from '../features/studio-intro/components/studio-intro';
+import { SiteFooter } from '../shared/components/site-footer';
 import { StudioMark } from '../shared/components/studio-mark';
 import { useClock } from '../shared/hooks/use-clock';
 import { preloadSceneWhenIdle } from '../three/preload-scene';
@@ -51,6 +52,7 @@ export function HomePage() {
           <Directions />
         </div>
       </main>
+      <SiteFooter studioName={STUDIO_NAME} />
     </>
   );
 }

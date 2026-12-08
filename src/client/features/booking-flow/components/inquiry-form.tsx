@@ -7,6 +7,7 @@ import type { KstDate } from '@shared/time/kst';
 import { Button } from '@client/shared/ui/button';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
+import { useAgreements } from '../hooks/use-agreements';
 import type { useInquiryRequest } from '../hooks/use-inquiry-request';
 import type { HourRange } from '../types';
 import {
@@ -15,6 +16,7 @@ import {
   isInquiryField,
   type InquiryFields,
 } from '../utils/inquiry-schema';
+import { BookingAgreements } from './booking-agreements';
 import { GuestField } from './guest-field';
 import { GuestTextArea } from './guest-text-area';
 import { RequestError } from './request-error';
@@ -37,6 +39,9 @@ const EMPTY: InquiryFields = {
 };
 
 /** 아트홀 문의 (시안 3-1): 고른 시간 요약 → 목적·인원·장비 → 이름·연락처·이메일 → 보내기 */
+/** 문의는 아직 돈이 오가지 않아 환불 규정 확인은 받지 않는다 */
+const INQUIRY_AGREEMENTS = ['age', 'privacy'] as const;
+
 export function InquiryForm({
   room,
   date,
@@ -49,6 +54,7 @@ export function InquiryForm({
     defaultValues: EMPTY,
   });
   const { errors } = form.formState;
+  const agreements = useAgreements(INQUIRY_AGREEMENTS);
 
   async function send(values: InquiryFields) {
     const failure = await request.submit(values);
@@ -57,13 +63,22 @@ export function InquiryForm({
     }
   }
 
-  const handleRetry = () => void form.handleSubmit(send)();
+  // 입력칸 검사와 동의 확인을 함께 한다. 둘 다 통과해야 보낸다
+  const submit = form.handleSubmit(async (values) => {
+    if (agreements.confirm()) await send(values);
+  });
+
+  const handleRetry = () => void submit();
   const hasFieldErrors = Object.keys(request.error?.fields ?? {}).some(isInquiryField);
   const messageOf = (field: keyof InquiryFields) =>
     errors[field] ? INQUIRY_FIELD_MESSAGES[field] : undefined;
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(send)} className="flex flex-1 flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-1 flex-col gap-6"
+    >
       <Heading className="text-page-title font-bold">어떤 자리로 쓰실 건가요?</Heading>
 
       <section
@@ -136,6 +151,8 @@ export function InquiryForm({
       <p className="text-small text-ink-sub">
         문의만으로는 시간이 잡히지 않아요. 사장님이 확인하고 메일로 연락드려요.
       </p>
+
+      <BookingAgreements agreements={agreements} />
 
       {/* 보이지 않는 봇 검사. 의심스러울 때만 여기에 확인 상자가 뜬다 */}
       <div ref={request.turnstileRef} />
