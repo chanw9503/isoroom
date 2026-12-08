@@ -37,6 +37,7 @@ export function PhotoUploadSheet({
   const [busy, setBusy] = useState(false);
   // 올리고 닫혔으면 초점을 제목으로, 그냥 닫았으면 원래 버튼으로
   const uploaded = useRef(false);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   return (
     <Dialog.Root
@@ -48,6 +49,9 @@ export function PhotoUploadSheet({
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP_CLASS} />
         <Dialog.Popup
+          ref={popupRef}
+          // 창 자체에 초점을 둔다 (닫기 버튼에 테두리가 먼저 뜨지 않게). Tab으로 닫기부터 간다
+          initialFocus={popupRef}
           className={sheetClass(isDesktop, 'lg:w-130')}
           finalFocus={() => {
             const done = uploaded.current;
