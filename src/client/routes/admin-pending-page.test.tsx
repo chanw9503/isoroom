@@ -106,7 +106,12 @@ describe('사장님 입금 대기', () => {
     expect(within(rows[0]!).getByText('관현악 A · 12월 9일 (수) 14:00~16:00')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('1시간 50분 남음 · 16:45까지')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('3시간 35분 남음 · 18:30까지')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '입금 대기', level: 1 })).toBeInTheDocument();
+    // 제목 옆 건수 (시안 R5)
+    expect(screen.getByRole('heading', { name: '입금 대기 2건', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('기한이 가까운 순')).toBeInTheDocument();
+    expect(
+      screen.getByText('기한이 지나면 자동으로 취소되고 이 목록에서 빠져요'),
+    ).toBeInTheDocument();
   });
 
   it('기한이 이미 지난 건은 서버가 줘도 목록에 없다', async () => {
@@ -161,7 +166,7 @@ describe('사장님 입금 대기', () => {
     expect(screen.getByText('찾는 입금 대기가 없어요')).toBeInTheDocument();
   });
 
-  it('목록이 비면 "입금 대기 중인 예약이 없어요"가 보인다', async () => {
+  it('목록이 비면 빈 화면 안내와 "예약판 보기" 링크가 보이고 검색칸은 없다', async () => {
     // 준비
     usePendingServer([]);
 
@@ -169,7 +174,9 @@ describe('사장님 입금 대기', () => {
     renderAt('/admin/pending');
 
     // 확인
-    expect(await screen.findByText('입금 대기 중인 예약이 없어요')).toBeInTheDocument();
+    expect(await screen.findByText('입금 기다리는 예약이 없어요')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '예약판 보기' })).toHaveAttribute('href', '/admin');
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
   it('"입금 확인"은 확인 창을 거쳐 한 번만 보내고, 성공 응답 뒤에만 목록에서 빠진다', async () => {
@@ -325,7 +332,7 @@ describe('사장님 입금 대기', () => {
 
     // 확인
     await waitFor(() => expect(calls.confirm).toEqual(['bk-1']));
-    expect(await screen.findByText('입금 대기 중인 예약이 없어요')).toBeInTheDocument();
+    expect(await screen.findByText('입금 기다리는 예약이 없어요')).toBeInTheDocument();
   });
 });
 
