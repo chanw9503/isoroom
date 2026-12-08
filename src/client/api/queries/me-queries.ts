@@ -25,7 +25,15 @@ export const meQueries = {
     }),
 };
 
-/** 로그인이 풀림(로그아웃, 신청 401): 다시 묻지 않고 바로 로그인 전으로 바꾼다 */
+/**
+ * 로그인이 풀림(로그아웃, 탈퇴, 401): 다시 묻지 않고 바로 로그인 전으로 바꾼다.
+ * 계정 예약 같은 손님 데이터('me' 아래 키)는 지워서, 다음에 로그인한 사람에게 보이지 않게 한다.
+ */
 export function markSignedOut(queryClient: QueryClient): void {
-  queryClient.setQueryData(meQueries.detail().queryKey, null);
+  const detailKey = meQueries.detail().queryKey;
+  queryClient.removeQueries({
+    queryKey: meQueries.all(),
+    predicate: (query) => query.queryKey[1] !== detailKey[1],
+  });
+  queryClient.setQueryData(detailKey, null);
 }

@@ -4,10 +4,12 @@ import { LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { markSignedOut, meQueries } from '@client/api/queries/me-queries';
+import { markSignedOut } from '@client/api/queries/me-queries';
+import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 import { cn } from '@client/shared/lib/cn';
 import { Button, buttonVariants } from '@client/shared/ui/button';
+import { toMessage } from '@client/api/error-messages';
 
 import { deleteAccount } from '../api/auth-mutations';
 import { saveProgress } from '../utils/login-progress';
@@ -24,22 +26,24 @@ export function WithdrawButton({ onWithdrawn }: WithdrawButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const withdraw = useMutation({
     mutationFn: deleteAccount,
+    // 실패는 확인 창 안에서 알린다 (토스트는 창 뒤에 가려진다)
+    meta: { silent: true },
     onSuccess: () => {
+      setIsOpen(false);
       saveProgress(null);
       onWithdrawn();
-      // 계정 예약 목록 같은 손님 데이터도 함께 버린다
-      queryClient.removeQueries({ queryKey: meQueries.all(), type: 'inactive' });
       markSignedOut(queryClient);
       toast.success('탈퇴했어요');
     },
-    onSettled: () => setIsOpen(false),
   });
 
   return (
     <AlertDialog.Root
       open={isOpen}
       onOpenChange={(open) => {
-        if (!withdraw.isPending) setIsOpen(open);
+        if (withdraw.isPending) return;
+        setIsOpen(open);
+        withdraw.reset();
       }}
     >
       <AlertDialog.Trigger
@@ -64,6 +68,9 @@ export function WithdrawButton({ onWithdrawn }: WithdrawButtonProps) {
             계정과 로그인 정보가 지워져요. 이미 한 예약은 그대로이고, 받은 메일의 확인 링크로 볼 수
             있어요.
           </AlertDialog.Description>
+          {withdraw.isError && (
+            <InlineAlert>탈퇴하지 못했어요. {toMessage(withdraw.error)}</InlineAlert>
+          )}
           <div className="mt-1 flex gap-2.5">
             <AlertDialog.Close
               disabled={withdraw.isPending}
@@ -71,16 +78,16 @@ export function WithdrawButton({ onWithdrawn }: WithdrawButtonProps) {
             >
               그대로 두기
             </AlertDialog.Close>
-            <button
-              type="button"
+            <Button
+              variant="destructive"
+              className="flex-1"
               onClick={() => withdraw.mutate()}
               disabled={withdraw.isPending}
               aria-busy={withdraw.isPending}
-              className={buttonVariants({ variant: 'destructive', className: 'flex-1' })}
             >
               {withdraw.isPending && <LoaderCircle aria-hidden className="animate-spin" />}
               탈퇴하기
-            </button>
+            </Button>
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>
