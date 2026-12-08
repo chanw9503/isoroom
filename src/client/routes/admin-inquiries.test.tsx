@@ -130,8 +130,12 @@ describe('사장님 아트홀 문의', () => {
       expect(within(list).getAllByRole('link')).toHaveLength(2);
       expect(screen.getByRole('radio', { name: '접수 2건' })).toBeChecked();
       expect(within(list).getByRole('link', { name: /정유나/ })).toHaveTextContent(
-        /12월 12일 \(토\) 15:00~17:00 · 2시간.*피아노 트리오 연주회 리허설 · 12명.*5일 뒤.*어제 21:10/,
+        // 이름 옆 "N일 뒤" 배지, 맨 아래 접수 시각 (시안 R6)
+        /^정유나.*5일 뒤.*12월 12일 \(토\) 15:00~17:00 · 2시간.*피아노 트리오 연주회 리허설 · 12명.*어제 21:10 접수$/,
       );
+      expect(
+        screen.getByText('문의를 열면 날짜·시간·금액이 채워진 승인 화면이 나와요'),
+      ).toBeInTheDocument();
       expect(calls.statuses).toContain('open');
     });
 
@@ -443,6 +447,57 @@ describe('사장님 아트홀 문의', () => {
   });
 
   describe('PC', () => {
+    it('문의 화면을 열면 첫 문의가 바로 열린다', async () => {
+      // 준비
+      useDesktopWidth();
+      useInquiryServer();
+
+      // 실행
+      const { router } = renderAt('/admin/inquiries');
+
+      // 확인
+      expect(await screen.findByRole('heading', { name: '정유나' })).toBeInTheDocument();
+      const list = screen.getByRole('list', { name: '아트홀 문의 목록' });
+      expect(within(list).getByRole('link', { name: /정유나/ })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(router.state.location.search).toMatchObject({ selected: expect.any(String) });
+    });
+
+    it('열린 첫 문의를 거절하면 다음 문의가 열리고, 뒤로 가기로 거절한 문의에 돌아가지 않는다', async () => {
+      // 준비
+      useDesktopWidth();
+      useInquiryServer();
+      const { router } = renderAt('/admin/inquiries');
+      await screen.findByRole('heading', { name: '정유나' });
+      await screen.findByRole('button', { name: '17:00 정리 시간' });
+
+      // 실행
+      await userEvent.click(screen.getByRole('button', { name: '거절' }));
+      const dialog = await screen.findByRole('dialog', { name: '정유나 님 문의를 거절할까요?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: '인원이 너무 많아요' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: '거절' }));
+
+      // 확인
+      expect(await screen.findByRole('heading', { name: '오세훈' })).toBeInTheDocument();
+      expect(screen.queryByText(/이미 처리됐거나 지워진 문의/)).not.toBeInTheDocument();
+      expect(router.history.length).toBe(1);
+    });
+
+    it('문의 줄의 남은 날 배지는 무엇까지 남았는지 함께 읽힌다', async () => {
+      // 준비
+      useDesktopWidth();
+      useInquiryServer();
+
+      // 실행
+      renderAt('/admin/inquiries');
+
+      // 확인
+      const list = await screen.findByRole('list', { name: '아트홀 문의 목록' });
+      expect(within(list).getByRole('link', { name: /정유나/ })).toHaveTextContent(/5일 뒤 이용/);
+    });
+
     it('목록과 상세가 함께 보인다', async () => {
       // 준비
       useDesktopWidth();

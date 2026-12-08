@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import type { InquiryStatus } from '@shared/constants/booking-status';
 import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
@@ -9,6 +9,7 @@ import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
 import { roomQueries } from '../api/queries/room-queries';
 import { Button, buttonVariants } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
+import { AdminEmptyState } from '../features/admin/components/admin-empty-state';
 import { ChoiceChips } from '../features/admin/components/choice-chips';
 import { InquiryApproved } from '../features/admin/components/inquiry-approved';
 import { InquiryList } from '../features/admin/components/inquiry-list';
@@ -17,10 +18,11 @@ import { STUDIO_NAME } from '../features/floor-view/constants';
 import { useClock } from '../shared/hooks/use-clock';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 
-const EMPTY_TEXT: Record<InquiryStatus, string> = {
-  open: '접수된 문의가 없어요',
-  approved: '승인한 문의가 없어요',
-  rejected: '거절한 문의가 없어요',
+/** 빈 목록 안내. 설명이 있는 것(접수)만 할 일이 끝났다는 체크가 붙는다 */
+const EMPTY: Record<InquiryStatus, { title: string; description?: string }> = {
+  open: { title: '접수된 문의가 없어요', description: '손님이 문의하면 여기에 보여요' },
+  approved: { title: '승인한 문의가 없어요' },
+  rejected: { title: '거절한 문의가 없어요' },
 };
 
 /** 방금 승인한 문의. 목록에서 빠져도 안내 문장을 계속 보여 준다 */
@@ -45,6 +47,12 @@ export function AdminInquiriesPage() {
   const openCount = openList.data?.inquiries.length;
 
   const selected = list.data?.inquiries.find((i) => i.id === selectedId);
+  // PC는 오른쪽이 비지 않게 첫 문의를 연다 (주소를 바꿔 끼워 뒤로 가기가 쌓이지 않게)
+  const firstId = list.data?.inquiries[0]?.id;
+  const isAutoOpenNeeded = isDesktop && !selectedId && firstId !== undefined;
+  useEffect(() => {
+    if (isAutoOpenNeeded) void navigate({ search: { status, selected: firstId }, replace: true });
+  }, [isAutoOpenNeeded, firstId, status, navigate]);
   const hourlyRateOf = (roomId: string) =>
     rooms.data?.rooms.find((r) => r.id === roomId)?.hourlyRate ?? 0;
 
@@ -101,7 +109,14 @@ export function AdminInquiriesPage() {
         hourlyRate={hourlyRateOf(selected.roomId)}
         leading={leading}
         onApproved={(result) => setJustApproved({ inquiry: selected, result })}
-        onRejected={() => void navigate({ search: { status } })}
+        onRejected={() => {
+          // 목록을 다시 받기 전이라 거절한 문의가 아직 목록에 있다. PC는 다음 문의를 직접 고른다
+          const next = isDesktop
+            ? list.data?.inquiries.find((i) => i.id !== selected.id)?.id
+            : undefined;
+          // 거절한 문의로 뒤로 가지 않게 주소를 바꿔 끼운다
+          void navigate({ search: { status, selected: next }, replace: true });
+        }}
       />
     );
   }
@@ -111,9 +126,6 @@ export function AdminInquiriesPage() {
       <header className="flex flex-col gap-3.5 px-5 pt-8 pb-4 lg:px-4 lg:pt-5.5">
         <div>
           <h1 className="text-page-title font-bold">아트홀 문의</h1>
-          <p className="mt-0.5 text-small text-ink-muted lg:hidden">
-            접수된 문의를 승인하거나 거절해요
-          </p>
         </div>
         <ChoiceChips<InquiryStatus>
           label="상태"
@@ -145,14 +157,22 @@ export function AdminInquiriesPage() {
       ) : list.isError ? (
         <LoadError onRetry={() => void list.refetch()} />
       ) : list.data.inquiries.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sub text-ink-muted">{EMPTY_TEXT[status]}</p>
+        <AdminEmptyState {...EMPTY[status]} />
       ) : (
-        <InquiryList
-          inquiries={list.data.inquiries}
-          status={status}
-          selectedId={selectedId}
-          clock={clock}
-        />
+        <>
+          <InquiryList
+            inquiries={list.data.inquiries}
+            status={status}
+            selectedId={selectedId}
+            clock={clock}
+          />
+          {status === 'open' && (
+            // PC는 첫 문의가 이미 열려 있어 폰에만
+            <p className="px-5 pt-3 text-small text-ink-muted lg:hidden">
+              문의를 열면 날짜·시간·금액이 채워진 승인 화면이 나와요
+            </p>
+          )}
+        </>
       )}
     </div>
   );
@@ -164,11 +184,8 @@ export function AdminInquiriesPage() {
     <main className="flex min-w-0 flex-1">
       <div className="w-96 shrink-0 border-r border-rule">{listPane}</div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {selectedId ? (
-          detail()
-        ) : (
-          <p className="px-8 py-10 text-sub text-ink-muted">왼쪽에서 문의를 골라 주세요</p>
-        )}
+        {/* 문의가 없을 때만 빈다 (있으면 첫 문의를 연다). 불러오는 중·실패는 detail()이 알린다 */}
+        {selectedId || !list.data ? detail() : null}
       </div>
     </main>
   );

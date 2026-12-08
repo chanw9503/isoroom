@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 
 import type { InquiryStatus } from '@shared/constants/booking-status';
 import type { AdminInquiry } from '@shared/schemas/admin';
@@ -18,7 +19,8 @@ export type InquiryListProps = {
 };
 
 /**
- * 아트홀 문의 목록 (시안 4-11·4-15). 한 줄이 링크 하나라 읽기 프로그램에서 한 번에 읽힌다.
+ * 아트홀 문의 목록 (시안 R6·L11). 한 줄이 링크 하나라 읽기 프로그램에서 한 번에 읽힌다.
+ * 이름 옆에 이용까지 남은 날(접수만), 아래로 일시 · 목적 · 접수 시각, 오른쪽에 ›.
  * 고른 문의는 주소(`?selected=`)에 남고, PC에서는 `aria-current`로 표시한다.
  */
 export function InquiryList({ inquiries, status, selectedId, clock }: InquiryListProps) {
@@ -34,30 +36,40 @@ export function InquiryList({ inquiries, status, selectedId, clock }: InquiryLis
               search={{ status, selected: inquiry.id }}
               aria-current={isSelected ? 'page' : undefined}
               className={cn(
-                'grid grid-cols-[1fr_auto] gap-x-3 px-5 py-4 lg:rounded-xl lg:px-4 lg:py-3.5',
+                'flex items-center gap-3 px-5 py-4 lg:rounded-xl lg:px-4 lg:py-3.5',
                 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink',
-                'hover:bg-surface aria-[current=page]:bg-surface',
+                // 고른 줄은 바탕에 더해 왼쪽 막대로도 (마우스를 올린 줄과 구분)
+                'hover:bg-surface aria-[current=page]:bg-surface aria-[current=page]:shadow-[inset_3px_0_0_var(--color-ink)]',
               )}
             >
-              <span className="col-start-1 row-start-1 text-section font-bold">
-                {inquiry.customerName ?? '이름 없음 (개인정보 지움)'}
-              </span>
-              <span className="col-span-2 mt-1 text-body font-semibold">
-                {dateLabel(inquiry.desiredDate)}{' '}
-                {hourRangeLabel(inquiry.desiredStartHour, inquiry.desiredEndHour)} · {hours}시간
-              </span>
-              <span className="col-span-2 text-sub text-ink-sub">
-                {inquiry.purpose} · {inquiry.headcount}명
-              </span>
-              {status === 'open' && (
-                <span className="col-span-2 mt-1 text-sub font-semibold text-status-held-ink">
-                  {untilDateLabel(clock, inquiry.desiredDate)} 이용
+              {/* 블록 사이 {' '}: 읽기 이름이 붙어 읽히지 않게 */}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 text-section font-bold break-words">
+                    {inquiry.customerName ?? '이름 없음 (개인정보 지움)'}
+                  </span>
+                  {status === 'open' && (
+                    <>
+                      {' '}
+                      <span className="shrink-0 rounded-sm bg-rule px-1.5 py-0.5 text-caption font-semibold text-ink-sub">
+                        {untilDateLabel(clock, inquiry.desiredDate)}
+                        <span className="sr-only"> 이용</span>
+                      </span>
+                    </>
+                  )}
+                </span>{' '}
+                <span className="mt-0.5 text-body font-semibold">
+                  {dateLabel(inquiry.desiredDate)}{' '}
+                  {hourRangeLabel(inquiry.desiredStartHour, inquiry.desiredEndHour)} · {hours}시간
+                </span>{' '}
+                <span className="text-sub text-ink-sub">
+                  {inquiry.purpose} · {inquiry.headcount}명
+                </span>{' '}
+                <span className="text-small text-ink-muted">
+                  {inquiryAgeLabel(clock, inquiry.createdAt)} 접수
                 </span>
-              )}
-              {/* 접수 시각은 오른쪽 위에 보이지만, 읽을 때는 문의 내용 다음에 읽는다 */}
-              <span className="col-start-2 row-start-1 text-small text-ink-muted">
-                {inquiryAgeLabel(clock, inquiry.createdAt)}
               </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-ink-muted" />
             </Link>
           </li>
         );
