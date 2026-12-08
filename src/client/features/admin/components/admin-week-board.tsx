@@ -153,7 +153,7 @@ export function AdminWeekBoard({
                               </span>
                               {cell.pending > 0 && (
                                 // 좁은 폭에서는 둘째 줄로 내려 "대기"가 잘리지 않게
-                                <b className="text-caption font-semibold text-status-held-ink">
+                                <b className="text-caption font-semibold whitespace-nowrap text-status-held-ink">
                                   대기 {cell.pending}
                                 </b>
                               )}
