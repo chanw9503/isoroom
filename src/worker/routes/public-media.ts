@@ -19,5 +19,7 @@ export const publicMedia = new Hono<AppEnv>().get('/media/rooms/*', async (c) =>
   headers.set('ETag', object.httpEtag);
   headers.set('Cache-Control', ONE_YEAR_IMMUTABLE);
   headers.set('X-Content-Type-Options', 'nosniff');
+  // 머리만 맞고 뒤는 아무 내용인 파일이 있어도 브라우저가 실행하지 않게
+  headers.set('Content-Security-Policy', "default-src 'none'");
   return new Response(object.body, { headers });
 });
