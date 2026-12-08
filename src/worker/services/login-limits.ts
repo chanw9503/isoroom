@@ -1,12 +1,10 @@
 import { POLICY } from '@shared/constants/policy-defaults';
-import type { Clock } from '@shared/time/kst';
+import { minutes, type Clock } from '@shared/time/kst';
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
 import { hashToken } from '../lib/token';
 import { countRequest } from '../repositories/login-limits';
-
-const MINUTE_MS = 60_000;
 
 /**
  * 같은 이메일로 1분에 코드 받기 3번까지 (ADR 38). 넘으면 RATE_LIMITED.
@@ -16,7 +14,7 @@ export async function assertLoginCodeQuota(db: Db, clock: Clock, email: string):
   const sent = await countRequest(db, {
     key: `login-code-email:${await hashToken(email.toLowerCase())}`,
     now: clock.now(),
-    windowMs: MINUTE_MS,
+    windowMs: minutes(1),
   });
   if (sent > POLICY.loginCodeRequestsPerMinute) throw new AppError('RATE_LIMITED');
 }

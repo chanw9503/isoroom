@@ -133,11 +133,12 @@ export async function createBooking(
 ): Promise<CreateBookingResult> {
   // 비밀값이 없으면 설정 실수다. 무작위 토큰으로 대신하지 않는다 (재요청에 같은 링크를 못 줌)
   if (!tokenSecret) throw new AppError('INTERNAL');
+  const owner = customerId ?? null;
   const phone = normalizePhone(input.phone);
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
 
   const existing = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-  if (existing) return replay(existing, input, phone, tokenSecret, clock.now(), customerId ?? null);
+  if (existing) return replay(existing, input, phone, tokenSecret, clock.now(), owner);
 
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
@@ -167,7 +168,7 @@ export async function createBooking(
     amount: priceOf(room.hourlyRate, input.hours.length),
     depositDeadlineAt: paymentDeadlineAt(now, slotStartAt(input.date, startHour)),
     idempotencyKey,
-    customerId: customerId ?? null,
+    customerId: owner,
     createdAt: now,
     updatedAt: now,
   };
@@ -201,7 +202,7 @@ export async function createBooking(
         // 같은 키의 신청이 거의 동시에 먼저 저장됐을 수 있다. 그때는 SQLite가 키 UNIQUE보다
         // 번호·칸 제약 위반을 먼저 알릴 수 있으므로, 실패 이유와 상관없이 같은 키의 예약부터 찾는다.
         const first = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-        if (first) return replay(first, input, phone, tokenSecret, clock.now(), customerId ?? null);
+        if (first) return replay(first, input, phone, tokenSecret, clock.now(), owner);
         throw mapped instanceof AppError ? mapped : new AppError('INTERNAL');
       }
       // booking-code-taken: 새 번호로 다시

@@ -18,10 +18,10 @@ const SIGN_OUT = '/api/auth/sign-out';
 /** 열어 두는 Better Auth 주소. 나머지(비밀번호 가입, 세션 토큰을 본문으로 주는 get-session 등)는 404 (ADR 38) */
 const OPEN_PATHS = new Set([SEND_CODE, SIGN_IN, SIGN_OUT]);
 
-/** 코드 받기는 로그인 코드만 (비밀번호 찾기 등은 쓰지 않음). 이메일 형식은 우리가 먼저 본다 */
-const sendCodeSchema = z.looseObject({ email: z.email().max(254), type: z.literal('sign-in') });
-/** Better Auth는 틀린 이메일도 "코드 틀림"으로 답하므로 형식을 먼저 본다 */
+/** Better Auth는 틀린 이메일도 "코드 틀림"으로 답하므로 이메일 형식은 우리가 먼저 본다 */
 const signInSchema = z.looseObject({ email: z.email().max(254) });
+/** 코드 받기는 로그인 코드만 (비밀번호 찾기 등은 쓰지 않음) */
+const sendCodeSchema = signInSchema.extend({ type: z.literal('sign-in') });
 
 /** Better Auth 실패를 우리 에러 코드로 바꾼다 (화면에 서버 메시지를 보여 주지 않음, 절대 규칙 4) */
 async function codeOf(res: Response): Promise<ErrorCode> {

@@ -11,7 +11,7 @@ import type { AppEnv } from '../env';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
-export type AuthOptions = {
+type AuthOptions = {
   /** 요청을 받은 우리 주소 (https://…). 쿠키·Origin 확인의 기준 */
   origin: string;
   requestId: string;
@@ -74,5 +74,3 @@ export function createAuth(env: AppEnv['Bindings'], { origin, requestId, waitUnt
     ],
   });
 }
-
-export type Auth = ReturnType<typeof createAuth>;
