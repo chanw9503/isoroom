@@ -16,7 +16,7 @@ const EDGE_GAP = 8;
 const GHOST_ID = 'quick-ghost';
 
 /**
- * 빠른 입력 창. 사장님 틀에 하나만 두고 store로 연다.
+ * 예약 넣기 창. 사장님 틀에 하나만 두고 store로 연다.
  * - PC 예약판에서 열면 고른 막대 바로 아래에 붙는다 (스크롤하면 따라간다). 판은 계속 누를 수 있다.
  * - PC 버튼으로 열면 가운데, 폰은 아래 시트.
  * 저장되면 "되돌리기" 알림을 6초 동안 둔다. 닫으면 처음 칸(또는 연 버튼)으로 초점이 돌아간다.
@@ -72,6 +72,8 @@ export function QuickEntryDialog() {
         {!isPopover && <Dialog.Backdrop className="fixed inset-0 z-(--z-sheet) bg-ink/30" />}
         <Dialog.Popup
           ref={popupRef}
+          // 창 자체에 초점을 둔다 (취소·닫기 버튼에 테두리가 먼저 뜨지 않게). Tab으로 첫 줄부터 간다
+          initialFocus={popupRef}
           finalFocus={() => (returnFocus?.isConnected ? returnFocus : true)}
           style={isPopover ? position : undefined}
           className={cn(
