@@ -2,7 +2,7 @@
 
 ## 데이터 구조
 
-예약은 `방 + 날짜 + 시각` 한 칸당 한 줄(slots)로 잡고 이 조합을 기본 키로 둬서, 같은 시간이 두 번 팔리는 것을 DB가 막는다. 모든 테이블에 studio\_id를 둔다. 손님 회원 표는 두지 않는다 (POC는 가입 없이 예약, v1에서 선택 로그인: [ADR 0024](../adr/0024-guest-login-later.md)).
+예약은 `방 + 날짜 + 시각` 한 칸당 한 줄(slots)로 잡고 이 조합을 기본 키로 둬서, 같은 시간이 두 번 팔리는 것을 DB가 막는다. 모든 예약 장부 표에 studio\_id를 둔다. 손님은 예약·문의 전에 이메일 코드로 로그인하고, 로그인 표는 업체에 묶지 않는다 ([ADR 0038](../adr/0038-login-before-booking.md), 아래 "손님 로그인 표").
 
 ### 공통 약속
 
@@ -296,6 +296,18 @@ kind (POC): `booking_received`, `owner_new_booking`, `inquiry_received`, `owner_
 
 추가 CHECK: booking_id와 inquiry_id 중 **정확히 하나**만 있음.
 
+### 손님 로그인 표 (ADR 0038, 마이그레이션 0003)
+
+로그인은 Better Auth가 맡는다. 표와 칸은 Better Auth가 정한 것이고, 이름만 우리 규칙(복수형, snake\_case)으로 맞췄다.
+
+- **예약 장부의 약속과 다른 점**: `studio_id`가 없다 (한 이메일이 한 계정, 업체는 예약 줄에 있음). `sessions`·`accounts`는 계정을 지우면 함께 지워진다(`ON DELETE CASCADE`). 시각은 같은 UTC 밀리초 정수지만 Drizzle `timestamp_ms`로 읽어 Better Auth와 Date로 주고받는다. DB 기본값은 두지 않는다.
+- `users`: 손님 계정. `email`(UK, 소문자), `email_verified`(코드를 맞게 적으면 1), `name`(Better Auth 필수, 빈 값).
+- `sessions`: 로그인 상태. `token`(UK), `expires_at`(7일, 쓰면 하루에 한 번 늘림). `ip_address`·`user_agent`는 저장하지 않는다(늘 비움).
+- `accounts`: 로그인 방법. 이메일 코드는 쓰지 않고, 카카오 등을 붙일 때 쓴다.
+- `verifications`: 로그인 코드. `identifier`는 `sign-in-otp-<이메일>`, `value`는 코드의 해시와 틀린 횟수, `expires_at`은 5분 뒤.
+- `rate_limits`: 같은 곳(IP)의 요청 횟수 (코드 받기 1분 3번).
+- `bookings.customer_id`, `inquiries.customer_id`: 예약·문의한 손님 계정 (FK → users, 비어도 됨). 사장님 빠른 입력, 로그인 전 예약, 탈퇴한 손님은 비어 있다. 탈퇴는 이 둘을 비운 뒤 계정을 지우는 한 batch다.
+
 ### 인덱스와 제약 (장부가 직접 막는 것)
 
 | 이름 | 표 | 내용 | 막는 것 / 쓰는 곳 |
@@ -313,6 +325,9 @@ kind (POC): `booking_received`, `owner_new_booking`, `inquiry_received`, `owner_
 | `slots_studio_date` | slots | (studio_id, date) | 빈 시간 조회 |
 | `booking_events_booking` | booking_events | (booking_id, id) | 예약 상세의 이력 |
 | `messages_status_created` | messages | (status, created_at) | 다시 보내기 |
+| `bookings_customer` | bookings | (customer_id) | 내 예약, 탈퇴 |
+| `inquiries_customer` | inquiries | (customer_id) | 탈퇴 |
+| `users_email_unique` | users | UNIQUE(email) | 같은 이메일로 계정 두 개가 생기지 않음 |
 
 **핵심 규칙**
 
