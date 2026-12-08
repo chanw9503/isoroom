@@ -80,10 +80,10 @@ test.describe('로그인 전 손님의 예약', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: /원을 입금해 주세요$/ })).toBeVisible();
 
-    // 확인: 내 예약 찾기에서 이 예약을 다시 열 수 있다
+    // 확인: 내 예약에서 이 예약을 다시 열 수 있다
     const bookingUrl = page.url();
     await page.goto('/');
-    await page.getByRole('link', { name: '내 예약 찾기' }).click();
+    await page.getByRole('link', { name: '내 예약' }).click();
     await page
       .getByRole('list', { name: '이 기기의 예약' })
       .getByRole('link', { name: new RegExp(room.name) })

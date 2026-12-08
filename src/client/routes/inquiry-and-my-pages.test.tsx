@@ -323,14 +323,26 @@ describe('내 예약 찾기 (로그인 전)', () => {
     vi.restoreAllMocks();
   });
 
-  it('홈 머리말의 "내 예약 찾기"를 누르면 내 예약 찾기로 간다', async () => {
+  it('홈 머리말의 "내 예약"을 누르면 내 예약으로 간다', async () => {
     // 준비
     const user = userEvent.setup();
     const { router } = renderAt('/');
     // 실행
-    await user.click(await screen.findByRole('link', { name: '내 예약 찾기' }));
+    await user.click(await screen.findByRole('link', { name: '내 예약' }));
     // 확인
     await waitFor(() => expect(router.state.location.pathname).toBe('/my'));
+  });
+
+  it('PC 내 예약 화면에서는 머리말의 "내 예약"이 지금 보는 곳으로 표시된다', async () => {
+    // 준비
+    useDesktopWidth();
+    // 실행
+    renderAt('/my');
+    // 확인
+    expect(await screen.findByRole('link', { name: '내 예약' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });
 
