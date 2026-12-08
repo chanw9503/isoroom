@@ -54,7 +54,7 @@ export function AdminWeekBoard({
       <div
         ref={scrollRef}
         onScroll={update}
-        className="overflow-x-auto overscroll-x-contain border border-rule"
+        className="overflow-x-auto overscroll-x-contain rounded-xl border border-rule"
       >
         <table
           aria-label={`주간 예약, ${dateLabel(start)}부터 7일`}
@@ -142,17 +142,18 @@ export function AdminWeekBoard({
                               className="flex min-w-0 flex-col leading-tight xl:flex-row xl:items-baseline xl:gap-1.5"
                             >
                               {/* 읽기 이름("2건 · 4시간")과 같은 순서. 굵기로 시간을 앞세운다 */}
-                              <span className="truncate">
-                                <span className="text-caption text-ink-muted">
+                              {/* 좁은 칸(1024px 등)에서는 "2건 ·" 뒤에서 줄을 바꿔 시간이 잘리지 않게 */}
+                              <span>
+                                <span className="text-caption whitespace-nowrap text-ink-muted">
                                   {cell.count}건 ·{' '}
                                 </span>
-                                <b className="text-small font-semibold text-ink">
+                                <b className="text-small font-semibold whitespace-nowrap text-ink">
                                   {cell.hours}시간
                                 </b>
                               </span>
                               {cell.pending > 0 && (
                                 // 좁은 폭에서는 둘째 줄로 내려 "대기"가 잘리지 않게
-                                <b className="text-caption font-semibold text-status-held-ink">
+                                <b className="text-caption font-semibold whitespace-nowrap text-status-held-ink">
                                   대기 {cell.pending}
                                 </b>
                               )}
