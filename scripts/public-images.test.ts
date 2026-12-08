@@ -8,12 +8,14 @@ const ROOT = join(import.meta.dirname, '..');
 const ROOM_PHOTO_LIMITS_KB = { 640: 80, 1280: 250, 1920: 450 } as const;
 
 /** 화면 코드에 문자열로 적은 사진 주소('/images/…')를 모두 모은다 */
-function imagePathsInClient() {
-  return globSync('src/client/**/*.{ts,tsx}', { cwd: ROOT }).flatMap((file) =>
-    [...readFileSync(join(ROOT, file), 'utf8').matchAll(/['"`](\/images\/[^'"`]+)['"`]/g)].map(
-      ([, path]) => path ?? '',
-    ),
-  );
+function imagePathsInClient({ withTests = true } = {}) {
+  return globSync('src/client/**/*.{ts,tsx}', { cwd: ROOT })
+    .filter((file) => withTests || !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      [...readFileSync(join(ROOT, file), 'utf8').matchAll(/['"`](\/images\/[^'"`]+)['"`]/g)].map(
+        ([, path]) => path ?? '',
+      ),
+    );
 }
 
 describe('public 사진', () => {
@@ -27,8 +29,10 @@ describe('public 사진', () => {
   });
 
   it('화면 코드가 쓰는 방 사진마다 640·1280·1920 세 벌이 public에 있다', () => {
-    // 준비: 방 사진은 1280 주소 하나만 적고 나머지 두 벌은 이름 규칙으로 찾는다
-    const roomPhotos = imagePathsInClient().filter((path) => path.startsWith('/images/rooms/'));
+    // 준비: 방 사진은 1280 주소 하나만 적고 나머지 두 벌은 이름 규칙으로 찾는다 (테스트 코드는 세 벌을 다 적으므로 뺀다)
+    const roomPhotos = imagePathsInClient({ withTests: false }).filter((path) =>
+      path.startsWith('/images/rooms/'),
+    );
 
     // 실행
     const missing = roomPhotos.flatMap((path) =>

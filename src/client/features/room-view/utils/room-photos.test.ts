@@ -31,8 +31,11 @@ describe('방 사진 목록', () => {
     const srcSet = photoSrcSet('/images/rooms/piano-1/temp-1-1280.webp');
 
     // 확인
-    expect(srcSet).toBe(
-      '/images/rooms/piano-1/temp-1-640.webp 640w, /images/rooms/piano-1/temp-1-1280.webp 1280w, /images/rooms/piano-1/temp-1-1920.webp 1920w',
-    );
+    const [small, medium, large] = [
+      '/images/rooms/piano-1/temp-1-640.webp',
+      '/images/rooms/piano-1/temp-1-1280.webp',
+      '/images/rooms/piano-1/temp-1-1920.webp',
+    ];
+    expect(srcSet).toBe(`${small} 640w, ${medium} 1280w, ${large} 1920w`);
   });
 });
