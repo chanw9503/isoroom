@@ -3,20 +3,16 @@ import { expect, test } from '@playwright/test';
 // 로컬·CI는 .dev.vars의 ADMIN_AUTH_BYPASS=local로 사장님 화면에 들어간다 (내 컴퓨터 주소일 때만, ADR 31)
 
 test.describe('사장님 화면', () => {
-  test('예약 확인이 열리고, 메뉴로 다른 화면에 갔다가 돌아올 수 있다', async ({
-    page,
-    isMobile,
-  }) => {
+  test('예약 확인이 열리고, 메뉴로 다른 화면에 갔다가 돌아올 수 있다', async ({ page }) => {
     // 준비
     await page.goto('/admin');
     const menu = page.getByRole('navigation', { name: '사장님 메뉴' });
 
-    // 확인: 폰·PC 모두 방 × 시간 예약판 (ADR 33). 폰은 옆으로 밀어 보고, PC는 판 위에 빠른 입력 버튼이 있다
+    // 확인: 폰·PC 모두 방 × 시간 예약판 (ADR 33). 폰은 옆으로 밀어 보고, 예약 넣기 버튼은 메뉴가 아니라 화면 위에 있다
     await expect(page.getByRole('heading', { name: '예약', level: 1 })).toBeAttached();
     await expect(page.getByRole('grid', { name: /방별 시간표/ })).toBeVisible();
-    await expect(page.getByRole('main').getByRole('button', { name: '빠른 입력' })).toBeVisible({
-      visible: !isMobile,
-    });
+    await expect(page.getByRole('main').getByRole('button', { name: '예약 넣기' })).toBeVisible();
+    await expect(menu.getByRole('button')).toHaveCount(0);
 
     // 실행: 입금 대기로 갔다가 예약으로 돌아온다
     await menu.getByRole('link', { name: '입금 대기' }).click();
