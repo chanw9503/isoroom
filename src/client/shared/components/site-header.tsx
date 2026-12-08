@@ -10,7 +10,7 @@ export function SiteHeader({ studioName }: SiteHeaderProps) {
   return (
     <header className="border-b border-rule">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 pr-8 pl-10">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/" className="flex min-h-11 items-center gap-2">
           <StudioMark />
           <span className="text-section font-bold">{studioName}</span>
         </Link>
