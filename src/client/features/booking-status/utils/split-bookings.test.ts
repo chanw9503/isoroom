@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { BookingStatus } from '@shared/constants/booking-status';
 import { fixedClock } from '@shared/time/kst';
 
 import { splitBookings } from './split-bookings';
@@ -12,7 +13,7 @@ const booking = (
   date: string,
   startHour: number,
   endHour: number,
-  status = 'confirmed',
+  status: BookingStatus = 'confirmed',
 ) => ({ code, date, startHour, endHour, status }) as const;
 
 describe('splitBookings', () => {

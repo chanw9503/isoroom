@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { markSignedOut } from '@client/api/queries/me-queries';
 import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
-import { cn } from '@client/shared/lib/cn';
+import { BACKDROP_CLASS, sheetClass } from '@client/shared/lib/sheet-class';
 import { Button, buttonVariants } from '@client/shared/ui/button';
 import { toMessage } from '@client/api/error-messages';
 
@@ -52,15 +52,8 @@ export function WithdrawButton({ onWithdrawn }: WithdrawButtonProps) {
         회원 탈퇴
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-(--z-sheet) bg-ink/30" />
-        <AlertDialog.Popup
-          className={cn(
-            'fixed z-(--z-sheet) flex flex-col gap-3 bg-card px-5 pt-6 outline-none',
-            isDesktop
-              ? 'top-1/2 left-1/2 w-110 -translate-x-1/2 -translate-y-1/2 rounded-2xl px-7 pt-7 pb-6 shadow-pop'
-              : 'inset-x-0 bottom-0 rounded-t-2xl pb-[calc(24px+env(safe-area-inset-bottom))] shadow-sheet',
-          )}
-        >
+        <AlertDialog.Backdrop className={BACKDROP_CLASS} />
+        <AlertDialog.Popup className={sheetClass(isDesktop)}>
           <AlertDialog.Title className="text-page-title font-bold">
             회원 탈퇴할까요?
           </AlertDialog.Title>

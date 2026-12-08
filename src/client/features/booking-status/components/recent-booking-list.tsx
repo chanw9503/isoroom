@@ -7,15 +7,14 @@ import { cn } from '@client/shared/lib/cn';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import type { RecentBooking } from '@client/shared/lib/recent-bookings';
 
-import { BOOKING_STATUS } from '../constants';
-import { isEndedStatus } from '../utils/split-bookings';
+import { BOOKING_STATUS, isEndedStatus } from '../constants';
 import { RoomScene } from './room-scene';
 
 export type RecentBookingListProps = {
   /** 계정 예약은 상태를 알고, 이 기기에 남긴 예약은 모른다 */
   bookings: (RecentBooking & { status?: BookingStatus })[];
   /** 목록 이름 (화면 읽기) */
-  label: '이 기기의 예약' | '다가오는 예약' | '지난·취소된 예약';
+  label: string;
 };
 
 /** 예약 목록 (시안 3-3, 내 예약 E). 누르면 그 예약의 입금 안내·상태 화면으로 간다 */

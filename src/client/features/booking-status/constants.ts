@@ -7,3 +7,8 @@ export const BOOKING_STATUS: Record<BookingStatus, { label: string; chip: string
   expired: { label: '취소됨', chip: 'bg-ink/70' },
   cancelled: { label: '취소됨', chip: 'bg-ink/70' },
 };
+
+/** 취소·만료된 예약 (카드는 흑백, 목록은 흐리게) */
+export function isEndedStatus(status: BookingStatus | undefined): boolean {
+  return status === 'cancelled' || status === 'expired';
+}

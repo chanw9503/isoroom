@@ -4,7 +4,7 @@ import { cn } from '@client/shared/lib/cn';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
-import { BOOKING_STATUS } from '../constants';
+import { BOOKING_STATUS, isEndedStatus } from '../constants';
 import { RoomScene } from './room-scene';
 
 export type BookingCardProps = {
@@ -19,7 +19,7 @@ export type BookingCardProps = {
  * 취소되거나 기한이 지난 예약은 흑백으로 보인다.
  */
 export function BookingCard({ booking }: BookingCardProps) {
-  const isClosed = booking.status === 'expired' || booking.status === 'cancelled';
+  const isClosed = isEndedStatus(booking.status);
   const status = BOOKING_STATUS[booking.status];
   return (
     <section

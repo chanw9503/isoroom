@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { meQueries } from '../api/queries/me-queries';
 import { SiteFooter } from '../shared/components/site-footer';
 import { SiteHeader } from '../shared/components/site-header';
-import { buttonVariants } from '../shared/ui/button';
+import { Button, buttonVariants } from '../shared/ui/button';
 import { CustomerGate } from '../features/auth/components/customer-gate';
 import { WithdrawButton } from '../features/auth/components/withdraw-button';
 import { useBookingFlowStore } from '../features/booking-flow/stores/booking-flow-store';
@@ -76,13 +76,9 @@ function AccountBookings() {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p className="text-sub text-ink-sub">예약을 불러오지 못했어요.</p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className={buttonVariants({ variant: 'secondary' })}
-        >
+        <Button variant="secondary" onClick={() => void refetch()}>
           다시 시도
-        </button>
+        </Button>
       </div>
     );
   }

@@ -1,14 +1,8 @@
 import type { BookingStatus } from '@shared/constants/booking-status';
+import { isEndedStatus } from '../constants';
 import { slotStartAt, type KstDate, type UtcMs } from '@shared/time/kst';
 
 type Splittable = { date: KstDate; startHour: number; endHour: number; status: BookingStatus };
-
-const ENDED_STATUSES: readonly BookingStatus[] = ['cancelled', 'expired'];
-
-/** 취소·만료된 예약 (목록에서 흐리게) */
-export function isEndedStatus(status: BookingStatus | undefined): boolean {
-  return status !== undefined && ENDED_STATUSES.includes(status);
-}
 
 /**
  * 내 예약 목록 나누기 (표시용, 시안 E). 아직 끝나지 않은 예약은 가까운 것부터,
