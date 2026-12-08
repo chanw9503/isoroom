@@ -2,8 +2,10 @@ import type { AdminBooking } from '@shared/schemas/admin';
 import type { RoomSummary } from '@shared/schemas/room';
 import { addDays, todayOf, type Clock, type KstDate } from '@shared/time/kst';
 
+import type { HourRange } from '@client/shared/lib/hour-range';
 import { hourLabel } from '@client/shared/lib/kst-format';
 
+import type { BoardCell } from './board';
 import { ADMIN_STATUS_LABEL, SOURCE_LABEL } from './format';
 
 // 빠른 입력 화면의 표시용 계산이다. 저장할 수 있는지는 서버가 다시 판정한다 (절대 규칙 3).
@@ -47,4 +49,25 @@ export function takenLabel(booking: AdminBooking): string {
 export function isQuickDate(date: KstDate, clock: Clock): boolean {
   const { first, last } = quickDateRange(clock);
   return date >= first && date <= last;
+}
+
+/** 예약 넣기 시간칸: 판의 한 줄 칸에 고른 범위를 표시한다 (아트홀 승인 칸과 같은 모양, 정리 칸은 없다) */
+export function pickedHourCells(
+  cells: readonly BoardCell[],
+  range: HourRange,
+): (QuickCell & { role: 'selected' | null; overlap: boolean })[] {
+  return cells.map((cell) => {
+    const base: QuickCell =
+      cell.state === 'taken'
+        ? { hour: cell.hour, state: 'taken', booking: cell.booking }
+        : cell.state === 'past'
+          ? { hour: cell.hour, state: 'past' }
+          : { hour: cell.hour, state: 'free' };
+    const isSelected = cell.hour >= range.from && cell.hour < range.to;
+    return {
+      ...base,
+      role: isSelected ? 'selected' : null,
+      overlap: isSelected && base.state === 'taken',
+    };
+  });
 }
