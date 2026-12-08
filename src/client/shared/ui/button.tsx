@@ -20,7 +20,7 @@ const buttonVariants = cva(
         ghost: "border-transparent text-ink-sub hover:bg-surface hover:text-ink",
         // 위험: 채우지 않고 오류 색 테두리와 글자
         destructive: "border-danger bg-card text-danger hover:bg-danger/5",
-        link: "border-transparent text-ink-sub underline underline-offset-4 hover:text-ink",
+        link: "border-transparent text-ink-sub underline underline-offset-4 hover:text-ink disabled:bg-transparent",
       },
       size: {
         // 보통 버튼 48px

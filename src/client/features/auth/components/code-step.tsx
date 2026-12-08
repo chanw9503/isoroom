@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ApiError } from '@client/api/api-client';
 import { toMessage } from '@client/api/error-messages';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
+import { cn } from '@client/shared/lib/cn';
 import { Button } from '@client/shared/ui/button';
 
 import { LAST_MINUTE_MS, LOGIN_CODE_LENGTH } from '../constants';
@@ -94,7 +95,12 @@ export function CodeStep({ login, email, headingLevel: Heading }: CodeStepProps)
           errorId={alert ? errorId : undefined}
         />
         {alert && <LoginAlert id={errorId}>{alert}</LoginAlert>}
-        <p className="text-small text-ink-sub tabular-nums">{`남은 시간 ${clockText(remainingMs)}`}</p>
+        <p
+          className={cn(
+            'text-small font-semibold tabular-nums',
+            isLastMinute ? 'text-danger' : 'text-ink',
+          )}
+        >{`남은 시간 ${clockText(remainingMs)}`}</p>
         {/* 남은 시간은 1분 남았을 때 한 번만 읽어 준다 (매초 읽으면 시끄럽다) */}
         <p aria-live="polite" className="sr-only">
           {isLastMinute ? '코드를 쓸 수 있는 시간이 1분 남았어요' : ''}

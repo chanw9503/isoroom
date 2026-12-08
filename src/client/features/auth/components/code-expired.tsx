@@ -38,6 +38,8 @@ export function CodeExpired({ login, email, headingLevel: Heading }: CodeExpired
         <Button
           type="button"
           size="cta"
+          // 긴 이메일도 버튼 안에서 줄을 바꾼다
+          className="h-auto min-h-cta py-3 break-all whitespace-normal"
           disabled={login.isSending}
           onClick={() => void login.send(email, turnstile.getToken)}
         >

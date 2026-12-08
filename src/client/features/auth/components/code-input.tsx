@@ -71,8 +71,9 @@ export function CodeInput({ value, onChange, onComplete, isBusy, errorId, ref }:
               key={i}
               className={cn(
                 'flex h-14 items-center justify-center rounded-lg border-2 border-field-border text-figure font-bold text-ink',
-                isCurrent && 'border-ink',
                 errorId && 'border-danger',
+                // 틀린 뒤에도 지금 적을 칸은 보이게
+                isCurrent && 'border-ink',
                 isBusy && 'text-ink-sub',
               )}
             >
