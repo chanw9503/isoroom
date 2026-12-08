@@ -7,14 +7,20 @@ import { Button } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 import { SceneSlot } from '@client/three/scene-slot';
 
-import { PHOTO_SIZE, roomPhotos, type RoomPhoto } from '../utils/room-photos';
+import {
+  PHOTO_SIZE,
+  PHOTO_SIZES,
+  photoSrcSet,
+  roomPhotos,
+  type RoomPhoto,
+} from '../utils/room-photos';
 import { PhotoPlaceholder } from './photo-placeholder';
 import { RoomPhotos } from './room-photos';
 
 export type RoomVisualProps = {
   room: RoomDetail;
   /** 방 사진 (첫 장이 대표). 기본은 방 id로 찾은 목록 */
-  photos?: RoomPhoto[];
+  photos?: readonly RoomPhoto[];
   /** 그림 위 왼쪽 아래 안내 (고른 시간이 예약됨). 사진이든 3D든 보인다 */
   overlay?: ReactNode;
   /** 고른 시간에 방이 차 있으면 3D에 연주하는 사람을 둔다 */
@@ -41,12 +47,13 @@ function RoomVisualView({
 }: RoomVisualProps) {
   const hasPhotos = photos.length > 0;
   const scene3d = room.scene3d;
-  const [isShowing3d, setIsShowing3d] = useState(!hasPhotos);
+  const [wants3d, setWants3d] = useState(false);
+  const isShowing3d = !hasPhotos || wants3d;
   const canToggle = hasPhotos && scene3d !== null;
   const firstPhoto = photos[0];
 
   let content: ReactNode;
-  if (hasPhotos && !isShowing3d) {
+  if (!isShowing3d) {
     content = <RoomPhotos roomName={room.name} photos={photos} className="size-full" />;
   } else if (scene3d) {
     content = (
@@ -62,6 +69,8 @@ function RoomVisualView({
           firstPhoto ? (
             <img
               src={firstPhoto.src}
+              srcSet={photoSrcSet(firstPhoto.src)}
+              sizes={PHOTO_SIZES}
               alt=""
               width={PHOTO_SIZE.width}
               height={PHOTO_SIZE.height}
@@ -87,17 +96,22 @@ function RoomVisualView({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setIsShowing3d((value) => !value)}
+          onClick={() => setWants3d((value) => !value)}
           className="absolute top-3 right-3 rounded-full bg-card/95 shadow-sm"
         >
-          {isShowing3d ? <ImageIcon aria-hidden /> : <Box aria-hidden />}
           {isShowing3d ? (
-            '사진'
+            <>
+              <ImageIcon aria-hidden />
+              사진
+            </>
           ) : (
             // 좁은 폰에서는 "3D"만 보여 위쪽 가운데 장수 표시와 겹치지 않게 한다 (읽는 이름은 그대로)
-            <span>
-              3D <span className="max-[399px]:sr-only">배치</span>
-            </span>
+            <>
+              <Box aria-hidden />
+              <span>
+                3D <span className="max-[399px]:sr-only">배치</span>
+              </span>
+            </>
           )}
         </Button>
       )}

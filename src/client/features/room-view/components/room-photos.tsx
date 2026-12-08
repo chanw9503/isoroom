@@ -4,19 +4,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 
-import { PHOTO_SIZE, photoSrcSet, type RoomPhoto } from '../utils/room-photos';
+import { PHOTO_SIZE, PHOTO_SIZES, photoSrcSet, type RoomPhoto } from '../utils/room-photos';
 
 export type RoomPhotosProps = {
   roomName: string;
-  photos: RoomPhoto[];
+  photos: readonly RoomPhoto[];
   className?: string;
 };
-
-/**
- * 화면에 보이는 사진 폭. 폰은 화면 폭 전체, PC는 왼쪽 열이다
- * (오른쪽 예약 패널 480px + 왼쪽 열 안쪽 여백 88px을 빼고, 틀이 1440px에서 멈추므로 최대 872px).
- */
-const PHOTO_SIZES = '(min-width: 1440px) 872px, (min-width: 1024px) calc(100vw - 568px), 100vw';
 
 /**
  * 방 사진 넘겨 보기. 옆으로 밀면 한 장씩 칸이 맞는다 (브라우저 가로 스크롤 + scroll-snap).
