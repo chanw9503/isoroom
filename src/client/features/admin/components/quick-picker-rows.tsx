@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type Ref } from 'react';
 
 import { addDays, type KstDate } from '@shared/time/kst';
 
@@ -34,9 +34,19 @@ export type QuickPickerRowsProps = {
   onPicked: (row: QuickPickerRow) => void;
   rowRef: (row: QuickPickerRow) => (el: HTMLButtonElement | null) => void;
   onChange: (next: Partial<QuickDraft>) => void;
+  /**
+   * rows: 줄을 눌러 하나씩 펼친다 (폰).
+   * panel: 달력 | 방·시간칸을 나란히 늘 펼쳐 둔다 (PC, 시안 L6). 줄·펼침 관련 props는 쓰지 않는다.
+   */
+  layout?: 'rows' | 'panel';
+  /** panel일 때 그 판 (펼친 뒤 초점을 옮길 때) */
+  panelRef?: Ref<HTMLDivElement>;
 };
 
-/** 날짜·시간·방 줄 묶음. 줄을 누르면 그 자리에서 달력·시간칸·방 고르기가 펼쳐진다 */
+/**
+ * 날짜·시간·방 고르기. 폰은 줄 묶음(줄을 누르면 그 자리에서 펼쳐진다),
+ * PC는 달력과 방·시간칸을 나란히 펼친 판. 시작 칸·끝 칸 누르기 규칙은 둘이 같다.
+ */
 export function QuickPickerRows({
   draft,
   room,
@@ -49,6 +59,8 @@ export function QuickPickerRows({
   onPicked,
   rowRef,
   onChange,
+  layout = 'rows',
+  panelRef,
 }: QuickPickerRowsProps) {
   const id = useId();
   /** 시간칸을 펼친 뒤 첫 누름은 시작, 다음 누름은 끝 ("시작 칸, 끝 칸 순서로") */
@@ -87,6 +99,69 @@ export function QuickPickerRows({
     setHourNote(null);
   }
 
+  const selectableDates = Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
+    addDays(firstDate, i),
+  );
+  const hourPicker = (
+    <>
+      <ApprovalHourGrid
+        cells={hourCells}
+        isStale={isStale}
+        isCompact
+        describedBy={`${id}-time-hint`}
+        onTap={handleHourTap}
+      />
+      <div className="mt-2 flex items-center justify-between gap-3 text-caption text-ink-muted">
+        <p id={`${id}-time-hint`} aria-live="polite">
+          {hourNote ?? (isAwaitingStart ? '시작 칸을 눌러요' : '끝 칸을 눌러요')}
+        </p>
+        <span className="flex shrink-0 items-center gap-1">
+          <span
+            aria-hidden
+            className="size-3 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-surface)_2px_5px)]"
+          />
+          예약 있음
+        </span>
+      </div>
+    </>
+  );
+
+  /** 날짜나 방을 바꾸면 시간칸은 다시 시작 칸부터 */
+  function changeDay(next: Partial<QuickDraft>) {
+    onChange(next);
+    setIsAwaitingStart(true);
+    setHourNote(null);
+  }
+
+  if (layout === 'panel') {
+    return (
+      <div
+        ref={panelRef}
+        data-quick-panel
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] border-t border-rule"
+      >
+        <div className="border-r border-rule px-4 py-3">
+          <DateCalendar
+            selectable={selectableDates}
+            isPaged
+            selected={draft.date}
+            onSelect={(next: KstDate) => changeDay({ date: next })}
+          />
+        </div>
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <ChoiceChips
+            label="방"
+            isLabelHidden
+            value={room.id}
+            onChange={(roomId) => changeDay({ roomId })}
+            options={rooms.map((r) => ({ value: r.id, label: r.name }))}
+          />
+          <div>{hourPicker}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="border-t border-rule">
       <QuickFieldRow
@@ -100,7 +175,7 @@ export function QuickPickerRows({
       {openRow === 'date' && (
         <div id={`${id}-date`} className="border-b border-rule px-4 py-2">
           <DateCalendar
-            selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) => addDays(firstDate, i))}
+            selectable={selectableDates}
             selected={draft.date}
             onSelect={(next: KstDate) => {
               onChange({ date: next });
@@ -119,25 +194,7 @@ export function QuickPickerRows({
       />
       {openRow === 'time' && (
         <div id={`${id}-time`} className="border-b border-rule px-4 py-3">
-          <ApprovalHourGrid
-            cells={hourCells}
-            isStale={isStale}
-            isCompact
-            describedBy={`${id}-time-hint`}
-            onTap={handleHourTap}
-          />
-          <div className="mt-2 flex items-center justify-between gap-3 text-caption text-ink-muted">
-            <p id={`${id}-time-hint`} aria-live="polite">
-              {hourNote ?? (isAwaitingStart ? '시작 칸을 눌러요' : '끝 칸을 눌러요')}
-            </p>
-            <span className="flex shrink-0 items-center gap-1">
-              <span
-                aria-hidden
-                className="size-3 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-surface)_2px_5px)]"
-              />
-              예약 있음
-            </span>
-          </div>
+          {hourPicker}
         </div>
       )}
       <QuickFieldRow

@@ -1,3 +1,6 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+
 import { addDays, weekdayOf, type KstDate } from '@shared/time/kst';
 
 import { cn } from '@client/shared/lib/cn';
@@ -8,11 +11,53 @@ export type DateCalendarProps = {
   selectable: readonly KstDate[];
   selected: KstDate;
   onSelect: (date: KstDate) => void;
+  /** 한 달씩 보이고 이전·다음 달 버튼으로 넘긴다 (자리가 좁은 PC 예약 넣기 창). 기본은 모든 달을 쌓는다 */
+  isPaged?: boolean;
 };
 
-/** 한 달 달력. 고를 수 없는 날은 흐리고 누를 수 없다. */
-export function DateCalendar({ selectable, selected, onSelect }: DateCalendarProps) {
+/** 달력. 고를 수 없는 날은 흐리고 누를 수 없다. */
+export function DateCalendar({ selectable, selected, onSelect, isPaged }: DateCalendarProps) {
   const months = monthsOf(selectable);
+  const [shownMonth, setShownMonth] = useState(`${selected.slice(0, 7)}-01`);
+  if (isPaged) {
+    const index = Math.max(0, months.indexOf(shownMonth));
+    const firstDay = months[index] ?? shownMonth;
+    const step = (by: number) => {
+      const next = months[index + by];
+      if (next) setShownMonth(next);
+    };
+    return (
+      <div className="relative">
+        <div className="absolute -top-2 right-0 flex">
+          <button
+            type="button"
+            aria-label="이전 달"
+            disabled={index === 0}
+            onClick={() => step(-1)}
+            className="flex size-touch-min items-center justify-center rounded-md text-ink-sub hover:bg-surface focus-visible:outline-2 focus-visible:outline-ink disabled:text-rule disabled:hover:bg-transparent"
+          >
+            <ChevronLeft aria-hidden className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="다음 달"
+            disabled={index >= months.length - 1}
+            onClick={() => step(1)}
+            className="flex size-touch-min items-center justify-center rounded-md text-ink-sub hover:bg-surface focus-visible:outline-2 focus-visible:outline-ink disabled:text-rule disabled:hover:bg-transparent"
+          >
+            <ChevronRight aria-hidden className="size-5" />
+          </button>
+        </div>
+        <MonthGrid
+          key={firstDay}
+          firstDay={firstDay}
+          selectable={selectable}
+          selected={selected}
+          onSelect={onSelect}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-6">
       {months.map((firstDay) => (

@@ -1,5 +1,7 @@
 import { useId } from 'react';
 
+import { cn } from '@client/shared/lib/cn';
+
 export type QuickTextFieldProps = {
   label: string;
   value: string;
@@ -15,6 +17,8 @@ export type QuickTextFieldProps = {
   required?: boolean;
   /** 칸 아래 안내 (있으면 틀린 칸으로 표시) */
   error?: string | undefined;
+  /** 놓일 자리에 따른 추가 모양 (PC 두 칸에서 왼쪽 선, 한 줄 전체) */
+  className?: string | undefined;
 };
 
 /**
@@ -32,10 +36,11 @@ export function QuickTextField({
   enterKeyHint,
   required,
   error,
+  className,
 }: QuickTextFieldProps) {
   const errorId = useId();
   return (
-    <div className="border-b border-rule">
+    <div className={cn('border-b border-rule', className)}>
       <label className="flex min-h-14 items-center gap-3 px-4">
         <span className="flex w-16 shrink-0 items-center gap-0.5 text-sub text-ink-muted">
           {label}

@@ -82,6 +82,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   const [slotTaken, setSlotTaken] = useState<QuickDraft | null>(null);
   const isSubmitting = useRef(false);
   const slotTakenRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const roomList = useQuery(roomQueries.list());
   const date = draft?.date ?? today;
@@ -267,8 +268,29 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   /** 입금 대기는 입금자명과 연락에 이름·연락처가 꼭 있어야 한다 (서버도 다시 확인) */
   const hasPendingFields = !isPending || (name.trim() !== '' && phone.trim() !== '');
   const canSave = isFresh && !isClash && !isSameAsTaken && hasPendingFields && !save.isPending;
+  /** PC에서 날짜·시간·방을 펼치면 창이 넓어지고 아래 칸도 두 칸으로 놓인다 (시안 L6) */
+  const isWide = isDesktop && isPickerShown;
+  const sourceChips = openRow === 'source' && (
+    <div
+      id={`${pickerId}-source`}
+      className={cn('border-b border-rule px-4 py-3', isWide && 'col-span-2')}
+    >
+      <ChoiceChips
+        label="받은 곳"
+        isLabelHidden
+        value={source}
+        onChange={(next) => {
+          setSource(next);
+          closeRow('source');
+        }}
+        options={SOURCE_OPTIONS}
+      />
+    </div>
+  );
   const pickerRows = (
     <QuickPickerRows
+      layout={isDesktop ? 'panel' : 'rows'}
+      panelRef={panelRef}
       draft={draft}
       room={room}
       rooms={rooms}
@@ -312,7 +334,11 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 aria-label="날짜·시간·방 바꾸기"
                 onClick={() => {
                   flushSync(() => setIsPickerShown(true));
-                  rowRefs.current.date?.focus();
+                  // PC는 펼친 판의 달력에서 고른 날짜로, 폰은 날짜 줄로
+                  (
+                    panelRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ??
+                    rowRefs.current.date
+                  )?.focus();
                 }}
                 className="mt-5 flex h-touch-min shrink-0 items-center gap-1 rounded-md px-2 text-small font-semibold text-ink-sub hover:bg-surface focus-visible:outline-2 focus-visible:outline-ink"
               >
@@ -346,10 +372,15 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
           {isPickerShown && (
             <>
               {pickerRows}
-              <div aria-hidden className="h-2.5 shrink-0 bg-surface" />
+              {!isWide && <div aria-hidden className="h-2.5 shrink-0 bg-surface" />}
             </>
           )}
-          <div className={isPickerShown ? undefined : 'border-t border-rule'}>
+          <div
+            className={cn(
+              (!isPickerShown || isWide) && 'border-t border-rule',
+              isWide && 'grid grid-cols-2',
+            )}
+          >
             <QuickFieldRow
               label="받은 곳"
               value={SOURCE_LABEL[source]}
@@ -358,28 +389,18 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               onToggle={() => toggleRow('source')}
               ref={rowRef('source')}
             />
-            {openRow === 'source' && (
-              <div id={`${pickerId}-source`} className="border-b border-rule px-4 py-3">
-                <ChoiceChips
-                  label="받은 곳"
-                  isLabelHidden
-                  value={source}
-                  onChange={(next) => {
-                    setSource(next);
-                    closeRow('source');
-                  }}
-                  options={SOURCE_OPTIONS}
-                />
-              </div>
-            )}
-            <PaidSwitch
-              isPaid={isPaid}
-              onChange={(next) => {
-                setIsPaid(next);
-                save.reset();
-              }}
-              pendingNote={`입금 대기로 저장돼요. ${POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면 자동 취소돼요.`}
-            />
+            {!isWide && sourceChips}
+            <div className={cn(isWide && 'border-l border-rule')}>
+              <PaidSwitch
+                isPaid={isPaid}
+                onChange={(next) => {
+                  setIsPaid(next);
+                  save.reset();
+                }}
+                pendingNote={`입금 대기로 저장돼요. ${POLICY.paymentWindowMinutes / 60}시간 안에 입금 확인이 없으면 자동 취소돼요.`}
+              />
+            </div>
+            {isWide && sourceChips}
             <QuickTextField
               label="이름"
               value={name}
@@ -405,6 +426,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 enterKeyHint="done"
                 required
                 error={isPhoneInvalid ? '연락처를 다시 확인해 주세요' : undefined}
+                className={cn(isWide && 'border-l border-rule')}
               />
             )}
             <QuickTextField
@@ -413,6 +435,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               onChange={setMemo}
               placeholder="선택"
               maxLength={500}
+              className={cn(isWide && (isPending ? 'col-span-2' : 'border-l border-rule'))}
               enterKeyHint="done"
             />
           </div>
