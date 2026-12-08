@@ -91,24 +91,52 @@ describe('내 예약 (계정)', () => {
     expect(screen.getByRole('button', { name: '코드 받기' })).toBeInTheDocument();
   });
 
-  it('로그인했으면 계정 예약을 상태와 함께 보여 주고, 누르면 그 예약 확인으로 간다', async () => {
-    // 준비
-    serveAccount();
+  it('로그인했으면 계정 예약을 다가오는 것과 지난·취소된 것으로 나눠 상태와 함께 보여 준다', async () => {
+    // 준비: 12/7 입금 대기(다가옴), 12/9 취소됨, 11/30 확정(지남)
+    serveAccount([
+      ...MY_BOOKINGS,
+      {
+        ...bookingPublicOf(TEST_BOOKING_VIEW),
+        code: '20260002',
+        date: '2026-12-09',
+        status: 'cancelled',
+        roomName: '드럼 1',
+        token: 'c',
+      },
+    ]);
+
+    // 실행
+    renderAt('/my');
+
+    // 확인: 다가오는 예약은 누르면 그 예약 확인으로 간다
+    const upcoming = await screen.findByRole('list', { name: '다가오는 예약' });
+    const upcomingLinks = within(upcoming).getAllByRole('link');
+    expect(upcomingLinks.map((link) => link.getAttribute('href'))).toEqual(['/b/20261234#t=tok']);
+    expect(within(upcomingLinks[0]!).getByText('피아노 1')).toBeInTheDocument();
+    expect(within(upcomingLinks[0]!).getByText('입금 대기')).toBeInTheDocument();
+
+    // 확인: 지난 예약과 취소된 예약은 아래에 따로
+    const past = screen.getByRole('list', { name: '지난·취소된 예약' });
+    const pastLinks = within(past).getAllByRole('link');
+    expect(pastLinks.map((link) => link.getAttribute('href'))).toEqual([
+      '/b/20260002#t=c',
+      '/b/20260001#t=a',
+    ]);
+    expect(within(pastLinks[0]!).getByText('취소됨')).toBeInTheDocument();
+    expect(within(pastLinks[1]!).getByText('예약 확정')).toBeInTheDocument();
+    expect(screen.getByText(`${EMAIL} 으로 로그인했어요`)).toBeInTheDocument();
+  });
+
+  it('다가오는 예약이 없으면 그 자리에 안내를 보여 준다', async () => {
+    // 준비: 지난 예약만 있다
+    serveAccount([MY_BOOKINGS[1]!]);
 
     // 실행
     renderAt('/my');
 
     // 확인
-    const list = await screen.findByRole('list', { name: '이 계정의 예약' });
-    const links = within(list).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/b/20261234#t=tok',
-      '/b/20260001#t=a',
-    ]);
-    expect(within(links[0]!).getByText('피아노 1')).toBeInTheDocument();
-    expect(within(links[0]!).getByText('입금 대기')).toBeInTheDocument();
-    expect(within(links[1]!).getByText('예약 확정')).toBeInTheDocument();
-    expect(screen.getByText(`${EMAIL} 으로 로그인했어요`)).toBeInTheDocument();
+    expect(await screen.findByText('다가오는 예약이 없어요')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '지난·취소된 예약' })).toBeInTheDocument();
   });
 
   it('계정으로 한 예약이 없으면 안내와 방 고르러 가기가 보인다', async () => {
@@ -128,14 +156,14 @@ describe('내 예약 (계정)', () => {
     serveAccount();
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
 
     // 실행
     await user.click(screen.getByRole('button', { name: '로그아웃' }));
 
     // 확인
     expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: '이 계정의 예약' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '다가오는 예약' })).not.toBeInTheDocument();
   });
 
   it('회원 탈퇴는 확인 창에서 한 번 더 눌러야 하고, 탈퇴하면 이메일 칸으로 바뀐다', async () => {
@@ -143,7 +171,7 @@ describe('내 예약 (계정)', () => {
     const account = serveAccount();
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
 
     // 실행: 처음 누르면 확인 창만 뜬다
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
@@ -170,7 +198,7 @@ describe('내 예약 (계정)', () => {
     const account = serveAccount();
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
     const dialog = await screen.findByRole('alertdialog', { name: '회원 탈퇴할까요?' });
 
@@ -180,7 +208,7 @@ describe('내 예약 (계정)', () => {
     // 확인
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(account.deletes).toBe(0);
-    expect(screen.getByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '다가오는 예약' })).toBeInTheDocument();
   });
 });
 
@@ -190,7 +218,7 @@ describe('계정이 바뀔 때', () => {
     const account = serveAccount();
     const user = userEvent.setup();
     const { queryClient } = renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
     await user.click(screen.getByRole('button', { name: '로그아웃' }));
     await screen.findByLabelText('이메일');
     let releaseBookings = () => {};
@@ -208,7 +236,7 @@ describe('계정이 바뀔 때', () => {
     // 확인: 새 계정 예약이 오기 전에도 이전 계정 예약은 없다
     expect(await screen.findByText('other@example.com 으로 로그인했어요')).toBeInTheDocument();
     expect(screen.queryByText('피아노 1')).not.toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: '이 계정의 예약' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '다가오는 예약' })).not.toBeInTheDocument();
     releaseBookings();
     expect(await screen.findByText('이 계정으로 신청한 예약이 없어요')).toBeInTheDocument();
   });
@@ -230,7 +258,7 @@ describe('계정이 바뀔 때', () => {
     serveAccount();
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
 
     // 실행
     await user.click(screen.getByRole('button', { name: '로그아웃' }));
@@ -245,7 +273,7 @@ describe('계정이 바뀔 때', () => {
     serveAccount();
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
     const dialog = await screen.findByRole('alertdialog', { name: '회원 탈퇴할까요?' });
 
@@ -263,7 +291,7 @@ describe('계정이 바뀔 때', () => {
     server.use(http.delete('/api/me', () => problem(500, 'INTERNAL')));
     const user = userEvent.setup();
     renderAt('/my');
-    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await screen.findByRole('list', { name: '다가오는 예약' });
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
     const dialog = await screen.findByRole('alertdialog', { name: '회원 탈퇴할까요?' });
 
@@ -279,7 +307,7 @@ describe('계정이 바뀔 때', () => {
 
     // 확인: 창을 닫으면 계정 예약이 그대로 있다 (창이 열린 동안 뒤 화면은 가려져 있다)
     await user.click(within(dialog).getByRole('button', { name: '그대로 두기' }));
-    expect(await screen.findByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: '다가오는 예약' })).toBeInTheDocument();
   });
 });
 
