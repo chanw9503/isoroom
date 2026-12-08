@@ -231,9 +231,11 @@ describe('사장님 방 사진', () => {
     const form = calls.uploads[0]!;
     expect(form.get('caption')).toBe('창가 쪽');
     expect(form.get('id')).toMatch(/^[0-9a-f-]{36}$/);
-    expect(form.get('w640')).toBeInstanceOf(File);
-    expect(form.get('w1280')).toBeInstanceOf(File);
-    expect(form.get('w1920')).toBeInstanceOf(File);
+    // 받은 양식은 테스트 서버(Node) 쪽 파일이라 instanceof·파일 이름은 jsdom과 맞지 않는다. 형식과 내용만 본다
+    // (서버는 파일 이름을 쓰지 않는다)
+    for (const width of [640, 1280, 1920]) {
+      expect(form.get(`w${width}`)).toMatchObject({ type: 'image/webp', size: 1 });
+    }
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: '사진 올리기' })).not.toBeInTheDocument(),
     );
@@ -253,14 +255,15 @@ describe('사장님 방 사진', () => {
     );
     const sheet = await screen.findByRole('dialog', { name: '사진 올리기' });
     await user.click(within(sheet).getByRole('button', { name: '위로' }));
-    await user.click(within(sheet).getByRole('button', { name: '올리기' }));
-
-    // 확인
-    await waitFor(() => expect(encodePhotoSet).toHaveBeenCalledWith(expect.anything(), 'start'));
+    // 올리면 창이 닫히므로 고른 위치 표시는 올리기 전에 본다
     expect(within(sheet).getByRole('button', { name: '위로' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+    await user.click(within(sheet).getByRole('button', { name: '올리기' }));
+
+    // 확인
+    await waitFor(() => expect(encodePhotoSet).toHaveBeenCalledWith(expect.anything(), 'start'));
   });
 
   it('너무 작은 사진은 올리지 않고 이유를 알려 준다', async () => {
