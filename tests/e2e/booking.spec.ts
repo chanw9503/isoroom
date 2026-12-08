@@ -55,6 +55,7 @@ test.describe('예약 신청과 입금 안내', () => {
     await page.getByLabel('입금자명').fill('테스트');
     await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${randomDigits(4)}`);
     await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('checkbox', { name: '전체 동의' }).check();
     await page.getByRole('button', { name: '예약 신청하기' }).click();
 
     // 확인: 입금 안내
@@ -106,6 +107,7 @@ test.describe('예약 신청과 입금 안내', () => {
     await page.getByLabel('입금자명').fill('확인손님');
     await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${last4}`);
     await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('checkbox', { name: '전체 동의' }).check();
     await page.getByRole('button', { name: '예약 신청하기' }).click();
     await expect(page.getByRole('heading', { name: /원을 입금해 주세요$/ })).toBeVisible();
     const bookingUrl = page.url();
