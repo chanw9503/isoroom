@@ -320,7 +320,7 @@ describe('예약판 위 빠른 입력', () => {
   });
 
   describe('날짜·시간·방 고치기', () => {
-    it('폰에서 "시간" 줄을 누르면 시간칸이 펼쳐지고, 끝 칸을 누르면 범위가 거기까지 늘어난다', async () => {
+    it('폰에서 "시간" 줄을 펼쳐 시작 칸과 끝 칸을 차례로 누르면 그 범위가 된다', async () => {
       // 준비
       useQuickServer();
       renderAt('/admin');
@@ -328,11 +328,58 @@ describe('예약판 위 빠른 입력', () => {
 
       // 실행
       await openRow(dialog, '시간');
-      await userEvent.click(hourCell(dialog, '18:00'));
+      await userEvent.click(hourCell(dialog, '19:00'));
+      await userEvent.click(hourCell(dialog, '20:00'));
 
       // 확인
-      expect(dialog).toHaveAccessibleDescription(/^17:00~19:00/);
+      expect(dialog).toHaveAccessibleDescription(/^19:00~21:00/);
       expect(within(dialog).getByText('2시간 · 24,000원')).toBeInTheDocument();
+    });
+
+    it('예약 넣기 버튼으로 연 뒤 시간칸에서 15시, 17시를 차례로 누르면 15:00~18:00이 된다', async () => {
+      // 준비: 처음에는 12시가 골라져 있다
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+
+      // 실행
+      await openRow(dialog, '시간');
+      await userEvent.click(hourCell(dialog, '15:00'));
+      await userEvent.click(hourCell(dialog, '17:00'));
+
+      // 확인
+      expect(dialog).toHaveAccessibleDescription(/^15:00~18:00/);
+    });
+
+    it('방을 고르면 방 줄이 접히고 초점이 방 줄로 돌아온다', async () => {
+      // 준비
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 17:00 비어 있음');
+      await openRow(dialog, '방');
+
+      // 실행
+      await userEvent.click(radio(dialog, '방', '피아노 1'));
+
+      // 확인
+      const roomRow = within(dialog).getByRole('button', { name: /^방 / });
+      expect(roomRow).toHaveAttribute('aria-expanded', 'false');
+      expect(roomRow).toHaveFocus();
+    });
+
+    it('달력에서 날짜를 고르면 초점이 날짜 줄로 돌아온다', async () => {
+      // 준비
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 17:00 비어 있음');
+      await openRow(dialog, '날짜');
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '12월 8일 화요일' }));
+
+      // 확인
+      expect(within(dialog).getByRole('button', { name: /^날짜 / })).toHaveFocus();
     });
 
     it('시간칸에서 이미 찬 칸은 누를 수 없다고 알린다', async () => {
@@ -435,6 +482,19 @@ describe('예약판 위 빠른 입력', () => {
       expect(within(dialog).getByRole('button', { name: /^날짜 / })).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: /^시간 / })).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: /^방 / })).toBeInTheDocument();
+    });
+    it('PC에서 "바꾸기"를 누르면 초점이 날짜 줄로 간다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '날짜·시간·방 바꾸기' }));
+
+      // 확인
+      expect(within(dialog).getByRole('button', { name: /^날짜 / })).toHaveFocus();
     });
   });
 

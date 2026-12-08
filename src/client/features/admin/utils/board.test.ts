@@ -10,8 +10,8 @@ import {
   freeRoomsNow,
   moveBoardFocus,
   nowLinePercent,
+  pickedHourCells,
   rangeClashes,
-  stepRange,
 } from './board';
 
 // 지금은 12월 7일 (월) 14:20
@@ -292,38 +292,45 @@ describe('판 위 빠른 입력 범위', () => {
     });
   });
 
-  describe('시작·끝 −/+', () => {
-    it('끝 +는 한 시간 늘리고, 22시를 넘지 않는다', () => {
+  describe('예약 넣기 시간칸', () => {
+    it('고른 범위의 칸은 selected이고, 찬 칸·지난 칸은 고를 수 없는 칸으로 남는다', () => {
+      // 준비: 피아노 1 19~21시 입금 대기, 지금 14:20
+      const row = rowOf('p1');
+
       // 실행
-      const longer = stepRange({ from: 17, to: 20 }, 'to', 1);
-      const capped = stepRange({ from: 20, to: 22 }, 'to', 1);
+      const cells = pickedHourCells(row.cells, { from: 16, to: 18 });
+
       // 확인
-      expect([longer, capped]).toEqual([
-        { from: 17, to: 21 },
-        { from: 20, to: 22 },
-      ]);
+      expect(cells.find((c) => c.hour === 13)).toMatchObject({ state: 'past', role: null });
+      expect(cells.find((c) => c.hour === 16)).toMatchObject({ state: 'free', role: 'selected' });
+      expect(cells.find((c) => c.hour === 19)).toMatchObject({ state: 'taken', role: null });
     });
 
-    it('시작 −는 한 시간 당기고, 10시 앞으로 가지 않는다', () => {
+    it('찬 칸이 고른 범위 안에 있으면 overlap이다', () => {
       // 실행
-      const earlier = stepRange({ from: 12, to: 13 }, 'from', -1);
-      const capped = stepRange({ from: 10, to: 12 }, 'from', -1);
+      const cells = pickedHourCells(rowOf('p1').cells, { from: 18, to: 20 });
+
       // 확인
-      expect([earlier, capped]).toEqual([
-        { from: 11, to: 13 },
-        { from: 10, to: 12 },
-      ]);
+      expect(cells.find((c) => c.hour === 19)).toMatchObject({ role: 'selected', overlap: true });
+      expect(cells.find((c) => c.hour === 18)).toMatchObject({ overlap: false });
     });
 
-    it('시작과 끝은 1시간보다 가까워지지 않는다', () => {
+    it('아트홀의 정리 칸은 찬 칸, 문의로 받는 빈 칸은 고를 수 없는 칸이 된다', () => {
+      // 준비: 아트홀 15~17시 확정, 17~18시는 정리
+      const hall = adminBookingOf({
+        roomId: 'hall',
+        startHour: 15,
+        endHour: 17,
+        status: 'confirmed',
+      });
+      const row = rowOf('hall', [hall]);
+
       // 실행
-      const start = stepRange({ from: 15, to: 16 }, 'from', 1);
-      const end = stepRange({ from: 15, to: 16 }, 'to', -1);
+      const cells = pickedHourCells(row.cells, { from: 20, to: 21 });
+
       // 확인
-      expect([start, end]).toEqual([
-        { from: 15, to: 16 },
-        { from: 15, to: 16 },
-      ]);
+      expect(cells.find((c) => c.hour === 17)?.state).toBe('taken');
+      expect(cells.find((c) => c.hour === 19)?.state).not.toBe('free');
     });
   });
 
