@@ -40,9 +40,9 @@ export function BoardBookingBar({
   // 입금 대기는 막대 색이 알리므로 글은 남은 시간만 (기한이 지났으면 상태)
   const sub = isPending
     ? (left?.label ?? ADMIN_STATUS_LABEL[booking.status])
-    : !hasRoomForRange
-      ? SOURCE_LABEL[booking.source]
-      : `${range} · ${SOURCE_LABEL[booking.source]}`;
+    : hasRoomForRange
+      ? `${range} · ${SOURCE_LABEL[booking.source]}`
+      : SOURCE_LABEL[booking.source];
 
   const status = `${ADMIN_STATUS_LABEL[booking.status]}${left ? ` · ${left.label}` : ''}`;
 

@@ -78,13 +78,14 @@ export function weekDaySummary(
   rooms: readonly { id: string; name: string }[],
   date: KstDate,
 ): WeekDaySummary {
-  const mine = bookings.filter((b) => b.date === date && !HIDDEN_STATUSES.has(b.status));
+  // 방마다 PC 주 보기 칸과 같은 계산(weekCell)을 쓰고 더한다 (두 보기의 숫자가 어긋나지 않게)
+  const cells = rooms.map((room) => ({ name: room.name, cell: weekCell(bookings, room.id, date) }));
   return {
-    count: mine.length,
-    hours: mine.reduce((sum, b) => sum + (b.endHour - b.startHour), 0),
-    pending: mine.filter((b) => b.status === 'pending_payment').length,
-    byRoom: rooms
-      .map((room) => ({ name: room.name, count: mine.filter((b) => b.roomId === room.id).length }))
-      .filter((room) => room.count > 0),
+    count: cells.reduce((sum, { cell }) => sum + cell.count, 0),
+    hours: cells.reduce((sum, { cell }) => sum + cell.hours, 0),
+    pending: cells.reduce((sum, { cell }) => sum + cell.pending, 0),
+    byRoom: cells
+      .filter(({ cell }) => cell.count > 0)
+      .map(({ name, cell }) => ({ name, count: cell.count })),
   };
 }

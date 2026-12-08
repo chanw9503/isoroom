@@ -275,7 +275,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
       cells={row?.cells}
       isStale={day.isPlaceholderData}
       firstDate={dateWindow.first}
-      openRow={openRow}
+      openRow={openRow === 'source' ? null : openRow}
       onToggle={toggleRow}
       onPicked={closeRow}
       rowRef={rowRef}

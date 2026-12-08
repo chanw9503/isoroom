@@ -1,25 +1,15 @@
 import { ChevronRight } from 'lucide-react';
 
-import type { AdminBooking } from '@shared/schemas/admin';
-import { weekdayOf, type KstDate } from '@shared/time/kst';
+import { weekdayOf } from '@shared/time/kst';
 
 import { cn } from '@client/shared/lib/cn';
 import { dateLabel, WEEKDAY_SHORT } from '@client/shared/lib/kst-format';
 
-import type { BoardRoom } from '../utils/board';
 import { weekDates, weekDaySummary } from '../utils/week';
+import type { AdminWeekBoardProps } from './admin-week-board';
 
-export type AdminWeekListProps = {
-  rooms: readonly BoardRoom[];
-  /** 보는 날. 이날부터 7일 */
-  start: KstDate;
-  today: KstDate;
-  bookings: readonly AdminBooking[];
-  /** 앞 주 데이터를 잠깐 보여 주는 중이면 누를 수 없다 (data-fetching.md) */
-  isStale: boolean;
-  /** 줄을 누르면 그날 하루 판으로 */
-  onOpenDay: (date: KstDate) => void;
-};
+/** PC 표(`AdminWeekBoard`)와 같은 것을 받는다 (페이지가 한 묶음으로 넘긴다) */
+export type AdminWeekListProps = AdminWeekBoardProps;
 
 /**
  * 폰 주 보기 (시안 R4): 하루 한 줄. 옆으로 밀지 않고 한 주가 한 화면에 보인다.
