@@ -15,6 +15,9 @@ import { RecentBookingList } from '../features/booking-status/components/recent-
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { listRecentBookings } from '../shared/lib/recent-bookings';
+import { useClock } from '../shared/hooks/use-clock';
+import { splitBookings } from '../features/booking-status/utils/split-bookings';
+import type { MyBookings } from '@shared/schemas/me';
 
 /**
  * 내 예약 (ADR 38, 시안 D·E). 로그인하면 이 계정으로 한 예약을 어느 기기에서든 본다.
@@ -93,7 +96,35 @@ function AccountBookings() {
       </div>
     );
   }
-  return <RecentBookingList bookings={data.bookings} label="이 계정의 예약" />;
+  return <SplitBookings bookings={data.bookings} />;
+}
+
+/** 다가오는 예약을 위에, 지난·취소된 예약을 아래에 (시안 E) */
+function SplitBookings({ bookings }: { bookings: MyBookings['bookings'] }) {
+  const clock = useClock();
+  const { upcoming, past } = splitBookings(bookings, clock.now());
+  return (
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="upcoming-bookings" className="flex flex-col gap-3">
+        <h2 id="upcoming-bookings" className="text-section font-bold">
+          다가오는 예약
+        </h2>
+        {upcoming.length > 0 ? (
+          <RecentBookingList bookings={upcoming} label="다가오는 예약" />
+        ) : (
+          <p className="text-sub text-ink-sub">다가오는 예약이 없어요</p>
+        )}
+      </section>
+      {past.length > 0 && (
+        <section aria-labelledby="past-bookings" className="flex flex-col gap-3">
+          <h2 id="past-bookings" className="text-section font-bold">
+            지난·취소된 예약
+          </h2>
+          <RecentBookingList bookings={past} label="지난·취소된 예약" />
+        </section>
+      )}
+    </div>
+  );
 }
 
 /** 로그인 전에 이 기기에서 한 예약 (최근 10건). 이름·연락처는 기기에 남기지 않는다 */

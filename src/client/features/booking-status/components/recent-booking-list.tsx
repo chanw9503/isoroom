@@ -8,13 +8,14 @@ import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import type { RecentBooking } from '@client/shared/lib/recent-bookings';
 
 import { BOOKING_STATUS } from '../constants';
+import { isEndedStatus } from '../utils/split-bookings';
 import { RoomScene } from './room-scene';
 
 export type RecentBookingListProps = {
   /** 계정 예약은 상태를 알고, 이 기기에 남긴 예약은 모른다 */
   bookings: (RecentBooking & { status?: BookingStatus })[];
   /** 목록 이름 (화면 읽기) */
-  label: '이 기기의 예약' | '이 계정의 예약';
+  label: '이 기기의 예약' | '다가오는 예약' | '지난·취소된 예약';
 };
 
 /** 예약 목록 (시안 3-3, 내 예약 E). 누르면 그 예약의 입금 안내·상태 화면으로 간다 */
@@ -27,7 +28,10 @@ export function RecentBookingList({ bookings, label }: RecentBookingListProps) {
             to="/b/$code"
             params={{ code: booking.code }}
             hash={`t=${booking.token}`}
-            className="flex items-center gap-3.5 rounded-xl border border-rule p-3 transition-colors hover:bg-surface"
+            className={cn(
+              'flex items-center gap-3.5 rounded-xl border border-rule p-3 transition-colors hover:bg-surface',
+              isEndedStatus(booking.status) && 'bg-surface',
+            )}
           >
             <span className="relative h-18 w-24 shrink-0 overflow-hidden rounded-md">
               {/* 방 그림을 카드 크기로 그린 뒤 줄여서 넣는다 */}
@@ -46,7 +50,14 @@ export function RecentBookingList({ bookings, label }: RecentBookingListProps) {
                   {BOOKING_STATUS[booking.status].label}
                 </span>
               )}
-              <span className="text-body font-bold">{booking.roomName}</span>
+              <span
+                className={cn(
+                  'text-body font-bold',
+                  isEndedStatus(booking.status) && 'text-ink-sub line-through',
+                )}
+              >
+                {booking.roomName}
+              </span>
               <span className="text-sub text-ink-sub">
                 {dateLabel(booking.date)} {hourLabel(booking.startHour)}~
                 {hourLabel(booking.endHour)}
