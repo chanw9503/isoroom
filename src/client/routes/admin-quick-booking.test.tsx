@@ -549,6 +549,25 @@ describe('예약판 위 빠른 입력', () => {
       expect(dialog).toHaveAccessibleDescription(/^15:00~18:00/);
     });
 
+    it('PC 두 칸의 달력은 한 달씩 보이고, "다음 달"을 누르면 다음 달로 넘어간다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+      expect(within(dialog).getByRole('region', { name: '2026년 12월' })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('region', { name: '2027년 1월' })).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: '이전 달' })).toBeDisabled();
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '다음 달' }));
+
+      // 확인
+      expect(within(dialog).getByRole('region', { name: '2027년 1월' })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('region', { name: '2026년 12월' })).not.toBeInTheDocument();
+    });
+
     it('PC 두 칸에서 방을 고르면 창 이름의 방이 바뀐다', async () => {
       // 준비
       useDesktopWidth();
