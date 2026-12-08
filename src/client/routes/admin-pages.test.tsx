@@ -516,6 +516,7 @@ describe('사장님 화면', () => {
 
     it('주 보기에서 다음을 누르면 7일 뒤로 간다', async () => {
       // 준비
+      useDesktopWidth();
       const user = userEvent.setup();
       renderAt('/admin?view=week');
       await screen.findByRole('table', { name: /주간 예약/ });
