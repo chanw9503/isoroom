@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
+import { signIn } from '../../support/auth';
 
 /** 인증만 붙인 작은 앱: 통과하면 검증된 사장님 이메일을 돌려준다 */
 const app = createBaseApp()
@@ -233,5 +234,20 @@ describe('관리자 인증', () => {
       // 확인
       expect(await outcome(res)).toEqual(DENIED);
     });
+  });
+
+  it('손님 로그인 쿠키만으로는 사장님 API에 들어갈 수 없다 (401)', async () => {
+    // 준비
+    const cookie = await signIn();
+
+    // 실행
+    const res = await app.request(
+      'https://isoroom.example/admin/me',
+      { headers: { Cookie: cookie } },
+      accessEnv,
+    );
+
+    // 확인
+    expect(await outcome(res)).toEqual(DENIED);
   });
 });
