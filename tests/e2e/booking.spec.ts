@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 로컬 DB의 샘플 스튜디오(seed/sample-studio.json)로 예약 신청부터 입금 안내까지 한 바퀴 돈다.
+// 로컬 DB의 리앙 스튜디오(seed/lien-musicstudio.json)로 예약 신청부터 입금 안내까지 한 바퀴 돈다.
 // 봇 검사 화면 스크립트는 가짜로 바꾼다 (외부 스크립트에 기대지 않으려고). 서버는 공개 테스트 비밀 키로 검사한다.
 // 여러 기기가 동시에 돌아도 겹치지 않게 기기마다 다른 방, 실행마다 다른 날짜·연락처를 쓴다.
 
 const ROOM_BY_PROJECT: Record<string, { id: string; name: string }> = {
-  'mobile-safari': { id: 'sample-studio_piano-2', name: '피아노 2' },
-  'mobile-chrome': { id: 'sample-studio_orchestra-b', name: '관현악 B' },
-  desktop: { id: 'sample-studio_grand', name: '그랜드룸' },
+  'mobile-safari': { id: 'lien-musicstudio_piano-2', name: '피아노 2' },
+  'mobile-chrome': { id: 'lien-musicstudio_orchestra-b', name: '관현악 B' },
+  desktop: { id: 'lien-musicstudio_grand', name: '그랜드룸' },
 };
 
 const FAKE_TURNSTILE = `

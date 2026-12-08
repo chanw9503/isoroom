@@ -6,7 +6,7 @@ import type { RoomPhotoCatalog } from './utils/room-photos';
  * 주소는 가로 1280 파일 하나만 적는다 (640·1920은 같은 이름 규칙, scripts/public-images.test.ts가 검사).
  */
 export const ROOM_PHOTOS: RoomPhotoCatalog = {
-  'sample-studio_hall': [
+  'lien-musicstudio_hall': [
     {
       src: '/images/rooms/hall/temp-1-1280.webp',
       alt: '아트홀 예시 그림: 객석과 무대',
@@ -23,7 +23,7 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
       isSample: true,
     },
   ],
-  'sample-studio_orchestra-a': [
+  'lien-musicstudio_orchestra-a': [
     {
       src: '/images/rooms/orchestra-a/temp-1-1280.webp',
       alt: '관현악 A 예시 그림: 방 전체',
@@ -40,7 +40,7 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
       isSample: true,
     },
   ],
-  'sample-studio_orchestra-b': [
+  'lien-musicstudio_orchestra-b': [
     {
       src: '/images/rooms/orchestra-b/temp-1-1280.webp',
       alt: '관현악 B 예시 그림: 방 전체',
@@ -57,7 +57,7 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
       isSample: true,
     },
   ],
-  'sample-studio_piano-1': [
+  'lien-musicstudio_piano-1': [
     {
       src: '/images/rooms/piano-1/temp-1-1280.webp',
       alt: '피아노 1 예시 그림: 방 전체',
@@ -74,7 +74,7 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
       isSample: true,
     },
   ],
-  'sample-studio_piano-2': [
+  'lien-musicstudio_piano-2': [
     {
       src: '/images/rooms/piano-2/temp-1-1280.webp',
       alt: '피아노 2 예시 그림: 방 전체',
@@ -91,7 +91,7 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
       isSample: true,
     },
   ],
-  'sample-studio_grand': [
+  'lien-musicstudio_grand': [
     {
       src: '/images/rooms/grand/temp-1-1280.webp',
       alt: '그랜드룸 예시 그림: 방 전체',

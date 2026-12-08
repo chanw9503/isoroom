@@ -57,7 +57,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium webkit
       - name: 로컬 비밀값 예시 복사 (공개 테스트 값만 들어 있다)
         run: cp .dev.vars.example .dev.vars
-      - name: 로컬 DB 준비 (표 만들기 + 샘플 스튜디오)
+      - name: 로컬 DB 준비 (표 만들기 + 리앙 스튜디오)
         run: pnpm db:migrate:local && pnpm db:seed:local
       - name: 폰(iPhone)·PC 화면 흐름
         run: pnpm test:e2e --project=mobile-safari --project=desktop

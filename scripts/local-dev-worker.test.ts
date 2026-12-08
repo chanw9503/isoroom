@@ -5,11 +5,11 @@ import { localDevWorkerConfig } from './local-dev-worker';
 describe('로컬 개발 서버의 Worker 설정', () => {
   it('사장님 API를 열고, .dev.vars의 인증 건너뛰기 값이 들어올 빈 자리를 둔다', () => {
     // 실행
-    const result = localDevWorkerConfig({ vars: { STUDIO_ID: 'sample-studio' } });
+    const result = localDevWorkerConfig({ vars: { STUDIO_ID: 'lien-musicstudio' } });
 
     // 확인: secrets.required가 있으면 Wrangler는 vars에 적힌 이름만 .dev.vars에서 읽는다
     expect(result.vars).toEqual({
-      STUDIO_ID: 'sample-studio',
+      STUDIO_ID: 'lien-musicstudio',
       ADMIN_ENABLED: '1',
       ADMIN_AUTH_BYPASS: '',
     });

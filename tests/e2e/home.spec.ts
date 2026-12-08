@@ -45,7 +45,7 @@ test.describe('첫 화면', () => {
 
     // 확인
     const parts = [
-      page.getByRole('heading', { level: 1, name: '샘플 스튜디오' }),
+      page.getByRole('heading', { level: 1, name: '리앙 스튜디오' }),
       page.getByRole('button', { name: /날짜와 시간 바꾸기/ }),
       page.getByRole('link', { name: /^아트홀/ }),
       page.getByRole('heading', { name: '이렇게 예약해요' }),

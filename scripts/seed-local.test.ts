@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { seedSchema, seedToSql } from './seed-local';
 
-const sample = JSON.parse(readFileSync('seed/sample-studio.json', 'utf8')) as unknown;
+const sample = JSON.parse(readFileSync('seed/lien-musicstudio.json', 'utf8')) as unknown;
 
-describe('샘플 스튜디오 데이터', () => {
+describe('리앙 스튜디오 데이터', () => {
   it('샘플 JSON은 형식 검사를 통과한다', () => {
     // 실행 · 확인
     expect(seedSchema.safeParse(sample).success).toBe(true);

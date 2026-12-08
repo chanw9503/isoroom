@@ -86,7 +86,7 @@ isoroom/
 ├─ vite.config.ts · drizzle.config.ts · .oxlintrc.json · .oxfmtrc.json · lefthook.yml
 ├─ migrations/                 # drizzle-kit이 만드는 SQL
 ├─ seed/
-│  └─ sample-studio.json       # 방·요금·층 배치(벽·문·창)·가구 → 3D와 2D 평면도의 원본
+│  └─ lien-musicstudio.json    # 방·요금·층 배치(벽·문·창)·가구 → 3D와 2D 평면도의 원본
 ├─ public/                     # 글꼴, WebP 텍스처, images/ (사진), decoders/ (meshopt, 직접 호스팅)
 ├─ src/
 │  ├─ shared/                  # 화면·서버 공통 (런타임 의존 없음)
@@ -176,10 +176,10 @@ isoroom/
 | 페이지 | 검색 노출 | 만드는 방식 | 단계 |
 | --- | --- | --- | --- |
 | 3D 예약 화면, 예약 확인, 어드민 | 필요 없음 (robots.txt로 막음) | SPA | POC |
-| 스튜디오 소개 `/s/sample-studio` | 필요 | Hono가 서버에서 완성된 HTML로 (사진·가격·주소·구조화 데이터, sitemap.xml) | 플랫폼 |
-| 방 소개 `/s/sample-studio/rooms/piano-1` | 필요 | 위와 같음, "3D로 보고 예약하기" 버튼으로 SPA 연결 | 플랫폼 |
+| 스튜디오 소개 `/s/lien-musicstudio` | 필요 | Hono가 서버에서 완성된 HTML로 (사진·가격·주소·구조화 데이터, sitemap.xml) | 플랫폼 |
+| 방 소개 `/s/lien-musicstudio/rooms/piano-1` | 필요 | 위와 같음, "3D로 보고 예약하기" 버튼으로 SPA 연결 | 플랫폼 |
 
-POC에서는 주소를 `#` 없이 깔끔하게(`/s/sample-studio/rooms/piano-1?date=2026-12-06&hour=14`) 만들고, Worker가 주소별로 `og:title`·`og:image`를 끼워 넣어 인스타·카톡 링크 미리보기가 뜨게 한다. 서버 HTML로도 부족해지면 TanStack Start로 옮긴다. 초기 동네 검색은 사장님이 네이버 플레이스에 예약 링크를 거는 것으로 대신한다.
+POC에서는 주소를 `#` 없이 깔끔하게(`/s/lien-musicstudio/rooms/piano-1?date=2026-12-06&hour=14`) 만들고, Worker가 주소별로 `og:title`·`og:image`를 끼워 넣어 인스타·카톡 링크 미리보기가 뜨게 한다. 서버 HTML로도 부족해지면 TanStack Start로 옮긴다. 초기 동네 검색은 사장님이 네이버 플레이스에 예약 링크를 거는 것으로 대신한다.
 
 ## 모바일과 PC 구조
 

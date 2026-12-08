@@ -1,11 +1,11 @@
 {
   "studio": {
-    "id": "sample-studio",
-    "name": "샘플 스튜디오",
+    "id": "lien-musicstudio",
+    "name": "리앙 스튜디오",
     "address": "서울특별시 샘플구 샘플로 1, 지하 1층",
     "bankName": "샘플은행",
     "bankAccount": "000-0000-0000-00",
-    "bankHolder": "샘플 스튜디오",
+    "bankHolder": "리앙 스튜디오",
     "doorGuide": "입구 도어락 비밀번호는 0000# 입니다 (샘플 값).",
     "ownerPhone": "01000000000",
     "ownerEmail": "owner@example.com",
@@ -69,7 +69,7 @@
   },
   "rooms": [
     {
-      "id": "sample-studio_hall",
+      "id": "lien-musicstudio_hall",
       "name": "아트홀",
       "kind": "hall",
       "bookingMode": "inquiry",
@@ -140,7 +140,7 @@
       "sortOrder": 1
     },
     {
-      "id": "sample-studio_orchestra-a",
+      "id": "lien-musicstudio_orchestra-a",
       "name": "관현악 A",
       "kind": "practice",
       "bookingMode": "instant",
@@ -218,7 +218,7 @@
       "sortOrder": 2
     },
     {
-      "id": "sample-studio_orchestra-b",
+      "id": "lien-musicstudio_orchestra-b",
       "name": "관현악 B",
       "kind": "practice",
       "bookingMode": "instant",
@@ -290,7 +290,7 @@
       "sortOrder": 3
     },
     {
-      "id": "sample-studio_piano-1",
+      "id": "lien-musicstudio_piano-1",
       "name": "피아노 1",
       "kind": "practice",
       "bookingMode": "instant",
@@ -361,7 +361,7 @@
       "sortOrder": 4
     },
     {
-      "id": "sample-studio_piano-2",
+      "id": "lien-musicstudio_piano-2",
       "name": "피아노 2",
       "kind": "practice",
       "bookingMode": "instant",
@@ -433,7 +433,7 @@
       "sortOrder": 5
     },
     {
-      "id": "sample-studio_grand",
+      "id": "lien-musicstudio_grand",
       "name": "그랜드룸",
       "kind": "practice",
       "bookingMode": "instant",

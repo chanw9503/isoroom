@@ -16,7 +16,7 @@ function makeRoom(id: string, x: number, z: number, width: number, depth: number
   };
 }
 
-// 샘플 스튜디오와 같은 배치 (가로 20m × 세로 12m)
+// 리앙 스튜디오와 같은 배치 (가로 20m × 세로 12m)
 const rooms = [
   makeRoom('hall', 0, 0, 10, 12),
   makeRoom('a', 10, 0, 5, 4),

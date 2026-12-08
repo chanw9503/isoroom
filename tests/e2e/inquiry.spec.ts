@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-// 로컬 DB의 샘플 스튜디오 아트홀로 문의를 보내 접수 화면까지 간다.
+// 로컬 DB의 리앙 스튜디오 아트홀로 문의를 보내 접수 화면까지 간다.
 // 봇 검사 화면 스크립트는 가짜로 바꾼다 (booking.spec.ts와 같은 방식).
 
-const HALL = 'sample-studio_hall';
+const HALL = 'lien-musicstudio_hall';
 
 const FAKE_TURNSTILE = `
 window.turnstile = {

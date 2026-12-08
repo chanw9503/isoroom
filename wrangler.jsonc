@@ -21,8 +21,8 @@
     },
   ],
   "vars": {
-    // 이 서버가 맡은 업체. POC는 샘플 스튜디오 하나
-    "STUDIO_ID": "sample-studio",
+    // 이 서버가 맡은 업체. POC는 리앙 스튜디오 하나
+    "STUDIO_ID": "lien-musicstudio",
   },
   // 비밀값은 이름만 적는다. 값은 사람이 Cloudflare에 등록한다 (ADR 0019). 없으면 배포가 멈춘다.
   "secrets": {
@@ -35,7 +35,7 @@
   // 미리보기 DB의 표 만들기: pnpm db:migrate:preview (wrangler.preview-migrations.jsonc와 같은 DB를 가리켜야 한다)
   "previews": {
     "vars": {
-      "STUDIO_ID": "sample-studio",
+      "STUDIO_ID": "lien-musicstudio",
     },
     "d1_databases": [
       {
@@ -61,7 +61,7 @@
         },
       ],
       "vars": {
-        "STUDIO_ID": "sample-studio",
+        "STUDIO_ID": "lien-musicstudio",
         // 이 Worker만 관리자 API(/api/admin/*)를 연다. 손님 Worker에는 절대 넣지 않는다
         "ADMIN_ENABLED": "1",
       },

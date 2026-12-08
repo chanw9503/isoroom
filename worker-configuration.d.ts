@@ -3,7 +3,7 @@
 // Runtime types generated with workerd@1.20261201.1 2026-12-01
 interface __BaseEnv_Env {
 	DB: D1Database;
-	STUDIO_ID: "sample-studio";
+	STUDIO_ID: "lien-musicstudio";
 	TURNSTILE_SECRET: string;
 	BOOKING_TOKEN_SECRET: string;
 }

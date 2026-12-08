@@ -1,5 +1,5 @@
 /**
- * 샘플 스튜디오(seed/sample-studio.json)를 **로컬** D1에 넣는다. 운영 DB에는 넣지 않는다 (사람이 따로 결정).
+ * 리앙 스튜디오(seed/lien-musicstudio.json)를 **로컬** D1에 넣는다. 운영 DB에는 넣지 않는다 (사람이 따로 결정).
  * 실행: pnpm db:seed:local (먼저 pnpm db:migrate:local)
  */
 import { execFileSync } from 'node:child_process';
@@ -93,7 +93,7 @@ export function seedToSql(seed: Seed, at: number): string {
 }
 
 if (import.meta.main) {
-  const seed = seedSchema.parse(JSON.parse(readFileSync('seed/sample-studio.json', 'utf8')));
+  const seed = seedSchema.parse(JSON.parse(readFileSync('seed/lien-musicstudio.json', 'utf8')));
   const file = join(mkdtempSync(join(tmpdir(), 'isoroom-seed-')), 'seed.sql');
   // 스크립트에서 시각은 이것 하나뿐이라 kst.ts를 끌어오지 않는다 (scripts/는 린트 규칙 밖)
   writeFileSync(file, seedToSql(seed, Date.now()));

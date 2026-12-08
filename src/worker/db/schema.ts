@@ -59,7 +59,7 @@ export const studios = sqliteTable('studios', {
 export const rooms = sqliteTable(
   'rooms',
   {
-    /** 업체 이름을 앞에 붙인 id. 예) sample-studio_piano-1 */
+    /** 업체 이름을 앞에 붙인 id. 예) lien-musicstudio_piano-1 */
     id: text().primaryKey(),
     studioId: text()
       .notNull()

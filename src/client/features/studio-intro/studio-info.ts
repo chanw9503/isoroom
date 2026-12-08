@@ -1,4 +1,4 @@
-// 업체 정보 (POC 샘플 값). 이름은 floor-view의 STUDIO_NAME을 페이지가 넘긴다. 실제 업체 이름·주소를 쓰지 않는다. v1에서 업체 설정으로 옮긴다.
+// 업체 정보 (POC 샘플 값). 이름은 floor-view의 STUDIO_NAME을 페이지가 넘긴다. 주소·계좌 등 나머지는 아직 샘플 값이다. v1에서 업체 설정으로 옮긴다.
 export const STUDIO_INFO = {
   tagline: '피아노·관현악 연습실과 작은 아트홀',
   station: '샘플역 도보 3분',

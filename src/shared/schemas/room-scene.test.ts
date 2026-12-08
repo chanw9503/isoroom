@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import seed from '../../../seed/sample-studio.json';
+import seed from '../../../seed/lien-musicstudio.json';
 import { roomSceneSchemaFor, type RoomScene } from './room-scene';
 
 const SMALL_ROOM = { width: 3, depth: 3 };

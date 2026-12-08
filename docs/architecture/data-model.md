@@ -161,8 +161,8 @@ erDiagram
 
 | 칸 | 타입 | 조건 | 뜻 |
 | --- | --- | --- | --- |
-| id | TEXT | PK | `sample-studio` |
-| name | TEXT | NN | 업체 이름 (샘플은 "샘플 스튜디오") |
+| id | TEXT | PK | `lien-musicstudio` |
+| name | TEXT | NN | 업체 이름 (POC는 "리앙 스튜디오") |
 | address | TEXT | NN | 주소 |
 | bank_name · bank_account · bank_holder | TEXT | NN | 입금 계좌 |
 | door_guide | TEXT | NN | 출입 안내 (도어락 비밀번호 포함, **확정 상태에서만 내보냄**) |
@@ -175,7 +175,7 @@ erDiagram
 
 | 칸 | 타입 | 조건 | 뜻 |
 | --- | --- | --- | --- |
-| id | TEXT | PK | `sample-studio_piano-1` (업체 이름을 앞에 붙여 업체가 늘어도 안 겹침) |
+| id | TEXT | PK | `lien-musicstudio_piano-1` (업체 이름을 앞에 붙여 업체가 늘어도 안 겹침) |
 | studio_id | TEXT | FK → studios, NN | |
 | name | TEXT | NN | 피아노 1 |
 | kind | TEXT | NN, CHECK in (`practice`, `hall`) | 연습실 / 아트홀 |
