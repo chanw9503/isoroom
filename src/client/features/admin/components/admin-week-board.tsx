@@ -17,7 +17,7 @@ import { weekCell, weekCellLabel, weekDates, type WeekHour } from '../utils/week
  */
 const HOUR_STYLE: Record<WeekHour, string> = {
   busy: 'bg-status-busy-ink',
-  held: 'bg-[repeating-linear-gradient(135deg,var(--color-status-held-edge)_0_3px,var(--color-status-held-bg)_3px_6px)]',
+  held: 'bg-[repeating-linear-gradient(135deg,var(--color-status-held-edge)_0_2px,var(--color-status-held-bg)_2px_4px)]',
   free: '',
 };
 
@@ -115,44 +115,40 @@ export function AdminWeekBoard({
                     const cell = weekCell(bookings, room.id, date);
                     const isEmpty = cell.count === 0;
                     return (
-                      <td
-                        key={date}
-                        className={cn(
-                          'h-15 border-l border-rule p-0 lg:h-16',
-                          date === today && 'bg-surface',
-                        )}
-                      >
+                      <td key={date} className="h-15 border-l border-rule p-0 lg:h-16">
                         <button
                           type="button"
                           disabled={isStale}
                           aria-label={`${room.name} ${dateLabel(date)} ${weekCellLabel(cell, { isInquiry })}`}
                           onClick={() => onOpenDay(date)}
                           // 마우스 표시는 바탕 대신 안쪽 테두리 (오늘 열 바탕과 겹치지 않게)
-                          className="flex size-full flex-col justify-center gap-1.5 px-2 text-left hover:shadow-[inset_0_0_0_1px_var(--color-control-border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:cursor-progress lg:px-3"
+                          className="flex size-full flex-col justify-start gap-1.5 px-2 pt-3 text-left hover:shadow-[inset_0_0_0_1px_var(--color-control-border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:cursor-progress lg:px-3 lg:pt-4"
                         >
+                          {/* 띠는 칸 위쪽에 붙여 모든 칸에서 같은 높이. 문의 방의 빈 날은 띠도 없다 (받을 수 있는 빈 시간이 아니므로) */}
                           <span
                             aria-hidden
-                            className="grid h-1.5 grid-cols-12 bg-status-busy-bg lg:h-2"
+                            className={cn(
+                              'grid h-1.5 grid-cols-12 lg:h-2',
+                              isInquiry && isEmpty ? 'invisible' : 'bg-status-busy-bg',
+                            )}
                           >
                             {cell.strip.map((hour, index) => (
                               <i key={index} className={HOUR_STYLE[hour]} />
                             ))}
                           </span>
-                          {/* 빈 칸도 글자 줄 자리를 두어 띠가 모든 칸에서 같은 높이에 온다 */}
-                          {isEmpty && <span aria-hidden className="h-4.5" />}
                           {!isEmpty && (
                             <span
                               aria-hidden
                               className="flex min-w-0 flex-col leading-tight xl:flex-row xl:items-baseline xl:gap-1.5"
                             >
+                              {/* 읽기 이름("2건 · 4시간")과 같은 순서. 굵기로 시간을 앞세운다 */}
                               <span className="truncate">
+                                <span className="text-caption text-ink-muted">
+                                  {cell.count}건 ·{' '}
+                                </span>
                                 <b className="text-small font-semibold text-ink">
                                   {cell.hours}시간
                                 </b>
-                                <span className="text-caption text-ink-muted">
-                                  {' '}
-                                  · {cell.count}건
-                                </span>
                               </span>
                               {cell.pending > 0 && (
                                 // 좁은 폭에서는 둘째 줄로 내려 "대기"가 잘리지 않게

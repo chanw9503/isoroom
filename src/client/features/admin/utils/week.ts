@@ -47,22 +47,14 @@ type CellOptions = {
   isInquiry?: boolean;
 };
 
-/**
- * 칸 글자 두 부분: `2건 · 4시간`과 `대기 1` (좁으면 두 줄로 쓴다).
- * 예약이 없으면 `비어 있음`, 문의로 받는 방이면 `문의로 받음`
- */
-export function weekCellParts(
+/** 칸 읽기 이름: `2건 · 4시간 · 대기 1`. 예약이 없으면 `비어 있음`, 문의로 받는 방이면 `문의로 받음` */
+export function weekCellLabel(
   { count, hours, pending }: WeekCell,
   { isInquiry = false }: CellOptions = {},
-): { main: string; held: string | null } {
-  if (count === 0) return { main: isInquiry ? '문의로 받음' : '비어 있음', held: null };
-  return { main: `${count}건 · ${hours}시간`, held: pending > 0 ? `대기 ${pending}` : null };
-}
-
-/** `2건 · 4시간 · 대기 1`, 예약이 없으면 `비어 있음` */
-export function weekCellLabel(cell: WeekCell, options: CellOptions = {}): string {
-  const { main, held } = weekCellParts(cell, options);
-  return held ? `${main} · ${held}` : main;
+): string {
+  if (count === 0) return isInquiry ? '문의로 받음' : '비어 있음';
+  const main = `${count}건 · ${hours}시간`;
+  return pending > 0 ? `${main} · 대기 ${pending}` : main;
 }
 
 /** 폰 주 보기 한 줄: 그날 모든 방의 건수·시간·입금 대기, 방 순서대로 방별 건수 */
