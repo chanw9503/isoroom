@@ -2,8 +2,9 @@ import { POLICY } from '@shared/constants/policy-defaults';
 
 import type { Mail } from '../mail';
 
-/** 로그인 코드 메일. 코드는 숫자뿐이라 이스케이프할 손님 입력이 없다 */
+/** 로그인 코드 메일. 코드는 6자리 숫자만 받으므로 HTML에 그대로 넣어도 된다 */
 export function loginCodeMail(to: string, code: string): Mail {
+  if (!/^\d{6}$/.test(code)) throw new Error('InvalidLoginCode');
   const lines = [
     `아이소룸 로그인 코드는 ${code} 이에요.`,
     `${POLICY.loginCodeMinutes}분 안에 예약하던 화면에 적어 주세요.`,
