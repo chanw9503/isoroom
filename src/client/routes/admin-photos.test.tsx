@@ -92,9 +92,17 @@ function pickedPhoto(size = { width: 4000, height: 3000 }) {
   return new File(['raw'], 'IMG_0001.jpg', { type: 'image/jpeg' });
 }
 
-async function tile(name: string) {
+/** 사진 칸의 ⋯ 메뉴 버튼. 이름에 몇 번째 사진인지가 들어 있다 ("대표 사진 메뉴", "사진 3 메뉴") */
+async function menuButton(label: string) {
   const grid = await screen.findByRole('list', { name: '피아노 1 사진' });
-  return within(grid).getByRole('listitem', { name });
+  return within(grid).getByRole('button', { name: `${label} 메뉴` });
+}
+
+/** 사진 한 칸 (메뉴 버튼이 들어 있는 칸) */
+async function tile(label: string) {
+  const item = (await menuButton(label)).closest('li');
+  if (!item) throw new Error(`${label} 칸이 없다`);
+  return item;
 }
 
 describe('사장님 방 사진', () => {
@@ -131,9 +139,10 @@ describe('사장님 방 사진', () => {
     renderAt('/admin/photos/p1');
 
     // 확인
-    const first = await tile('대표 사진, 방 전체');
+    const first = await tile('대표 사진');
     expect(within(first).getByText('대표')).toBeInTheDocument();
-    expect(within(await tile('사진 3, 설명 없음')).getByText('설명 없음')).toBeInTheDocument();
+    expect(within(first).getByText('방 전체')).toBeInTheDocument();
+    expect(within(await tile('사진 3')).getByText('설명 없음')).toBeInTheDocument();
     expect(screen.getByText('방 전체가 보이는 사진이 대표로 좋아요')).toBeInTheDocument();
   });
 
@@ -144,14 +153,13 @@ describe('사장님 방 사진', () => {
     renderAt('/admin/photos/p1');
 
     // 실행
-    await user.click(
-      within(await tile('대표 사진, 방 전체')).getByRole('button', { name: '사진 메뉴' }),
-    );
+    await user.click(await menuButton('대표 사진'));
     await user.click(await screen.findByRole('menuitem', { name: '한 칸 뒤로' }));
 
     // 확인
     await waitFor(() => expect(calls.order).toEqual([['ph-2', 'ph-1', 'ph-3']]));
-    expect(await tile('대표 사진, 업라이트 피아노 가까이')).toBeInTheDocument();
+    expect(within(await tile('대표 사진')).getByText('업라이트 피아노 가까이')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('사진 순서를 바꿨어요');
   });
 
   it('"대표로 하기"를 누르면 그 사진을 맨 앞으로 보낸다', async () => {
@@ -161,9 +169,7 @@ describe('사장님 방 사진', () => {
     renderAt('/admin/photos/p1');
 
     // 실행
-    await user.click(
-      within(await tile('사진 3, 설명 없음')).getByRole('button', { name: '사진 메뉴' }),
-    );
+    await user.click(await menuButton('사진 3'));
     await user.click(await screen.findByRole('menuitem', { name: '대표로 하기' }));
 
     // 확인
@@ -177,9 +183,7 @@ describe('사장님 방 사진', () => {
     renderAt('/admin/photos/p1');
 
     // 실행
-    await user.click(
-      within(await tile('사진 3, 설명 없음')).getByRole('button', { name: '사진 메뉴' }),
-    );
+    await user.click(await menuButton('사진 3'));
     await user.click(await screen.findByRole('menuitem', { name: '설명 고치기' }));
     const dialog = await screen.findByRole('dialog', { name: '사진 설명' });
     await user.type(within(dialog).getByRole('textbox', { name: '사진 설명 (선택)' }), '창가 자리');
@@ -195,9 +199,7 @@ describe('사장님 방 사진', () => {
     const calls = usePhotoServer();
     renderAt('/admin/photos/p1');
     const openDelete = async () => {
-      await user.click(
-        within(await tile('사진 3, 설명 없음')).getByRole('button', { name: '사진 메뉴' }),
-      );
+      await user.click(await menuButton('사진 3'));
       await user.click(await screen.findByRole('menuitem', { name: '지우기' }));
       return screen.findByRole('alertdialog', { name: '이 사진을 지울까요?' });
     };
@@ -210,7 +212,7 @@ describe('사장님 방 사진', () => {
     // 확인
     await waitFor(() => expect(calls.deleted).toEqual(['ph-3']));
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: '사진 3, 설명 없음' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('button', { name: '사진 3 메뉴' })).not.toBeInTheDocument(),
     );
   });
 
@@ -239,7 +241,7 @@ describe('사장님 방 사진', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: '사진 올리기' })).not.toBeInTheDocument(),
     );
-    expect(await tile('사진 4, 창가 쪽')).toBeInTheDocument();
+    expect(within(await tile('사진 4')).getByText('창가 쪽')).toBeInTheDocument();
   });
 
   it('세로 사진은 위로·가운데·아래로 버튼으로 자르는 위치를 고른다', async () => {
@@ -348,6 +350,30 @@ describe('사장님 방 사진', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('사진 올리기')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(`${MAX_PHOTOS_PER_ROOM}장이 다 찼어요. 지운 뒤 올려 주세요.`),
+    ).toBeInTheDocument();
+  });
+
+  it('없는 방이면 "없는 방이에요"와 방 목록으로 가는 링크를 보여 준다', async () => {
+    // 실행
+    renderAt('/admin/photos/nope');
+
+    // 확인
+    expect(await screen.findByText('없는 방이에요.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '방 목록 보기' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '방 사진' })).toBeInTheDocument();
+  });
+
+  it('방이 하나도 없으면 방을 먼저 만들라는 안내를 보여 준다', async () => {
+    // 준비
+    server.use(http.get('/api/admin/room-photos', () => HttpResponse.json({ rooms: [] })));
+
+    // 실행
+    renderAt('/admin/photos');
+
+    // 확인
+    expect(await screen.findByText('아직 방이 없어요.')).toBeInTheDocument();
   });
 
   it('사진이 없는 방은 예시 이미지가 보인다는 안내와 "첫 사진 올리기"가 있다', async () => {
@@ -377,6 +403,6 @@ describe('사장님 방 사진', () => {
 
     // 확인
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/photos/p1'));
-    expect(await tile('대표 사진, 방 전체')).toBeInTheDocument();
+    expect(within(await tile('대표 사진')).getByText('방 전체')).toBeInTheDocument();
   });
 });
