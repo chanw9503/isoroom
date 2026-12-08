@@ -41,3 +41,4 @@
 | [035](0035-landing-stage-palette.md) | 홍보용 랜딩 페이지 한 장만 "불이 켜지는 무대" 색과 움직임을 쓴다 (023 예외) | 제안 |
 | [036](0036-mobile-3d-touch-and-quality.md) | 폰 3D는 한 손가락으로 돌리고, 중간 등급도 선명하게 그린다 | 채택 |
 | [037](0037-room-photos-first.md) | 방 보기는 사진을 먼저 보여 주고, 3D는 "배치 보기"로 둔다 | 채택 |
+| [038](0038-login-before-booking.md) | 예약·문의 전에 이메일 코드로 로그인한다 (Better Auth, 024 대체) | 제안 |

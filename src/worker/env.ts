@@ -1,3 +1,5 @@
+import type { MailBindings } from './notify/mail';
+
 /**
  * 관리자 인증(Cloudflare Access) 설정. M4에서 사람이 등록하기 전까지 비어 있고, 비어 있으면 관리자 API는 전부 거절한다.
  * ADMIN_AUTH_BYPASS는 로컬 개발 전용 (.dev.vars). wrangler.jsonc에는 절대 넣지 않는다.
@@ -11,7 +13,7 @@ export type AdminAuthBindings = {
 };
 
 export type AppEnv = {
-  Bindings: Env & AdminAuthBindings;
+  Bindings: Env & AdminAuthBindings & MailBindings;
   Variables: {
     requestId: string;
     /** 관리자 인증(admin-auth)을 통과한 사장님 이메일. /api/admin/* 에서만 있다 (ownerEmailOf로 읽는다) */
