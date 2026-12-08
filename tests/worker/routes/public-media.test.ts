@@ -22,6 +22,18 @@ describe('사진 내보내기 /media', () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(file);
   });
 
+  it('사진 안의 내용이 실행되지 않게 CSP로 막는다', async () => {
+    // 준비
+    const key = `rooms/room-media-b/${crypto.randomUUID()}-640.webp`;
+    await env.MEDIA.put(key, fakeWebp(640, 480), { httpMetadata: { contentType: 'image/webp' } });
+
+    // 실행
+    const res = await mediaApp.request(`/media/${key}`, {}, env);
+
+    // 확인
+    expect(res.headers.get('Content-Security-Policy')).toBe("default-src 'none'");
+  });
+
   it('없는 파일은 404', async () => {
     // 실행
     const res = await mediaApp.request('/media/rooms/none/nothing-1280.webp', {}, env);
