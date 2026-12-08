@@ -23,7 +23,7 @@ paths:
 | 403 | 봇 검사 실패 | `BOT_CHECK_FAILED` |
 | 404 | 대상 없음 (토큰 불일치 포함) | `NOT_FOUND` |
 | 409 | 다른 요청과 충돌, 상태가 이미 바뀜 | `SLOT_TAKEN`, `PENDING_LIMIT`, `INVALID_STATE`, `IDEMPOTENCY_MISMATCH` |
-| 422 | 형식은 맞지만 정책 위반 | `BOOKING_CLOSED` |
+| 422 | 형식은 맞지만 정책 위반 | `BOOKING_CLOSED`, `PHOTO_LIMIT` |
 | 429 | 요청 과다 | `RATE_LIMITED` |
 | 500 | 예상 못 한 에러 전부 | `INTERNAL` |
 
