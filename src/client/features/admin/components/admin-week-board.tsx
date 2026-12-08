@@ -9,17 +9,17 @@ import { cn } from '@client/shared/lib/cn';
 import { dateLabel, WEEKDAY_SHORT } from '@client/shared/lib/kst-format';
 
 import type { BoardRoom } from '../utils/board';
-import { weekCell, weekCellLabel, weekCellParts, weekDates, type WeekHour } from '../utils/week';
+import { weekCell, weekCellLabel, weekDates, type WeekHour } from '../utils/week';
 
+/**
+ * 띠 한 시간의 색. 틈·둥근 끝 없이 이어 그려서, 찬 시간만 진하게 튀어나온다 (빈 시간은 옅은 바탕).
+ * 입금 대기는 색만이 아니라 빗금과 글자("대기 N")로도 알린다.
+ */
 const HOUR_STYLE: Record<WeekHour, string> = {
-  busy: 'bg-control-border',
-  // 입금 대기는 색만이 아니라 빗금과 글자("대기 N")로도 알린다
-  held: 'bg-[repeating-linear-gradient(135deg,var(--color-status-held-ink)_0_2px,var(--color-status-held-edge)_2px_4px)]',
-  free: 'bg-rule',
+  busy: 'bg-status-busy-ink',
+  held: 'bg-[repeating-linear-gradient(135deg,var(--color-status-held-edge)_0_3px,var(--color-status-held-bg)_3px_6px)]',
+  free: '',
 };
-/** 문의로 받는 방의 빈 시간: 하루 판처럼 옅은 빗금 */
-const INQUIRY_FREE =
-  'bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-paper)_2px_4px)]';
 
 export type AdminWeekBoardProps = {
   rooms: readonly BoardRoom[];
@@ -33,7 +33,10 @@ export type AdminWeekBoardProps = {
   onOpenDay: (date: KstDate) => void;
 };
 
-/** 주 보기: 방 × 7일. 칸마다 영업시간 띠와 "N건 · N시간 · 대기 N" (ADR 33) */
+/**
+ * 주 보기: 방 × 7일. 칸마다 영업시간 띠와 "N시간 · N건", "대기 N" (ADR 33).
+ * 빈 칸은 띠 바탕만 두고 글자를 쓰지 않는다 (찬 칸이 한눈에 보이게). 읽기 이름에는 "비어 있음"이 그대로 있다.
+ */
 export function AdminWeekBoard({
   rooms,
   start,
@@ -51,7 +54,7 @@ export function AdminWeekBoard({
       <div
         ref={scrollRef}
         onScroll={update}
-        className="overflow-x-auto overscroll-x-contain rounded-xl border border-rule"
+        className="overflow-x-auto overscroll-x-contain border border-rule"
       >
         <table
           aria-label={`주간 예약, ${dateLabel(start)}부터 7일`}
@@ -75,7 +78,10 @@ export function AdminWeekBoard({
                     aria-label={`${isToday ? '오늘 ' : ''}${dateLabel(date)}`}
                     className={cn(
                       'w-21 px-2 py-2 text-left text-caption font-medium lg:w-auto lg:px-3 lg:text-small',
-                      isToday ? 'bg-surface/60 font-bold text-ink' : 'text-ink-muted',
+                      // 오늘은 글자와 굵기, 위쪽 진한 선으로도 알린다 (바탕색만으로는 거의 안 보인다)
+                      isToday
+                        ? 'bg-surface font-bold text-ink shadow-[inset_0_2px_0_var(--color-ink)]'
+                        : 'text-ink-muted',
                     )}
                   >
                     {isToday && <span className="hidden lg:inline">오늘 </span>}
@@ -95,16 +101,25 @@ export function AdminWeekBoard({
                     className="sticky left-0 z-1 bg-paper px-2.5 text-left text-small font-bold shadow-[1px_0_0_var(--color-rule)] lg:px-3.5 lg:text-sub"
                   >
                     {room.name}
+                    {/* 칸마다 되풀이하지 않고 방 이름 아래 한 번만 */}
+                    {isInquiry && (
+                      <>
+                        {' '}
+                        <span className="block text-caption font-normal text-ink-muted">
+                          문의로 받음
+                        </span>
+                      </>
+                    )}
                   </th>
                   {dates.map((date) => {
                     const cell = weekCell(bookings, room.id, date);
-                    const { main, held } = weekCellParts(cell, { isInquiry });
+                    const isEmpty = cell.count === 0;
                     return (
                       <td
                         key={date}
                         className={cn(
                           'h-15 border-l border-rule p-0 lg:h-16',
-                          date === today && 'bg-surface/60',
+                          date === today && 'bg-surface',
                         )}
                       >
                         <button
@@ -112,38 +127,41 @@ export function AdminWeekBoard({
                           disabled={isStale}
                           aria-label={`${room.name} ${dateLabel(date)} ${weekCellLabel(cell, { isInquiry })}`}
                           onClick={() => onOpenDay(date)}
-                          className="flex size-full flex-col justify-center gap-1 px-2 text-left hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:cursor-progress lg:px-3"
+                          // 마우스 표시는 바탕 대신 안쪽 테두리 (오늘 열 바탕과 겹치지 않게)
+                          className="flex size-full flex-col justify-center gap-1.5 px-2 text-left hover:shadow-[inset_0_0_0_1px_var(--color-control-border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:cursor-progress lg:px-3"
                         >
                           <span
                             aria-hidden
-                            className="grid h-2.5 grid-cols-12 gap-px lg:h-3 lg:gap-0.5"
+                            className="grid h-1.5 grid-cols-12 bg-status-busy-bg lg:h-2"
                           >
                             {cell.strip.map((hour, index) => (
-                              <i
-                                key={index}
-                                className={cn(
-                                  'rounded-[2px]',
-                                  isInquiry && hour === 'free' ? INQUIRY_FREE : HOUR_STYLE[hour],
-                                )}
-                              />
+                              <i key={index} className={HOUR_STYLE[hour]} />
                             ))}
                           </span>
-                          <small
-                            aria-hidden
-                            className={cn(
-                              'truncate text-caption leading-tight',
-                              cell.count === 0 ? 'text-ink-muted' : 'text-ink-sub',
-                            )}
-                          >
-                            {main}
-                            {held && (
-                              // 좁은 폭(폰, 작은 PC)에서는 둘째 줄로 내려 "대기"가 잘리지 않게
-                              <b className="block font-semibold text-status-held-ink xl:inline">
-                                <span className="hidden xl:inline"> · </span>
-                                {held}
-                              </b>
-                            )}
-                          </small>
+                          {/* 빈 칸도 글자 줄 자리를 두어 띠가 모든 칸에서 같은 높이에 온다 */}
+                          {isEmpty && <span aria-hidden className="h-4.5" />}
+                          {!isEmpty && (
+                            <span
+                              aria-hidden
+                              className="flex min-w-0 flex-col leading-tight xl:flex-row xl:items-baseline xl:gap-1.5"
+                            >
+                              <span className="truncate">
+                                <b className="text-small font-semibold text-ink">
+                                  {cell.hours}시간
+                                </b>
+                                <span className="text-caption text-ink-muted">
+                                  {' '}
+                                  · {cell.count}건
+                                </span>
+                              </span>
+                              {cell.pending > 0 && (
+                                // 좁은 폭에서는 둘째 줄로 내려 "대기"가 잘리지 않게
+                                <b className="text-caption font-semibold text-status-held-ink">
+                                  대기 {cell.pending}
+                                </b>
+                              )}
+                            </span>
+                          )}
                         </button>
                       </td>
                     );
