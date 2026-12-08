@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import { availabilityQueries } from '../api/queries/availability-queries';
 import { buttonVariants } from '../shared/ui/button';
+import { cn } from '../shared/lib/cn';
 import { parseWhenSearch } from '../features/floor-view/utils/when';
 import { FreeHourPills } from '../features/room-view/components/free-hour-pills';
 import { HourNoticeCard } from '../features/room-view/components/hour-notice-card';
@@ -64,7 +65,10 @@ export function RoomPage() {
           to="/"
           search={{ date: when.date, hour: when.hour }}
           aria-label="층 지도로"
-          className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-ink' })}
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'icon' }),
+            'rounded-full bg-card/95 shadow-sm',
+          )}
         >
           <ChevronLeft aria-hidden className="size-5.5" />
         </Link>

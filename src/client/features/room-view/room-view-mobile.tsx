@@ -14,7 +14,7 @@ export function RoomViewMobile({ back, photo, facts, freeHours, cta }: RoomViewM
     <div className="flex min-h-dvh flex-col">
       <div className="relative">
         {photo}
-        <div className="absolute top-1 left-1">{back}</div>
+        <div className="absolute top-3 left-3">{back}</div>
       </div>
       <main className="flex flex-1 flex-col gap-7 px-5 pt-5 pb-[calc(112px+env(safe-area-inset-bottom))]">
         {facts}

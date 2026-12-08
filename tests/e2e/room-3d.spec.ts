@@ -33,9 +33,10 @@ test.describe('3D 방 보기', () => {
     page,
     isMobile,
   }) => {
-    // 준비: 층 지도에서 피아노 1을 연다
+    // 준비: 층 지도에서 피아노 1을 열고, 사진 위 "3D 배치"로 3D를 연다 (ADR 37: 사진이 먼저)
     await page.goto('/');
     await page.getByRole('link', { name: /^피아노 1,/ }).click();
+    await page.getByRole('button', { name: '3D 배치' }).click();
     const canvas = page.locator('canvas');
     await expect(canvas).toHaveCount(1);
     await canvas.evaluate((el) => {
@@ -46,6 +47,7 @@ test.describe('3D 방 보기', () => {
     await backToMap(page, isMobile);
     await page.getByRole('link', { name: /^피아노 2,/ }).click();
     await expect(page.getByRole('heading', { name: '피아노 2' })).toBeVisible();
+    await page.getByRole('button', { name: '3D 배치' }).click();
 
     // 확인: 처음 만든 캔버스 하나가 새 방의 자리로 옮겨 왔다
     await expect(canvas).toHaveCount(1);
@@ -74,7 +76,7 @@ test.describe('WebGL이 없는 브라우저', () => {
     );
   });
 
-  test('3D 대신 사진 자리가 보이고, 예약 신청부터 입금 안내까지 된다', async ({
+  test('방 사진이 보이고, 3D를 열어도 사진이 남으며, 예약 신청부터 입금 안내까지 된다', async ({
     page,
     isMobile,
   }, testInfo) => {
@@ -82,12 +84,14 @@ test.describe('WebGL이 없는 브라우저', () => {
     const roomName = ROOM_BY_PROJECT[testInfo.project.name] ?? '피아노 1';
     await page.goto('/');
     await page.getByRole('link', { name: new RegExp(`^${roomName},`) }).click();
-    if (isMobile) {
-      await expect(page.getByText('방 사진 준비 중')).toBeVisible();
-      await page.getByRole('link', { name: '시간 고르기' }).click();
-    } else {
-      await expect(page.getByText('방 사진 준비 중')).toBeVisible();
-    }
+    const firstPhoto = page.getByRole('img', {
+      name: new RegExp(`^${roomName} 예시 그림: 방 전체`),
+    });
+    await expect(firstPhoto).toBeVisible();
+    // 3D를 못 쓰는 기기에서 "3D 배치"를 눌러도 사진 준비 중이 아니라 첫 사진이 남는다
+    await page.getByRole('button', { name: '3D 배치' }).click();
+    await expect(page.getByText('방 사진 준비 중')).toHaveCount(0);
+    if (isMobile) await page.getByRole('link', { name: '시간 고르기' }).click();
 
     // 실행: 모레~엿새 뒤 중 하루의 첫 빈 시간을 신청한다
     await page
