@@ -70,6 +70,24 @@ describe('사장님 방 사진 API', () => {
     expect(await res.json()).toMatchObject({ code: 'VALIDATION', fields: { w1920: 'VALIDATION' } });
   });
 
+  it('본문이 세 벌 상한의 합보다 크면 읽기 전에 400 VALIDATION', async () => {
+    // 준비
+    const target = await room();
+    const form = uploadForm();
+    form.set('w1920', new File([new Uint8Array(900 * 1024)], 'big.webp'));
+
+    // 실행
+    const res = await app.request(
+      `/api/admin/rooms/${target.id}/photos`,
+      { method: 'POST', body: form },
+      ownerEnv,
+    );
+
+    // 확인
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'VALIDATION' });
+  });
+
   it('id가 UUID 모양이 아니면 400 VALIDATION', async () => {
     // 준비
     const target = await room();
