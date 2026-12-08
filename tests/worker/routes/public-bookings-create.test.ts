@@ -3,13 +3,14 @@ import { problemDetailsSchema } from '@shared/errors/problem-details';
 import { addDays, systemClock, todayOf } from '@shared/time/kst';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
-import { bookings } from '@worker/db/schema';
+import { bookings, users } from '@worker/db/schema';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { testClient } from 'hono/testing';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { newEmail, ORIGIN, signIn } from '../../support/auth';
 import { insertRoom, insertStudio } from '../../support/builders';
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -17,6 +18,9 @@ const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const date = addDays(todayOf(systemClock), 1);
 const createdSchema = z.object({ booking: bookingPublicSchema, token: z.string() });
 
+/** 로그인한 손님의 쿠키 (예약 신청은 로그인 필수, ADR 38) */
+let cookie = '';
+let customerEmail = '';
 let roomSeq = 0;
 let phoneSeq = 0;
 
@@ -50,13 +54,19 @@ function body(roomId: string, over: Record<string, unknown> = {}) {
   };
 }
 
-function post(json: unknown, key: string | null = crypto.randomUUID()) {
+function post(
+  json: unknown,
+  key: string | null = crypto.randomUUID(),
+  session: string | null = cookie,
+) {
   return app.request(
     '/api/bookings',
     {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: ORIGIN,
+        ...(session === null ? {} : { Cookie: session }),
         ...(key === null ? {} : { 'Idempotency-Key': key }),
       },
       body: typeof json === 'string' ? json : JSON.stringify(json),
@@ -68,9 +78,46 @@ function post(json: unknown, key: string | null = crypto.randomUUID()) {
 describe('예약 신청 API', () => {
   beforeAll(async () => {
     await insertStudio(getDb(env), { id: env.STUDIO_ID });
+    customerEmail = newEmail('booker');
+    cookie = await signIn(customerEmail);
   });
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('로그인', () => {
+    it('로그인 쿠키 없이 예약을 신청하면 401 UNAUTHENTICATED이고 장부에 아무것도 남지 않는다', async () => {
+      // 준비
+      fakeTurnstile(true);
+      const room = await newRoom();
+
+      // 실행
+      const res = await post(body(room.id), crypto.randomUUID(), null);
+
+      // 확인
+      expect(res.status).toBe(401);
+      expect(((await res.json()) as { code: string }).code).toBe('UNAUTHENTICATED');
+      const saved = await getDb(env).select().from(bookings).where(eq(bookings.roomId, room.id));
+      expect(saved).toEqual([]);
+    });
+
+    it('로그인한 손님의 예약은 customer_id가 그 손님으로 저장된다', async () => {
+      // 준비
+      fakeTurnstile(true);
+      const room = await newRoom();
+      const [customer] = await getDb(env)
+        .select()
+        .from(users)
+        .where(eq(users.email, customerEmail));
+
+      // 실행
+      const res = await post(body(room.id));
+
+      // 확인
+      expect(res.status).toBe(201);
+      const [saved] = await getDb(env).select().from(bookings).where(eq(bookings.roomId, room.id));
+      expect(saved?.customerId).toBe(customer?.id);
+    });
   });
 
   describe('정상 신청', () => {
@@ -83,7 +130,7 @@ describe('예약 신청 API', () => {
       // 실행
       const res = await client.api.bookings.$post(
         { json: body(room.id) },
-        { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+        { headers: { 'Idempotency-Key': crypto.randomUUID(), Cookie: cookie, Origin: ORIGIN } },
       );
 
       // 확인

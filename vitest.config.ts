@@ -38,6 +38,10 @@ export default defineConfig({
                 TURNSTILE_SECRET: '1x0000000000000000000000000000000AA',
                 // 테스트 전용 값 (운영 값은 사람이 등록)
                 BOOKING_TOKEN_SECRET: 'test-only-booking-token-secret',
+                // 로그인 세션 서명용 테스트 값 (ADR 38). 운영 값은 사람이 등록
+                BETTER_AUTH_SECRET: 'test-only-better-auth-secret-0123456789abcdef',
+                // 메일은 밖으로 보내지 않고 로컬 메일함에 둔다 (코드를 테스트에서 읽음)
+                MAIL_CHANNEL: 'local',
               },
             },
           }),
