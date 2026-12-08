@@ -446,6 +446,10 @@ describe('사장님 화면', () => {
       expect(
         within(week).getByRole('button', { name: '아트홀 12월 8일 (화) 문의로 받음' }),
       ).toBeInTheDocument();
+      // 칸마다 되풀이하지 않고 방 이름 아래 한 번 (띄어 읽힌다)
+      expect(
+        within(week).getByRole('rowheader', { name: '아트홀 문의로 받음' }),
+      ).toBeInTheDocument();
     });
 
     it('"하루"를 누르면 주소에서 주 보기가 빠지고 그날 판이 보인다', async () => {
