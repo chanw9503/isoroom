@@ -120,6 +120,85 @@ describe('내 정보 API', () => {
     expect(body.bookings.map((b) => b.code)).toEqual([a.code]);
   });
 
+  it('입금 기한이 지난 입금 대기는 내 예약 목록에서 expired로 나온다', async () => {
+    // 준비: 기한이 UTC 밀리초 1(아주 옛날)인 입금 대기
+    const email = newEmail('me-late');
+    const cookie = await signIn(email);
+    await insertBooking(getDb(env), {
+      studioId: env.STUDIO_ID,
+      roomId: ROOM,
+      hours: [16],
+      customerId: await userIdOf(email),
+      depositDeadlineAt: 1,
+    });
+
+    // 실행
+    const res = await call('/bookings', cookie);
+
+    // 확인
+    const body = (await res.json()) as { bookings: { status: string }[] };
+    expect(body.bookings.map((b) => b.status)).toEqual(['expired']);
+  });
+
+  it('내 예약마다 확인 링크 토큰을 준다 (내 예약 화면에서 확인 페이지로 열기)', async () => {
+    // 준비
+    const email = newEmail('me-token');
+    const cookie = await signIn(email);
+    const booking = await insertBooking(getDb(env), {
+      studioId: env.STUDIO_ID,
+      roomId: ROOM,
+      hours: [17],
+      customerId: await userIdOf(email),
+    });
+
+    // 실행
+    const res = await call('/bookings', cookie);
+    const [item] = ((await res.json()) as { bookings: { code: string; token: string }[] }).bookings;
+
+    // 확인: 그 토큰으로 확인 페이지 API가 열린다
+    const view = await app.request(
+      `/api/bookings/${booking.code}`,
+      { headers: { 'X-Booking-Token': item!.token } },
+      env,
+    );
+    expect(view.status).not.toBe(404);
+  });
+
+  it('하루가 지난 세션으로 부르면 로그인 쿠키를 7일로 다시 늘려 준다', async () => {
+    // 준비: 세션을 하루 넘게 전에 갱신한 것으로 돌린다
+    const email = newEmail('me-refresh');
+    const cookie = await signIn(email);
+    await env.DB.prepare(
+      'UPDATE sessions SET updated_at = 0, expires_at = expires_at - 172800000 WHERE user_id = ?',
+    )
+      .bind(await userIdOf(email))
+      .run();
+
+    // 실행
+    const res = await call('', cookie);
+
+    // 확인
+    expect(res.status).toBe(200);
+    const setCookie = res.headers.getSetCookie().join('\n');
+    expect(setCookie).toContain('isoroom.session_token=');
+    expect(setCookie).toMatch(/Max-Age=604800/);
+  });
+
+  it('만료된 세션으로는 예약 정보를 볼 수 없다 (401)', async () => {
+    // 준비
+    const email = newEmail('me-expired');
+    const cookie = await signIn(email);
+    await env.DB.prepare('UPDATE sessions SET expires_at = 1 WHERE user_id = ?')
+      .bind(await userIdOf(email))
+      .run();
+
+    // 실행
+    const res = await call('', cookie);
+
+    // 확인
+    expect(res.status).toBe(401);
+  });
+
   describe('회원 탈퇴', () => {
     it('손님 줄이 지워지고 지난 예약·문의는 남되 customer_id가 빈다', async () => {
       // 준비

@@ -180,6 +180,23 @@ describe('예약 신청 API', () => {
       expect(rows).toHaveLength(1);
     });
 
+    it('같은 키·같은 본문이라도 다른 계정이 보내면 409 IDEMPOTENCY_MISMATCH다 (남의 예약 토큰을 주지 않음)', async () => {
+      // 준비
+      fakeTurnstile(true);
+      const room = await newRoom();
+      const key = crypto.randomUUID();
+      const json = body(room.id);
+      await post(json, key);
+      const other = await signIn(newEmail('other-booker'));
+
+      // 실행
+      const res = await post(json, key, other);
+
+      // 확인
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' });
+    });
+
     it('키는 같은데 본문이 다르면 409 IDEMPOTENCY_MISMATCH다', async () => {
       // 준비
       fakeTurnstile(true);

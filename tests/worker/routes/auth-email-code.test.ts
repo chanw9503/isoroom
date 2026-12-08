@@ -1,5 +1,5 @@
 import { getDb } from '@worker/db/client';
-import { users, verifications } from '@worker/db/schema';
+import { sessions, users, verifications } from '@worker/db/schema';
 import { localMailbox } from '@worker/notify/local-mailbox';
 import { app } from '@worker/app';
 import { env } from 'cloudflare:workers';
@@ -86,7 +86,7 @@ describe('이메일 코드 로그인', () => {
       expect(localMailbox.list()).toHaveLength(0);
     });
 
-    it('같은 곳(IP)에서 1분에 네 번째 코드 받기는 RATE_LIMITED', async () => {
+    it('같은 곳(IP)에서 1분에 열한 번째 코드 받기는 RATE_LIMITED', async () => {
       // 준비
       const ip = '203.0.113.7';
       const send = () => {
@@ -100,13 +100,44 @@ describe('이메일 코드 로그인', () => {
 
       // 실행
       const statuses = [];
-      for (let i = 0; i < 3; i += 1) statuses.push((await send()).status);
-      const fourth = await send();
+      for (let i = 0; i < 10; i += 1) statuses.push((await send()).status);
+      const eleventh = await send();
 
       // 확인
-      expect(statuses).toEqual([200, 200, 200]);
+      expect(statuses).toEqual(Array(10).fill(200));
+      expect(eleventh.status).toBe(429);
+      expect(await codeOf(eleventh)).toBe('RATE_LIMITED');
+    });
+
+    it('같은 이메일로 1분에 네 번째 코드 받기는 다른 곳(IP)에서 와도 RATE_LIMITED', async () => {
+      // 준비
+      const email = newEmail('one-mail');
+      for (let i = 0; i < 3; i += 1) expect((await requestCode(email)).status).toBe(200);
+
+      // 실행
+      const fourth = await requestCode(email);
+
+      // 확인
       expect(fourth.status).toBe(429);
       expect(await codeOf(fourth)).toBe('RATE_LIMITED');
+      expect(localMailbox.list().filter((m) => m.to === email)).toHaveLength(3);
+    });
+
+    it('로그인 코드가 아닌 종류(비밀번호 찾기 등)로는 코드를 보내지 않는다', async () => {
+      // 준비
+      passTurnstileOnce();
+
+      // 실행
+      const res = await authPost(
+        '/email-otp/send-verification-otp',
+        { email: newEmail(), type: 'forget-password' },
+        { 'X-Turnstile-Token': 'XXXX.DUMMY.TOKEN.XXXX', 'CF-Connecting-IP': '198.18.0.1' },
+      );
+
+      // 확인
+      expect(res.status).toBe(400);
+      expect(await codeOf(res)).toBe('VALIDATION');
+      expect(localMailbox.list()).toHaveLength(0);
     });
 
     it('코드는 DB에 원문으로 저장되지 않는다', async () => {
@@ -139,6 +170,39 @@ describe('이메일 코드 로그인', () => {
       const found = await getDb(env).select().from(users).where(eq(users.email, email));
       expect(found).toHaveLength(1);
       expect(found[0]!.emailVerified).toBe(true);
+    });
+
+    it('로그인 응답 본문에는 세션 토큰이 없고, 쿠키는 HttpOnly·SameSite=Lax다', async () => {
+      // 준비
+      const email = newEmail('cookie');
+      await requestCode(email);
+
+      // 실행
+      const res = await verifyCode(email, lastCodeFor(email));
+
+      // 확인
+      const token = cookieOf(res).split('=')[1]!.split('.')[0]!;
+      expect(await res.text()).not.toContain(token);
+      const setCookie = res.headers
+        .getSetCookie()
+        .find((c) => c.startsWith('isoroom.session_token='));
+      expect(setCookie).toMatch(/HttpOnly/i);
+      expect(setCookie).toMatch(/SameSite=Lax/i);
+    });
+
+    it('세션에 IP·브라우저 정보를 남기지 않는다', async () => {
+      // 준비
+      const email = newEmail('no-ip');
+      await requestCode(email);
+
+      // 실행
+      await verifyCode(email, lastCodeFor(email));
+
+      // 확인
+      const [user] = await getDb(env).select().from(users).where(eq(users.email, email));
+      const rows = await getDb(env).select().from(sessions).where(eq(sessions.userId, user!.id));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ ipAddress: null, userAgent: null });
     });
 
     it('이미 있는 이메일은 대소문자가 달라도 새 계정 없이 같은 계정으로 로그인된다', async () => {
@@ -222,19 +286,24 @@ describe('이메일 코드 로그인', () => {
       expect(await codeOf(last)).toBe('LOGIN_CODE_EXPIRED');
     });
 
-    it('다시 받으면 앞의 코드는 쓸 수 없다', async () => {
-      // 준비
+    it('다시 받으면 앞의 코드는 쓸 수 없고 새 코드로는 로그인된다', async () => {
+      // 준비: 두 코드가 우연히 같을 수 있어 다를 때까지 받는다 (100만분의 1)
       const email = newEmail();
       await requestCode(email);
       const first = lastCodeFor(email);
-      await requestCode(email);
-      const second = lastCodeFor(email);
+      let second = first;
+      while (second === first) {
+        await requestCode(email);
+        second = lastCodeFor(email);
+      }
 
       // 실행
-      const res = await verifyCode(email, first === second ? wrongCode(first) : first);
+      const old = await verifyCode(email, first);
+      const fresh = await verifyCode(email, second);
 
       // 확인
-      expect(res.status).toBe(400);
+      expect(await codeOf(old)).toBe('LOGIN_CODE_INVALID');
+      expect(fresh.status).toBe(200);
     });
 
     it('이메일 형식이 아니면 VALIDATION', async () => {
@@ -248,6 +317,14 @@ describe('이메일 코드 로그인', () => {
   });
 
   describe('열어 둔 주소', () => {
+    it('세션 확인 주소(get-session)는 열지 않는다 (토큰을 본문으로 주지 않음, 내 정보는 /api/me)', async () => {
+      // 실행
+      const res = await app.request('/api/auth/get-session', { headers: { Origin: ORIGIN } }, env);
+
+      // 확인
+      expect(res.status).toBe(404);
+    });
+
     it('비밀번호 가입처럼 쓰지 않는 Better Auth 주소는 404', async () => {
       // 실행
       const res = await authPost('/sign-up/email', {
