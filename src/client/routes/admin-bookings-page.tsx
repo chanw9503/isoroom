@@ -20,12 +20,7 @@ import { BookingActions } from '../features/admin/components/booking-actions';
 import { BookingDetail } from '../features/admin/components/booking-detail';
 import { UrgentPendingCard } from '../features/admin/components/urgent-pending-card';
 import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
-import {
-  boardRows,
-  freeRoomsNow,
-  nowLinePercent,
-  type BoardRoom,
-} from '../features/admin/utils/board';
+import { boardRows, freeRoomsNow, nowLinePercent } from '../features/admin/utils/board';
 import { deadlineLeft, livePending } from '../features/admin/utils/pending';
 import { isQuickDate, QUICK_WINDOW_DAYS } from '../features/admin/utils/quick';
 import { useClock } from '../shared/hooks/use-clock';
@@ -67,16 +62,6 @@ export function AdminBookingsPage() {
   const goTo = (next: KstDate) => void navigate({ search: { date: next, view: search.view } });
   const setView = (view: 'week' | undefined) => void navigate({ search: { date, view } });
   const openBooking = (id: string) => void navigate({ search: { date, selected: id } });
-  /** 주 보기(PC 표, 폰 목록)가 함께 받는 것 */
-  const weekProps = (weekRooms: readonly BoardRoom[], bookings: readonly AdminBooking[]) => ({
-    rooms: weekRooms,
-    start: date,
-    today,
-    bookings,
-    isStale: week.isPlaceholderData,
-    onOpenDay: (next: KstDate) => void navigate({ search: { date: next } }),
-  });
-
   if (!isDesktop && selectedId) {
     return (
       <DetailPanel
@@ -105,54 +90,65 @@ export function AdminBookingsPage() {
   const livePendings = livePending(pending.data?.bookings ?? [], clock.now());
   const urgent = livePendings[0];
 
+  const heading = <h1 className="text-page-title font-bold lg:mr-2 lg:text-section">예약</h1>;
+  const viewToggle = <BoardViewToggle isWeek={isWeek} onChange={setView} />;
+  const dateNav = (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={isWeek ? '이전 주' : '이전 날'}
+        className="-ml-3 size-touch-min lg:ml-0 lg:size-8"
+        onClick={() => goTo(addDays(date, -step))}
+      >
+        <ChevronLeft aria-hidden className="size-5" />
+      </Button>
+      <span
+        aria-live="polite"
+        className="min-w-[9.5em] flex-1 text-center text-body font-bold lg:flex-none lg:text-sub"
+      >
+        {isWeek ? `${monthDayLabel(date)} ~ ${monthDayLabel(weekEnd)}` : dateLabel(date)}
+        {!isWeek && isToday && ' · 오늘'}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={isWeek ? '다음 주' : '다음 날'}
+        className="size-touch-min lg:size-8"
+        onClick={() => goTo(addDays(date, step))}
+      >
+        <ChevronRight aria-hidden className="size-5" />
+      </Button>
+      {!isToday && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-transparent lg:h-8 lg:border-control-border lg:px-2.5"
+          onClick={() => goTo(today)}
+        >
+          오늘
+        </Button>
+      )}
+    </>
+  );
+  const weekProps = rooms.data &&
+    week.data && {
+      rooms: rooms.data.rooms,
+      start: date,
+      today,
+      bookings: week.data.bookings,
+      isStale: week.isPlaceholderData,
+      onOpenDay: (next: KstDate) => void navigate({ search: { date: next } }),
+    };
+
   return (
     <>
       <main className="flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 pb-24 lg:px-6 lg:pt-5 lg:pb-6">
-        {/* 폰: 1줄 "예약" + 하루/주, 2줄 날짜 이동 (시안 R1). PC: 한 줄 */}
-        <div className="flex flex-wrap items-center gap-1.5 lg:gap-2.5">
-          <h1 className="order-1 text-page-title font-bold lg:order-none lg:mr-2 lg:text-section">
-            예약
-          </h1>
-          <span aria-hidden className="order-3 basis-full lg:hidden" />
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={isWeek ? '이전 주' : '이전 날'}
-            className="order-4 -ml-3 size-touch-min lg:order-none lg:ml-0 lg:size-8"
-            onClick={() => goTo(addDays(date, -step))}
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-          </Button>
-          <span
-            aria-live="polite"
-            className="order-5 min-w-[9.5em] flex-1 text-center text-body font-bold lg:order-none lg:flex-none lg:text-sub"
-          >
-            {isWeek ? `${monthDayLabel(date)} ~ ${monthDayLabel(weekEnd)}` : dateLabel(date)}
-            {!isWeek && isToday && ' · 오늘'}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={isWeek ? '다음 주' : '다음 날'}
-            className="order-6 size-touch-min lg:order-none lg:size-8"
-            onClick={() => goTo(addDays(date, step))}
-          >
-            <ChevronRight aria-hidden className="size-5" />
-          </Button>
-          {!isToday && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="order-7 border-transparent lg:order-none lg:h-8 lg:border-control-border lg:px-2.5"
-              onClick={() => goTo(today)}
-            >
-              오늘
-            </Button>
-          )}
-          <div className="order-2 ml-auto lg:order-none lg:ml-0">
-            <BoardViewToggle isWeek={isWeek} onChange={setView} />
-          </div>
-          {isDesktop && (
+        {isDesktop ? (
+          <div className="flex items-center gap-2.5">
+            {heading}
+            {dateNav}
+            {viewToggle}
             <Button
               size="sm"
               className="ml-auto h-9"
@@ -161,8 +157,17 @@ export function AdminBookingsPage() {
               <Plus aria-hidden className="size-4.5" />
               예약 넣기
             </Button>
-          )}
-        </div>
+          </div>
+        ) : (
+          // 폰: 1줄 "예약" + 하루/주, 2줄 날짜 이동 (시안 R1). 보이는 순서대로 DOM에 둔다 (읽는 순서)
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              {heading}
+              {viewToggle}
+            </div>
+            <div className="flex items-center gap-1.5">{dateNav}</div>
+          </div>
+        )}
         {!isDesktop && (
           <AddBookingFab onClick={(event) => openQuick({ returnFocus: event.currentTarget })} />
         )}
@@ -189,11 +194,11 @@ export function AdminBookingsPage() {
             }}
           />
         ) : isWeek ? (
-          rooms.data && week.data ? (
+          weekProps ? (
             isDesktop ? (
-              <AdminWeekBoard {...weekProps(rooms.data.rooms, week.data.bookings)} />
+              <AdminWeekBoard {...weekProps} />
             ) : (
-              <AdminWeekList {...weekProps(rooms.data.rooms, week.data.bookings)} />
+              <AdminWeekList {...weekProps} />
             )
           ) : (
             <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>

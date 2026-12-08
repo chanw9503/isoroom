@@ -3,7 +3,6 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import type { AdminBooking } from '@shared/schemas/admin';
 import type { Clock } from '@shared/time/kst';
 
-import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 import { cn } from '@client/shared/lib/cn';
 import { formatWon } from '@client/shared/lib/money';
 
@@ -16,6 +15,8 @@ export type BoardBookingBarProps = {
   booking: AdminBooking;
   /** 몇 시간짜리 (막대 폭) */
   hours: number;
+  /** 폰 판: 막대가 좁아 시간을 쓰면 잘린다 */
+  isCompact: boolean;
   clock: Clock;
   isSelected: boolean;
   onOpen: () => void;
@@ -26,6 +27,7 @@ export function BoardBookingBar({
   roomName,
   booking,
   hours,
+  isCompact,
   clock,
   isSelected,
   onOpen,
@@ -33,9 +35,8 @@ export function BoardBookingBar({
   const isPending = booking.status === 'pending_payment';
   const { name, range, left } = bookingText(booking, clock);
   const tone = isPending ? leftTone(left?.isUrgent ?? false) : null;
-  const isDesktop = useIsDesktop();
-  // 폰 막대는 좁아 시간이 잘린다. 칸 위치가 시간을 알리므로 PC의 두 시간 이상 막대에만 시간을 쓴다
-  const hasRoomForRange = isDesktop && hours > 1;
+  // 칸 위치가 시간을 알리므로, 시간은 PC의 두 시간 이상 막대에만 쓴다 (폰·한 시간 막대는 잘린다)
+  const hasRoomForRange = !isCompact && hours > 1;
   // 입금 대기는 막대 색이 알리므로 글은 남은 시간만 (기한이 지났으면 상태)
   const sub = isPending
     ? (left?.label ?? ADMIN_STATUS_LABEL[booking.status])

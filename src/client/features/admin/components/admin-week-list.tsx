@@ -42,8 +42,14 @@ export function AdminWeekList({
 
   return (
     <div>
-      <p className="pb-2 text-small text-ink-sub">
-        이번 주 {total}건{pending > 0 && ` · 입금 대기 ${pending}`}
+      {/* 날짜 줄이 기간을 알리므로 "이번 주" 없이 (보는 날부터 7일이라 다음 주로 넘기면 틀린 말이 된다) */}
+      <p className={cn('pb-2 text-small', isStale ? 'text-ink-muted' : 'text-ink-sub')}>
+        <b className="font-bold text-ink">{total}</b>건
+        {pending > 0 && (
+          <>
+            {' · '}입금 대기 <b className="font-bold text-status-held-ink">{pending}</b>
+          </>
+        )}
       </p>
       <ul
         aria-label={`주간 예약, ${dateLabel(start)}부터 7일`}
@@ -55,14 +61,16 @@ export function AdminWeekList({
           const main =
             summary.count === 0 ? '예약 없음' : `${summary.count}건 · ${summary.hours}시간`;
           const held = summary.pending > 0 ? `대기 ${summary.pending}` : null;
-          const rooms = summary.byRoom.map((r) => `${r.name} ${r.count}건`).join(' · ');
+          const roomCounts = summary.byRoom.map((r) => `${r.name} ${r.count}건`).join(' · ');
+          // 읽기 이름은 무엇을 기다리는지까지 ("대기 1"만으로는 귀로 알기 어렵다)
+          const heldSpoken = summary.pending > 0 ? `입금 대기 ${summary.pending}건` : null;
           return (
             <li key={date} className="border-b border-rule">
               <button
                 type="button"
                 disabled={isStale}
                 aria-current={isToday ? 'date' : undefined}
-                aria-label={`${dateLabel(date)} ${[main, held, rooms].filter(Boolean).join(' · ')}`}
+                aria-label={`${dateLabel(date)} ${[main, heldSpoken, roomCounts].filter(Boolean).join(' · ')}`}
                 onClick={() => onOpenDay(date)}
                 className="flex min-h-19 w-full items-center gap-3.5 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:cursor-progress"
               >
@@ -96,8 +104,10 @@ export function AdminWeekList({
                       </span>
                     )}
                   </span>
-                  {rooms && (
-                    <span className="mt-1 block truncate text-small text-ink-sub">{rooms}</span>
+                  {roomCounts && (
+                    <span className="mt-1 block truncate text-small text-ink-sub">
+                      {roomCounts}
+                    </span>
                   )}
                 </span>
                 <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-muted" />

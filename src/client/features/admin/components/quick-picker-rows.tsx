@@ -27,7 +27,8 @@ export type QuickPickerRowsProps = {
   isStale: boolean;
   /** 고를 수 있는 첫날 (여기서부터 QUICK_WINDOW_DAYS일) */
   firstDate: KstDate;
-  openRow: string | null;
+  /** 펼친 줄. 이 묶음 밖의 줄(받은 곳)이 펼쳐졌으면 그 이름 */
+  openRow: QuickPickerRow | 'source' | null;
   onToggle: (row: QuickPickerRow) => void;
   /** 펼친 칸에서 고른 뒤: 접고 그 줄로 초점을 돌린다 */
   onPicked: (row: QuickPickerRow) => void;

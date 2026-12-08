@@ -19,6 +19,7 @@ import { formatWon } from '@client/shared/lib/money';
 
 import { ScrollMoreFade } from '@client/shared/components/scroll-more-fade';
 import { useHasMoreRight } from '@client/shared/hooks/use-has-more-right';
+import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 
 import { useBoardSelection } from '../hooks/use-board-selection';
 import {
@@ -69,6 +70,7 @@ export function AdminDayBoard({
   onPickRange,
   onInquiryCell,
 }: AdminDayBoardProps) {
+  const isDesktop = useIsDesktop();
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstFocus: BoardPosition = {
     row: 0,
@@ -207,9 +209,10 @@ export function AdminDayBoard({
                       className="sticky left-0 z-3 flex h-15 flex-col justify-center border-r border-b border-rule bg-card px-2.5 text-left lg:h-16 lg:px-3.5"
                     >
                       <span className="truncate text-sub font-bold">{row.room.name}</span>
+                      {/* 읽기 이름이 "아트홀문의만"으로 붙지 않게 (block 사이 공백) */}{' '}
                       {row.room.bookingMode === 'inquiry' ? (
                         <span className="truncate text-caption font-normal text-ink-muted">
-                          문의로 받음
+                          {isDesktop ? '문의로 받음' : '문의만'}
                         </span>
                       ) : (
                         <span className="hidden truncate text-caption font-normal text-ink-muted lg:block">
@@ -249,6 +252,7 @@ export function AdminDayBoard({
                         >
                           {bar && (
                             <BoardBookingBar
+                              isCompact={!isDesktop}
                               roomName={row.room.name}
                               booking={bar.booking}
                               hours={bar.hours}
