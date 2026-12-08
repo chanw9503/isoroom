@@ -70,7 +70,8 @@ export type UploadInput = {
 export function useUploadPhoto(roomId: string) {
   const invalidate = useInvalidatePhotos();
   return useMutation({
-    meta: { handledCodes: ['PHOTO_LIMIT', 'VALIDATION', 'NETWORK', 'INTERNAL'] },
+    // 올리기 창이 모든 실패를 창 안에 보여 준다 (토스트와 두 번 나오지 않게)
+    meta: { silent: true },
     mutationFn: ({ id, caption, files }: UploadInput) => {
       const form = new FormData();
       form.set('id', id);

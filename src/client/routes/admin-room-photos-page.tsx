@@ -1,22 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { MAX_PHOTOS_PER_ROOM } from '@shared/constants/room-photos';
 import type { AdminRoomPhoto } from '@shared/schemas/room-photo';
 
 import { useReorderPhotos } from '../features/admin-photos/api/photo-mutations';
 import { photoQueries } from '../features/admin-photos/api/photo-queries';
 import { CaptionDialog } from '../features/admin-photos/components/caption-dialog';
 import { DeletePhotoDialog } from '../features/admin-photos/components/delete-photo-dialog';
-import { PhotoGrid } from '../features/admin-photos/components/photo-grid';
+import { PhotoGrid, photoSummaryOf } from '../features/admin-photos/components/photo-grid';
 import { PhotoRoomChips } from '../features/admin-photos/components/photo-room-chips';
 import type { PhotoAction } from '../features/admin-photos/components/photo-tile';
 import { PhotoUploadSheet } from '../features/admin-photos/components/photo-upload-sheet';
 import { usePickedPhoto } from '../features/admin-photos/hooks/use-picked-photo';
 import { movedOrder } from '../features/admin-photos/utils/photo-order';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
+import { ApiError } from '../api/api-client';
 import { Button, buttonVariants } from '../shared/ui/button';
 
 /**
@@ -32,20 +32,27 @@ export function AdminRoomPhotosPage() {
   const { picked, pick, clear } = usePickedPhoto();
   const [captionTarget, setCaptionTarget] = useState<AdminRoomPhoto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminRoomPhoto | null>(null);
+  // 순서를 바꾼 뒤 화면 읽기에 알릴 말. 알림 칸은 늘 그려 두고 글만 바꾼다
+  const [announcement, setAnnouncement] = useState('');
+  // 지우거나 올린 뒤 원래 버튼이 사라지면 제목으로 초점을 옮긴다
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const roomName = rooms.data?.rooms.find((r) => r.roomId === roomId)?.name ?? '';
+  const roomName = rooms.data?.rooms.find((r) => r.roomId === roomId)?.name;
   const photos = list.data?.photos ?? [];
-  const nameOf = (index: number) => `${roomName} 사진 ${index + 1}`;
+  const nameOf = (index: number) => `${roomName ?? '방'} 사진 ${index + 1}`;
+  const isMissing = list.error instanceof ApiError && list.error.code === 'NOT_FOUND';
 
   function handleAction(action: PhotoAction, photo: AdminRoomPhoto) {
     if (action === 'caption') return setCaptionTarget(photo);
     if (action === 'delete') return setDeleteTarget(photo);
+    setAnnouncement('');
     reorder.mutate(
       movedOrder(
         photos.map((p) => p.id),
         photo.id,
         action,
       ),
+      { onSuccess: () => setAnnouncement('사진 순서를 바꿨어요') },
     );
   }
 
@@ -54,7 +61,9 @@ export function AdminRoomPhotosPage() {
       <header className="flex flex-col gap-3 px-5 pt-4 pb-4 lg:px-0 lg:pt-0">
         {isDesktop ? (
           <div>
-            <h1 className="text-page-title font-bold">방 사진</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-bold outline-none">
+              방 사진
+            </h1>
             <p className="mt-0.5 text-small text-ink-muted">
               첫 장이 손님 화면의 대표 사진이에요. ⋯ 메뉴로 순서를 바꾸거나 설명을 고쳐요.
             </p>
@@ -72,21 +81,27 @@ export function AdminRoomPhotosPage() {
             >
               <ChevronLeft aria-hidden className="size-6" />
             </Link>
-            <h1 className="text-page-title font-bold">{roomName}</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-bold outline-none">
+              {roomName ?? '방 사진'}
+            </h1>
           </div>
         )}
         {isDesktop && rooms.data && <PhotoRoomChips rooms={rooms.data.rooms} />}
-        {list.data && (
-          <p className="text-small text-ink-muted">
-            사진 {photos.length}장 · 최대 {MAX_PHOTOS_PER_ROOM}장 · 4:3 가로 사진이 잘 맞아요
-          </p>
-        )}
+        {list.data && <p className="text-small text-ink-muted">{photoSummaryOf(photos.length)}</p>}
       </header>
       <div className="px-5 lg:px-0">
         {list.isPending && (
           <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
         )}
-        {list.isError && (
+        {isMissing && (
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sub text-ink-sub">없는 방이에요.</p>
+            <Link to="/admin/photos" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              방 목록 보기
+            </Link>
+          </div>
+        )}
+        {list.isError && !isMissing && (
           <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
             <p className="text-sub text-ink-sub">사진을 불러오지 못했어요.</p>
             <Button variant="outline" size="sm" onClick={() => void list.refetch()}>
@@ -94,9 +109,10 @@ export function AdminRoomPhotosPage() {
             </Button>
           </div>
         )}
+        <output className="sr-only">{announcement}</output>
         {list.data && (
           <PhotoGrid
-            roomName={roomName}
+            roomName={roomName ?? '방'}
             photos={photos}
             isBusy={reorder.isPending}
             onAction={handleAction}
@@ -108,6 +124,7 @@ export function AdminRoomPhotosPage() {
         roomId={roomId}
         picked={picked}
         fallback={nameOf(photos.length)}
+        focusAfterUpload={headingRef}
         onClose={clear}
       />
       <CaptionDialog
@@ -126,6 +143,7 @@ export function AdminRoomPhotosPage() {
         roomId={roomId}
         photo={deleteTarget}
         isLast={photos.length === 1}
+        focusAfterDelete={headingRef}
         onClose={() => setDeleteTarget(null)}
       />
     </main>

@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { LoaderCircle, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 
 import { toMessage } from '@client/api/error-messages';
 import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
@@ -20,13 +20,23 @@ export type PhotoUploadSheetProps = {
   picked: PickedPhoto | null;
   /** 설명을 비웠을 때 읽는 말 ("피아노 1 사진 4") */
   fallback: string;
+  /** 올린 뒤 초점을 둘 곳 (다 차면 "사진 올리기" 칸이 사라지므로) */
+  focusAfterUpload: RefObject<HTMLElement | null>;
   onClose: () => void;
 };
 
 /** 사진 고르기에서 고른 뒤 뜨는 올리기 창. 창이 닫히기 전까지 고른 사진·위치·설명을 그대로 둔다 */
-export function PhotoUploadSheet({ roomId, picked, fallback, onClose }: PhotoUploadSheetProps) {
+export function PhotoUploadSheet({
+  roomId,
+  picked,
+  fallback,
+  focusAfterUpload,
+  onClose,
+}: PhotoUploadSheetProps) {
   const isDesktop = useIsDesktop();
   const [busy, setBusy] = useState(false);
+  // 올리고 닫혔으면 초점을 제목으로, 그냥 닫았으면 원래 버튼으로
+  const uploaded = useRef(false);
 
   return (
     <Dialog.Root
@@ -37,7 +47,14 @@ export function PhotoUploadSheet({ roomId, picked, fallback, onClose }: PhotoUpl
     >
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP_CLASS} />
-        <Dialog.Popup className={sheetClass(isDesktop, 'lg:w-130')}>
+        <Dialog.Popup
+          className={sheetClass(isDesktop, 'lg:w-130')}
+          finalFocus={() => {
+            const done = uploaded.current;
+            uploaded.current = false;
+            return done ? focusAfterUpload.current : true;
+          }}
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="text-page-title font-bold">사진 올리기</Dialog.Title>
@@ -51,7 +68,7 @@ export function PhotoUploadSheet({ roomId, picked, fallback, onClose }: PhotoUpl
               className={buttonVariants({
                 variant: 'ghost',
                 size: 'icon',
-                className: '-mt-2 -mr-3',
+                className: '-mt-2 -mr-2',
               })}
             >
               <X aria-hidden className="size-5" />
@@ -64,7 +81,10 @@ export function PhotoUploadSheet({ roomId, picked, fallback, onClose }: PhotoUpl
               photo={picked.photo}
               fallback={fallback}
               onBusyChange={setBusy}
-              onDone={onClose}
+              onDone={() => {
+                uploaded.current = true;
+                onClose();
+              }}
             />
           )}
         </Dialog.Popup>
@@ -139,11 +159,10 @@ function UploadBody({
       <CropPreview photo={photo} position={position} />
       <PositionButtons photo={photo} position={position} onChange={setPosition} />
       <CaptionField value={caption} onChange={setCaption} fallback={fallback} />
-      {isWorking && (
-        <p aria-live="polite" className="text-small text-ink-muted">
-          올리는 중이에요. 창을 닫지 말아 주세요.
-        </p>
-      )}
+      {/* 알림 칸은 늘 두고 글만 바꾼다 (생기면서 글이 같이 들어오면 화면 읽기가 놓친다) */}
+      <p aria-live="polite" className="text-small text-ink-muted empty:hidden">
+        {isWorking ? '올리는 중이에요. 창을 닫지 말아 주세요.' : ''}
+      </p>
       {error && (
         <p role="alert" className="text-sub text-danger">
           {error}

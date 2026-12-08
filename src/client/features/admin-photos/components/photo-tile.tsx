@@ -15,23 +15,24 @@ export type PhotoTileProps = {
   /** 0이 대표 */
   index: number;
   count: number;
-  /** 순서 바꾸기·지우기를 보내는 중이면 메뉴를 막는다 */
+  /** 순서 바꾸기를 보내는 중이면 순서 항목을 막는다 (메뉴 버튼은 그대로 둬 포커스가 빠지지 않게) */
   isBusy: boolean;
   onAction: (action: PhotoAction, photo: AdminRoomPhoto) => void;
 };
 
 const ITEM_CLASS =
-  'flex h-touch-min cursor-default items-center px-4 text-body outline-none select-none data-highlighted:bg-surface';
+  'flex h-touch-min cursor-default items-center px-4 text-body outline-none select-none data-disabled:text-ink-muted data-highlighted:bg-surface';
 
 /** 방 사진 한 칸: 사진, "대표" 또는 번호, ⋯ 메뉴, 아래에 설명 */
 export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTileProps) {
   const isCover = index === 0;
   const isLast = index === count - 1;
   const captionText = photo.caption ?? '설명 없음';
-  const name = isCover ? `대표 사진, ${captionText}` : `사진 ${index + 1}, ${captionText}`;
+  const label = isCover ? '대표 사진' : `사진 ${index + 1}`;
 
   return (
-    <li aria-label={name} className="flex min-w-0 flex-col gap-1.5">
+    <li className="flex min-w-0 flex-col gap-1.5">
+      <span className="sr-only">{label}</span>
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface">
         <img
           src={photoVariantOf(photo.src, 640)}
@@ -43,7 +44,7 @@ export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTilePr
           className="size-full object-cover"
         />
         <span
-          aria-hidden={!isCover}
+          aria-hidden
           className={cn(
             'absolute top-2 left-2 rounded-full bg-ink/85 text-caption font-bold text-on-ink',
             isCover ? 'px-2 py-0.5' : 'flex size-6 items-center justify-center',
@@ -53,8 +54,7 @@ export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTilePr
         </span>
         <Menu.Root>
           <Menu.Trigger
-            aria-label="사진 메뉴"
-            disabled={isBusy}
+            aria-label={`${label} 메뉴`}
             className={cn(
               buttonVariants({ variant: 'outline', size: 'icon' }),
               'absolute top-0 right-0 rounded-full border-transparent bg-transparent hover:bg-transparent',
@@ -68,17 +68,29 @@ export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTilePr
             <Menu.Positioner align="end" sideOffset={4} className="z-(--z-sheet)">
               <Menu.Popup className="min-w-44 overflow-hidden rounded-xl border border-rule bg-card py-1 shadow-pop outline-none">
                 {!isCover && (
-                  <Menu.Item className={ITEM_CLASS} onClick={() => onAction('cover', photo)}>
+                  <Menu.Item
+                    className={ITEM_CLASS}
+                    disabled={isBusy}
+                    onClick={() => onAction('cover', photo)}
+                  >
                     대표로 하기
                   </Menu.Item>
                 )}
                 {!isCover && (
-                  <Menu.Item className={ITEM_CLASS} onClick={() => onAction('forward', photo)}>
+                  <Menu.Item
+                    className={ITEM_CLASS}
+                    disabled={isBusy}
+                    onClick={() => onAction('forward', photo)}
+                  >
                     한 칸 앞으로
                   </Menu.Item>
                 )}
                 {!isLast && (
-                  <Menu.Item className={ITEM_CLASS} onClick={() => onAction('back', photo)}>
+                  <Menu.Item
+                    className={ITEM_CLASS}
+                    disabled={isBusy}
+                    onClick={() => onAction('back', photo)}
+                  >
                     한 칸 뒤로
                   </Menu.Item>
                 )}

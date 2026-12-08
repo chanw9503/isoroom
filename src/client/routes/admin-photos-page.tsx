@@ -37,7 +37,13 @@ export function AdminPhotosPage() {
           </Button>
         </div>
       )}
-      {rooms.data && <PhotoRoomList rooms={rooms.data.rooms} />}
+      {rooms.data?.rooms.length === 0 && (
+        <p className="px-5 py-10 text-center text-sub text-ink-sub lg:px-0">
+          아직 방이 없어요.
+          <span className="block text-small text-ink-muted">방을 만들면 여기서 사진을 올려요.</span>
+        </p>
+      )}
+      {rooms.data && rooms.data.rooms.length > 0 && <PhotoRoomList rooms={rooms.data.rooms} />}
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { LoaderCircle } from 'lucide-react';
+import { useRef, type RefObject } from 'react';
 
 import type { AdminRoomPhoto } from '@shared/schemas/room-photo';
 
@@ -15,17 +16,32 @@ export type DeletePhotoDialogProps = {
   photo: AdminRoomPhoto | null;
   /** 이 방의 마지막 사진이면 예시 이미지가 다시 보인다고 알린다 */
   isLast: boolean;
+  /** 지운 뒤 초점을 둘 곳 (메뉴 버튼이 사진과 함께 사라지므로) */
+  focusAfterDelete: RefObject<HTMLElement | null>;
   onClose: () => void;
 };
 
 /** 사진 지우기 확인. 지우면 손님 화면에서 바로 사라진다 */
-export function DeletePhotoDialog({ roomId, photo, isLast, onClose }: DeletePhotoDialogProps) {
+export function DeletePhotoDialog({
+  roomId,
+  photo,
+  isLast,
+  focusAfterDelete,
+  onClose,
+}: DeletePhotoDialogProps) {
   const isDesktop = useIsDesktop();
   const remove = useDeletePhoto(roomId);
+  // 지우고 닫혔으면 초점을 제목으로, "그대로 두기"면 원래 메뉴 버튼으로
+  const deleted = useRef(false);
 
   function handleDelete() {
     if (!photo || remove.isPending) return;
-    remove.mutate(photo.id, { onSettled: onClose });
+    remove.mutate(photo.id, {
+      onSuccess: () => {
+        deleted.current = true;
+      },
+      onSettled: onClose,
+    });
   }
 
   return (
@@ -37,7 +53,14 @@ export function DeletePhotoDialog({ roomId, photo, isLast, onClose }: DeletePhot
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={BACKDROP_CLASS} />
-        <AlertDialog.Popup className={sheetClass(isDesktop)}>
+        <AlertDialog.Popup
+          className={sheetClass(isDesktop)}
+          finalFocus={() => {
+            const done = deleted.current;
+            deleted.current = false;
+            return done ? focusAfterDelete.current : true;
+          }}
+        >
           <AlertDialog.Title className="text-page-title font-bold">
             이 사진을 지울까요?
           </AlertDialog.Title>

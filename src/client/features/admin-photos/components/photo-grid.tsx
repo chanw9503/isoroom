@@ -14,6 +14,13 @@ export type PhotoGridProps = {
 
 export const PHOTO_LIMIT_TEXT = `사진은 방마다 ${MAX_PHOTOS_PER_ROOM}장까지예요. 지운 뒤 올려 주세요.`;
 
+/** 맨 위 요약 줄: 몇 장인지, 다 찼으면 다음에 할 일 */
+export function photoSummaryOf(count: number): string {
+  return count >= MAX_PHOTOS_PER_ROOM
+    ? `${MAX_PHOTOS_PER_ROOM}장이 다 찼어요. 지운 뒤 올려 주세요.`
+    : `사진 ${count}장 · 최대 ${MAX_PHOTOS_PER_ROOM}장 · 4:3 가로 사진이 잘 맞아요`;
+}
+
 /**
  * 방 사진 칸들 (폰 2열, PC 4열). 첫 칸이 대표. 마지막 칸은 "사진 올리기" 하나뿐이고,
  * 다 차면 그 자리에 안내가 온다. 사진이 없으면 예시 이미지가 보인다는 안내와 "첫 사진 올리기".
