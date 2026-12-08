@@ -1,4 +1,5 @@
 import { app } from '@worker/app';
+import { bookingToken, hashToken } from '@worker/lib/token';
 import { getDb } from '@worker/db/client';
 import { bookings, inquiries, users } from '@worker/db/schema';
 import { env } from 'cloudflare:workers';
@@ -144,11 +145,15 @@ describe('내 정보 API', () => {
     // 준비
     const email = newEmail('me-token');
     const cookie = await signIn(email);
+    // 준비 데이터의 토큰 해시는 가짜라, 실제 확인 링크처럼 비밀값으로 만든 토큰의 해시를 넣는다
+    const id = 'booking-me-token';
     const booking = await insertBooking(getDb(env), {
+      id,
       studioId: env.STUDIO_ID,
       roomId: ROOM,
       hours: [17],
       customerId: await userIdOf(email),
+      tokenHash: await hashToken(await bookingToken(env.BOOKING_TOKEN_SECRET, id)),
     });
 
     // 실행
