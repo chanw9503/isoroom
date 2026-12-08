@@ -21,14 +21,14 @@ function renderAt(url: string) {
   const router = createAppRouter(queryClient, {
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  render(
+  const view = render(
     <ClockContext value={fixedClock('2026-12-07 14:55')}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
     </ClockContext>,
   );
-  return { router };
+  return { router, unmount: view.unmount };
 }
 
 /** PC 화면 폭(1024px 이상)으로 본다 */
@@ -98,6 +98,39 @@ describe('사장님 화면', () => {
 
       // 실행
       const main = screen.getByRole('main');
+      await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
+
+      // 확인
+      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+    });
+
+    it('폰과 PC 예약판에는 "예약 넣기" 버튼이 하나씩만 있다', async () => {
+      // 실행: 폰
+      const phone = renderAt('/admin');
+
+      // 확인
+      const phoneMain = await screen.findByRole('main');
+      expect(await within(phoneMain).findAllByRole('button', { name: '예약 넣기' })).toHaveLength(
+        1,
+      );
+      phone.unmount();
+
+      // 실행: PC
+      useDesktopWidth();
+      renderAt('/admin');
+
+      // 확인
+      const pcMain = await screen.findByRole('main');
+      expect(await within(pcMain).findAllByRole('button', { name: '예약 넣기' })).toHaveLength(1);
+    });
+
+    it('PC 입금 대기 화면에도 "예약 넣기" 버튼이 있고 같은 창을 연다', async () => {
+      // 준비
+      useDesktopWidth();
+
+      // 실행
+      renderAt('/admin/pending');
+      const main = await screen.findByRole('main');
       await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
 
       // 확인
@@ -215,7 +248,7 @@ describe('사장님 화면', () => {
       expect(within(detail).getByRole('heading', { name: '박서연' })).toBeInTheDocument();
     });
 
-    it('빠른 입력 기간(오늘부터 60일) 밖 날짜의 빈 칸을 누르면 안내만 보이고 창은 열리지 않는다', async () => {
+    it('예약 넣기 기간(오늘부터 60일) 밖 날짜의 빈 칸을 누르면 안내만 보이고 창은 열리지 않는다', async () => {
       // 준비: 12/7부터 60일은 2/4까지
       const user = userEvent.setup();
       renderAt('/admin?date=2027-03-01');
@@ -225,7 +258,7 @@ describe('사장님 화면', () => {
 
       // 확인
       expect(
-        await screen.findByText('빠른 입력은 오늘부터 60일 안에서만 할 수 있어요'),
+        await screen.findByText('예약 넣기는 오늘부터 60일 안에서만 할 수 있어요'),
       ).toBeInTheDocument();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

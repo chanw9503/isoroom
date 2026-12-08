@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
@@ -731,6 +731,25 @@ describe('예약판 위 빠른 입력', () => {
       await waitFor(() =>
         expect(screen.getByRole('gridcell', { name: /^관현악 A 16:00/ })).toHaveFocus(),
       );
+    });
+
+    it('예약 넣기 버튼으로 연 창을 Esc로 닫으면, 누를 때 초점을 주지 않는 폰(iOS)에서도 그 버튼으로 초점이 돌아간다', async () => {
+      // 준비
+      useQuickServer();
+      renderAt('/admin');
+      const main = await screen.findByRole('main');
+      const button = await within(main).findByRole('button', { name: '예약 넣기' });
+
+      // 실행: 초점 없이 누르기만 한다 (iOS Safari처럼)
+      fireEvent.click(button);
+      await screen.findByRole('dialog', { name: /^빠른 입력/ });
+      await userEvent.keyboard('{Escape}');
+
+      // 확인
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: /^빠른 입력/ })).not.toBeInTheDocument(),
+      );
+      await waitFor(() => expect(button).toHaveFocus());
     });
   });
 });
