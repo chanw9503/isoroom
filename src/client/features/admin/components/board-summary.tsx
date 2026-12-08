@@ -76,7 +76,7 @@ export function BoardSummary({
 const LEGEND_HATCH =
   'bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_3px,var(--color-paper)_3px_6px)]';
 
-/** 막대·빗금·선이 무엇인지 (PC만. 폰은 칸 이름과 상세로 충분) */
+/** 막대·빗금·선이 무엇인지. 폰은 요약 아래 한 줄, PC는 요약 오른쪽 */
 function BoardLegend() {
   const items = [
     ['확정', 'border border-control-border bg-status-busy-bg'],
@@ -87,7 +87,7 @@ function BoardLegend() {
   return (
     <ul
       aria-label="표시 설명"
-      className="ml-auto hidden items-center gap-3.5 text-caption text-ink-sub lg:flex"
+      className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-ink-sub lg:ml-auto lg:w-auto lg:gap-x-3.5"
     >
       {items.map(([label, swatch]) => (
         <li key={label} className="flex items-center gap-1.5">

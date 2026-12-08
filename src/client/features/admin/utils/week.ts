@@ -64,3 +64,28 @@ export function weekCellLabel(cell: WeekCell, options: CellOptions = {}): string
   const { main, held } = weekCellParts(cell, options);
   return held ? `${main} · ${held}` : main;
 }
+
+/** 폰 주 보기 한 줄: 그날 모든 방의 건수·시간·입금 대기, 방 순서대로 방별 건수 */
+export type WeekDaySummary = {
+  count: number;
+  hours: number;
+  pending: number;
+  byRoom: { name: string; count: number }[];
+};
+
+export function weekDaySummary(
+  bookings: readonly AdminBooking[],
+  rooms: readonly { id: string; name: string }[],
+  date: KstDate,
+): WeekDaySummary {
+  // 방마다 PC 주 보기 칸과 같은 계산(weekCell)을 쓰고 더한다 (두 보기의 숫자가 어긋나지 않게)
+  const cells = rooms.map((room) => ({ name: room.name, cell: weekCell(bookings, room.id, date) }));
+  return {
+    count: cells.reduce((sum, { cell }) => sum + cell.count, 0),
+    hours: cells.reduce((sum, { cell }) => sum + cell.hours, 0),
+    pending: cells.reduce((sum, { cell }) => sum + cell.pending, 0),
+    byRoom: cells
+      .filter(({ cell }) => cell.count > 0)
+      .map(({ name, cell }) => ({ name, count: cell.count })),
+  };
+}
