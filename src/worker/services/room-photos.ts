@@ -18,6 +18,7 @@ import { readImageHeader, type ImageHeader } from '../lib/image-header';
 import { mapDbError } from '../repositories/map-db-error';
 import {
   deletePhoto,
+  findPhotoById,
   findRoomPhoto,
   findRoomPhotos,
   findStudioPhotos,
@@ -30,6 +31,11 @@ import { findActiveRoom, findActiveRooms } from '../repositories/rooms';
 type PhotoRow = { id: string; r2Key: string; caption: string | null };
 type RoomTarget = { studioId: string; roomId: string };
 type PhotoTarget = RoomTarget & { photoId: string };
+type PhotoUpload = RoomTarget & {
+  id: string;
+  caption: string | null;
+  files: Record<PhotoWidth, Uint8Array>;
+};
 
 const FORMATS = {
   webp: { ext: 'webp', contentType: 'image/webp' },
@@ -121,16 +127,13 @@ export async function uploadRoomPhoto(
   db: Db,
   bucket: R2Bucket,
   clock: Clock,
-  input: RoomTarget & {
-    id: string;
-    caption: string | null;
-    files: Record<PhotoWidth, Uint8Array>;
-  },
+  input: PhotoUpload,
 ): Promise<AdminRoomPhoto> {
   const { studioId, roomId, id, caption, files } = input;
   await requireRoom(db, input);
-  const existing = await findRoomPhoto(db, studioId, roomId, id);
-  if (existing) return toAdminPhoto(existing);
+  const existing = await findPhotoById(db, studioId, id);
+  if (existing?.roomId === roomId) return toAdminPhoto(existing);
+  if (existing) throw new AppError('VALIDATION', { id: 'VALIDATION' });
 
   const format = checkPhotoFiles(files);
   if ((await findRoomPhotos(db, studioId, roomId)).length >= MAX_PHOTOS_PER_ROOM) {
@@ -145,7 +148,6 @@ export async function uploadRoomPhoto(
     ),
   );
 
-  const removeFiles = () => bucket.delete(allKeysOf(r2Key));
   let inserted: boolean;
   try {
     inserted = await insertPhotoWithinLimit(
@@ -154,21 +156,46 @@ export async function uploadRoomPhoto(
       MAX_PHOTOS_PER_ROOM,
     );
   } catch (error) {
-    await removeFiles();
     const mapped = mapDbError(error);
-    if (mapped instanceof AppError) throw mapped;
+    if (mapped instanceof AppError) {
+      await removeOwnFiles(db, bucket, input, r2Key);
+      throw mapped;
+    }
     if (mapped.kind !== 'photo-id-replay')
       throw new AppError('INTERNAL', undefined, { cause: error });
-    // 같은 id가 동시에 두 번 왔다: 먼저 저장된 사진을 돌려준다
-    const winner = await findRoomPhoto(db, studioId, roomId, id);
-    if (!winner) throw new AppError('INTERNAL', undefined, { cause: error });
-    return toAdminPhoto(winner);
+    return replayOf(db, bucket, input, r2Key);
   }
-  if (!inserted) {
-    await removeFiles();
-    throw new AppError('PHOTO_LIMIT');
-  }
+  // 넣지 못함: 장수가 찼거나, 같은 id가 동시에 와서 먼저 저장됐다
+  if (!inserted) return replayOf(db, bucket, input, r2Key, 'PHOTO_LIMIT');
   return { id, src: srcOf(r2Key), caption };
+}
+
+/**
+ * 내가 올린 파일 세 벌을 지운다. 같은 id로 먼저 저장된 사진이 같은 파일 이름을 쓰면 그 사진의 파일이므로 두고,
+ * 지우기가 실패해도 원래 이유를 알리도록 삼킨다 (남은 파일은 장부에 없어 손님에게 보이지 않는다).
+ */
+async function removeOwnFiles(db: Db, bucket: R2Bucket, input: PhotoUpload, r2Key: string) {
+  const saved = await findPhotoById(db, input.studioId, input.id);
+  if (saved?.r2Key === r2Key) return;
+  await bucket.delete(allKeysOf(r2Key)).catch(() => undefined);
+}
+
+/**
+ * 같은 id가 이미 저장된 경우: 이 방의 사진이면 그것을 돌려주고, 다른 방이면 VALIDATION.
+ * 저장된 사진이 없으면 fallback 코드(장수 초과 등)로 실패한다.
+ */
+async function replayOf(
+  db: Db,
+  bucket: R2Bucket,
+  input: PhotoUpload,
+  r2Key: string,
+  fallback: ErrorCode = 'INTERNAL',
+): Promise<AdminRoomPhoto> {
+  await removeOwnFiles(db, bucket, input, r2Key);
+  const saved = await findPhotoById(db, input.studioId, input.id);
+  if (!saved) throw new AppError(fallback);
+  if (saved.roomId !== input.roomId) throw new AppError('VALIDATION', { id: 'VALIDATION' });
+  return toAdminPhoto(saved);
 }
 
 /** 방 사진의 새 순서 (앞이 대표). 방의 사진 전부가 한 번씩 있어야 한다 */

@@ -23,6 +23,8 @@ const RULES: [pattern: string, result: AppError | DbConflict][] = [
   ['UNIQUE constraint failed: bookings.code', { kind: 'booking-code-taken' }],
   ['UNIQUE constraint failed: inquiries.idempotency_key', { kind: 'inquiry-idempotency-replay' }],
   ['UNIQUE constraint failed: room_media.id', { kind: 'photo-id-replay' }],
+  // 파일 이름에 사진 id가 들어가므로 같은 id면 이름도 겹친다 (어느 제약이 먼저 걸릴지 정해져 있지 않음)
+  ['UNIQUE constraint failed: room_media.r2_key', { kind: 'photo-id-replay' }],
 ];
 
 /**

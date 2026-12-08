@@ -37,6 +37,15 @@ export function findStudioPhotos(db: Db, studioId: string) {
     .orderBy(asc(roomMedia.sortOrder), asc(roomMedia.createdAt), asc(roomMedia.id));
 }
 
+/** 이 업체의 사진 하나, 방과 상관없이 (없으면 undefined). 같은 id 다시 보내기 확인용 */
+export async function findPhotoById(db: Db, studioId: string, photoId: string) {
+  const [row] = await db
+    .select()
+    .from(roomMedia)
+    .where(and(eq(roomMedia.id, photoId), eq(roomMedia.studioId, studioId)));
+  return row;
+}
+
 /** 이 업체·방의 사진 하나 (없으면 undefined) */
 export async function findRoomPhoto(db: Db, studioId: string, roomId: string, photoId: string) {
   const [row] = await db
@@ -47,6 +56,7 @@ export async function findRoomPhoto(db: Db, studioId: string, roomId: string, ph
         eq(roomMedia.id, photoId),
         eq(roomMedia.studioId, studioId),
         eq(roomMedia.roomId, roomId),
+        eq(roomMedia.kind, 'photo'),
       ),
     );
   return row;
