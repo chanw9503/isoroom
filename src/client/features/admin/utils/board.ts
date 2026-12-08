@@ -14,7 +14,7 @@ import { FIRST_HOUR, hasHourEnded, OPEN_HOURS } from '@client/shared/lib/booking
 import type { HourRange } from '@client/shared/lib/hour-range';
 
 import { pendingLeft, type DeadlineLeft } from './pending';
-import { hourRangeLabel } from './quick';
+import { hourRangeLabel, type QuickCell } from './quick';
 
 // 사장님 예약판(방 × 시간)의 표시용 계산이다. 저장할 수 있는지는 서버가 다시 판정한다 (절대 규칙 3).
 
@@ -165,14 +165,6 @@ export function dragRange(anchorHour: number, currentHour: number): HourRange {
   return { from: Math.min(anchorHour, currentHour), to: Math.max(anchorHour, currentHour) + 1 };
 }
 
-/** 시작·끝 −/+: 문 연 시간 안에서, 1시간보다 짧아지지 않게 */
-export function stepRange(range: HourRange, edge: 'from' | 'to', delta: number): HourRange {
-  if (edge === 'from') {
-    return { ...range, from: Math.min(Math.max(range.from + delta, FIRST_HOUR), range.to - 1) };
-  }
-  return { ...range, to: Math.max(Math.min(range.to + delta, POLICY.closeHour), range.from + 1) };
-}
-
 /** 빠른 입력 버튼: 이른 시간부터, 방 순서대로 처음 빈 연습실 칸. 없으면 null */
 export function firstFreeSlot(rows: readonly BoardRow[]): { roomId: string; hour: number } | null {
   for (const hour of OPEN_HOURS) {
@@ -180,4 +172,40 @@ export function firstFreeSlot(rows: readonly BoardRow[]): { roomId: string; hour
     if (row) return { roomId: row.room.id, hour };
   }
   return null;
+}
+
+/** 예약 넣기 시간칸 하나: 고른 범위인지, 고른 칸이 찬 칸과 겹치는지 */
+export type PickedHourCell = QuickCell & { role: 'selected' | null; overlap: boolean };
+
+/**
+ * 예약 넣기 시간칸: 판의 한 줄 칸에 고른 범위를 표시한다 (아트홀 승인 칸과 같은 모양, 정리 칸 표시는 없다).
+ * 아트홀 정리 칸은 찬 칸, 문의로 받는 빈 칸은 고를 수 없는 칸(past)으로 바꾼다.
+ */
+export function pickedHourCells(cells: readonly BoardCell[], range: HourRange): PickedHourCell[] {
+  return cells.map((cell) => {
+    const base = quickCellOf(cell);
+    const isSelected = cell.hour >= range.from && cell.hour < range.to;
+    return {
+      ...base,
+      role: isSelected ? 'selected' : null,
+      overlap: isSelected && base.state === 'taken',
+    };
+  });
+}
+
+function quickCellOf(cell: BoardCell): QuickCell {
+  switch (cell.state) {
+    case 'free':
+      return { hour: cell.hour, state: 'free' };
+    case 'taken':
+    case 'cleanup':
+      return { hour: cell.hour, state: 'taken', booking: cell.booking };
+    case 'past':
+    case 'inquiry':
+      return { hour: cell.hour, state: 'past' };
+    default: {
+      const unknown: never = cell;
+      return unknown;
+    }
+  }
 }

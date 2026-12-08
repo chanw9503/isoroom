@@ -63,12 +63,12 @@ test.describe('사장님 빠른 입력', () => {
     } else {
       await first.click();
     }
-    const dialog = page.getByRole('dialog', { name: new RegExp(`^빠른 입력: ${room.name}`) });
+    const dialog = page.getByRole('dialog', { name: new RegExp(`^예약 넣기: ${room.name}`) });
     await expect(dialog).toBeVisible();
     const saved = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/api/admin/bookings'),
     );
-    await dialog.getByRole('button', { name: '확정으로 저장' }).click();
+    await dialog.getByRole('button', { name: '저장' }).click();
     const body = (await saved).postDataJSON() as { date: string; hours: number[] };
     await expect(page.getByText(/저장했어요$/)).toBeVisible();
     const hour = String(body.hours[0]).padStart(2, '0');

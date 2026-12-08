@@ -14,7 +14,7 @@ export type QuickOpenOptions = {
 
 type QuickBookingState = {
   isOpen: boolean;
-  /** 판에서 고른 칸으로 열었는지 (PC는 고른 막대 아래에 붙이고, 방 고르기를 보이지 않는다) */
+  /** 판에서 고른 칸으로 열었는지 (PC는 고른 막대 아래에 붙이고, 날짜·시간·방은 "바꾸기"로 펼칠 때만 보인다) */
   isFromBoard: boolean;
   /** 고르고 있는 범위. 창을 닫아도 남겨 Shift+누르기로 이어서 늘린다 (저장하면 지운다) */
   draft: QuickDraft | null;
