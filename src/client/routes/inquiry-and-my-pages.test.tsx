@@ -261,7 +261,11 @@ describe('아트홀 문의', () => {
   });
 });
 
-describe('내 예약 찾기', () => {
+describe('내 예약 찾기 (로그인 전)', () => {
+  beforeEach(() => {
+    server.use(http.get('/api/me', () => problem(401, 'UNAUTHENTICATED')));
+  });
+
   it('이 기기에 남긴 예약을 최근 것부터 보여주고, 누르면 그 예약 확인으로 간다', async () => {
     // 준비
     saveRecentBooking(
@@ -299,16 +303,15 @@ describe('내 예약 찾기', () => {
     expect(within(links[0]!).getByText('12월 7일 (월) 19:00~21:00')).toBeInTheDocument();
   });
 
-  it('남긴 예약이 없으면 메일 링크 안내와 방 고르러 가기가 보인다', async () => {
+  it('로그인 전이고 이 기기에 남긴 예약이 없으면 로그인만 보인다', async () => {
     // 실행
     renderAt('/my');
     // 확인
-    expect(await screen.findByText('이 기기에서 신청한 예약이 없어요')).toBeInTheDocument();
-    expect(screen.getByText('예약할 때 받은 메일의 확인 링크를 열어 주세요.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '방 고르러 가기' })).toHaveAttribute('href', '/');
+    expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '이 기기의 예약' })).not.toBeInTheDocument();
   });
 
-  it('저장 공간을 쓸 수 없는 브라우저에서도 빈 화면으로 열린다', async () => {
+  it('저장 공간을 쓸 수 없는 브라우저에서도 로그인 화면으로 열린다', async () => {
     // 준비
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('막힘');
@@ -316,7 +319,7 @@ describe('내 예약 찾기', () => {
     // 실행
     renderAt('/my');
     // 확인
-    expect(await screen.findByText('이 기기에서 신청한 예약이 없어요')).toBeInTheDocument();
+    expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
     vi.restoreAllMocks();
   });
 
