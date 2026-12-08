@@ -108,7 +108,14 @@ export function AdminInquiriesPage() {
         hourlyRate={hourlyRateOf(selected.roomId)}
         leading={leading}
         onApproved={(result) => setJustApproved({ inquiry: selected, result })}
-        onRejected={() => void navigate({ search: { status } })}
+        onRejected={() => {
+          // 목록을 다시 받기 전이라 거절한 문의가 아직 목록에 있다. PC는 다음 문의를 직접 고른다
+          const next = isDesktop
+            ? list.data?.inquiries.find((i) => i.id !== selected.id)?.id
+            : undefined;
+          // 거절한 문의로 뒤로 가지 않게 주소를 바꿔 끼운다
+          void navigate({ search: { status, selected: next }, replace: true });
+        }}
       />
     );
   }
@@ -118,9 +125,6 @@ export function AdminInquiriesPage() {
       <header className="flex flex-col gap-3.5 px-5 pt-8 pb-4 lg:px-4 lg:pt-5.5">
         <div>
           <h1 className="text-page-title font-bold">아트홀 문의</h1>
-          <p className="mt-0.5 text-small text-ink-muted lg:hidden">
-            접수된 문의를 승인하거나 거절해요
-          </p>
         </div>
         <ChoiceChips<InquiryStatus>
           label="상태"
@@ -152,7 +156,12 @@ export function AdminInquiriesPage() {
       ) : list.isError ? (
         <LoadError onRetry={() => void list.refetch()} />
       ) : list.data.inquiries.length === 0 ? (
-        <AdminEmptyState title={EMPTY_TEXT[status]} />
+        <AdminEmptyState
+          title={EMPTY_TEXT[status]}
+          // 할 일이 끝났다는 체크와 설명은 접수에만 (승인·거절이 빈 것은 끝난 일이 아니다)
+          hasCheck={status === 'open'}
+          description={status === 'open' ? '손님이 문의하면 여기에 보여요' : undefined}
+        />
       ) : (
         <>
           <InquiryList
@@ -162,7 +171,8 @@ export function AdminInquiriesPage() {
             clock={clock}
           />
           {status === 'open' && (
-            <p className="px-5 pt-3 text-small text-ink-muted lg:px-4">
+            // PC는 첫 문의가 이미 열려 있어 폰에만
+            <p className="px-5 pt-3 text-small text-ink-muted lg:hidden">
               문의를 열면 날짜·시간·금액이 채워진 승인 화면이 나와요
             </p>
           )}
@@ -178,8 +188,8 @@ export function AdminInquiriesPage() {
     <main className="flex min-w-0 flex-1">
       <div className="w-96 shrink-0 border-r border-rule">{listPane}</div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* 문의가 없을 때만 빈다 (있으면 첫 문의를 연다) */}
-        {selectedId ? detail() : null}
+        {/* 문의가 없을 때만 빈다 (있으면 첫 문의를 연다). 불러오는 중·실패는 detail()이 알린다 */}
+        {selectedId || !list.data ? detail() : null}
       </div>
     </main>
   );

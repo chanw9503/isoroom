@@ -92,6 +92,7 @@ export function AdminPendingPage() {
       ) : isEmpty ? (
         <AdminEmptyState
           title="입금 기다리는 예약이 없어요"
+          hasCheck
           description="손님이 신청하면 여기에 기한이 가까운 순으로 보여요"
           action={
             <Link to="/admin" className={buttonVariants({ variant: 'outline', size: 'sm' })}>

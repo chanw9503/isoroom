@@ -38,20 +38,22 @@ export function InquiryList({ inquiries, status, selectedId, clock }: InquiryLis
               className={cn(
                 'flex items-center gap-3 px-5 py-4 lg:rounded-xl lg:px-4 lg:py-3.5',
                 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink',
-                'hover:bg-surface aria-[current=page]:bg-surface',
+                // 고른 줄은 바탕에 더해 왼쪽 막대로도 (마우스를 올린 줄과 구분)
+                'hover:bg-surface aria-[current=page]:bg-surface aria-[current=page]:shadow-[inset_3px_0_0_var(--color-ink)]',
               )}
             >
               {/* 블록 사이 {' '}: 읽기 이름이 붙어 읽히지 않게 */}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-2">
-                  <span className="text-section font-bold">
+                  <span className="min-w-0 text-section font-bold break-words">
                     {inquiry.customerName ?? '이름 없음 (개인정보 지움)'}
                   </span>
                   {status === 'open' && (
                     <>
                       {' '}
-                      <span className="rounded-sm bg-rule px-1.5 py-0.5 text-caption font-semibold text-ink-sub">
+                      <span className="shrink-0 rounded-sm bg-rule px-1.5 py-0.5 text-caption font-semibold text-ink-sub">
                         {untilDateLabel(clock, inquiry.desiredDate)}
+                        <span className="sr-only"> 이용</span>
                       </span>
                     </>
                   )}
