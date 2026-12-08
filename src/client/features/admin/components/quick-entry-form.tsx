@@ -28,6 +28,7 @@ import { hourRangeLabel, quickDateRange, quickRooms } from '../utils/quick';
 import { ChoiceChips } from './choice-chips';
 import { PaidSwitch } from './paid-switch';
 import { QuickFieldRow } from './quick-field-row';
+import { QuickPickerPanel } from './quick-picker-panel';
 import { QuickPickerRows, type QuickPickerRow } from './quick-picker-rows';
 import { QuickTextField } from './quick-text-field';
 
@@ -287,10 +288,19 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
       />
     </div>
   );
-  const pickerRows = (
+  const pickerRows = isDesktop ? (
+    <QuickPickerPanel
+      ref={panelRef}
+      draft={draft}
+      room={room}
+      rooms={rooms}
+      cells={row?.cells}
+      isStale={day.isPlaceholderData}
+      firstDate={dateWindow.first}
+      onChange={change}
+    />
+  ) : (
     <QuickPickerRows
-      layout={isDesktop ? 'panel' : 'rows'}
-      panelRef={panelRef}
       draft={draft}
       room={room}
       rooms={rooms}
@@ -334,9 +344,13 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
                 aria-label="날짜·시간·방 바꾸기"
                 onClick={() => {
                   flushSync(() => setIsPickerShown(true));
-                  // PC는 펼친 판의 달력에서 고른 날짜로, 폰은 날짜 줄로
+                  // PC는 펼친 판의 달력에서 고른 날짜로 (없으면 판 자체로), 폰은 날짜 줄로
+                  const panel = panelRef.current;
                   (
-                    panelRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ??
+                    panel?.querySelector<HTMLButtonElement>(
+                      '[data-selected-date]:not(:disabled)',
+                    ) ??
+                    panel ??
                     rowRefs.current.date
                   )?.focus();
                 }}

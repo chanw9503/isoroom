@@ -83,7 +83,7 @@ export function QuickEntryDialog() {
               ? // 날짜·시간·방을 펼치면(시안 L6) 달력과 방·시간칸이 나란히 들어가게 넓힌다
                 'w-96 rounded-2xl border border-rule shadow-pop has-[[data-quick-panel]]:w-170'
               : isDesktop
-                ? 'top-1/2 left-1/2 max-h-[90dvh] w-170 -translate-x-1/2 -translate-y-1/2 rounded-2xl shadow-pop'
+                ? 'top-1/2 left-1/2 max-h-[90dvh] w-110 -translate-x-1/2 has-[[data-quick-panel]]:w-170 -translate-y-1/2 rounded-2xl shadow-pop'
                 : 'inset-x-0 bottom-0 max-h-[calc(100dvh-36px)] rounded-t-2xl shadow-sheet',
           )}
         >
@@ -163,6 +163,7 @@ function belowOrAboveGhost(ghost: DOMRect, width: number): CSSProperties {
 
 /**
  * 날짜·시간·방을 펼친 넓은 창 (시안 L6): 위아래 자리로는 모자라 막대 옆(왼쪽, 안 되면 오른쪽)에 둔다.
+ * 옆에도 자리가 없으면 좁은 창처럼 아래나 위에 붙인다.
  * 높이는 화면 전체를 쓸 수 있고, 막대 높이 근처에 오게 한다.
  */
 function besideGhost(ghost: DOMRect, width: number, height: number): CSSProperties {
@@ -175,10 +176,8 @@ function besideGhost(ghost: DOMRect, width: number, height: number): CSSProperti
   const onLeft = ghost.left - width - EDGE_GAP;
   const onRight = ghost.right + EDGE_GAP;
   const left =
-    onLeft >= EDGE_GAP
-      ? onLeft
-      : onRight + width <= window.innerWidth - EDGE_GAP
-        ? onRight
-        : Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP);
+    onLeft >= EDGE_GAP ? onLeft : onRight + width <= window.innerWidth - EDGE_GAP ? onRight : null;
+  // 옆에 자리가 없으면(좁은 화면의 가운데 막대) 막대를 가리지 않게 아래나 위에 붙인다
+  if (left === null) return belowOrAboveGhost(ghost, width);
   return { left, top: Math.round(top), maxHeight };
 }

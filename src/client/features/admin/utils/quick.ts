@@ -28,6 +28,11 @@ export function quickDateRange(clock: Clock): { first: KstDate; last: KstDate } 
   return { first, last: addDays(first, QUICK_WINDOW_DAYS - 1) };
 }
 
+/** 달력에서 고를 수 있는 날짜들: 첫날부터 QUICK_WINDOW_DAYS일 */
+export function quickSelectableDates(first: KstDate): KstDate[] {
+  return Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) => addDays(first, i));
+}
+
 /** `19:00~21:00` */
 export function hourRangeLabel(from: number, to: number): string {
   return `${hourLabel(from)}~${hourLabel(to)}`;
