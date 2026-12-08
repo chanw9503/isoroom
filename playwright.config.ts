@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 5173;
+/** auth.setup.ts가 만드는 로그인한 손님 쿠키 */
+const GUEST_STATE = 'tests/e2e/.auth/guest.json';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -16,9 +18,23 @@ export default defineConfig({
     timezoneId: 'Asia/Seoul',
   },
   projects: [
-    { name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    // 로그인한 손님 쿠키를 한 번 만들어 모든 기기가 같이 쓴다 (ADR 38)
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    {
+      name: 'mobile-safari',
+      use: { ...devices['iPhone 15'], storageState: GUEST_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 7'], storageState: GUEST_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], storageState: GUEST_STATE },
+      dependencies: ['setup'],
+    },
   ],
   webServer: {
     command: `pnpm dev --port ${PORT} --strictPort`,
