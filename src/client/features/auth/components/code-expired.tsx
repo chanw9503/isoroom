@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 
 import { toMessage } from '@client/api/error-messages';
+import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 import { Button } from '@client/shared/ui/button';
 
 import type { CodeLogin } from '../hooks/use-code-login';
-import { LoginAlert } from './login-alert';
 
 export type CodeExpiredProps = {
   login: CodeLogin;
@@ -34,7 +34,7 @@ export function CodeExpired({ login, email, headingLevel: Heading }: CodeExpired
 
       <div className="flex flex-col gap-3">
         <div ref={turnstile.containerRef} />
-        {login.sendError && <LoginAlert>{toMessage(login.sendError)}</LoginAlert>}
+        {login.sendError && <InlineAlert>{toMessage(login.sendError)}</InlineAlert>}
         <Button
           type="button"
           size="cta"

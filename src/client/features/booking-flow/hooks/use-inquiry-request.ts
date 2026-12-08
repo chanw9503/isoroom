@@ -4,8 +4,8 @@ import { useRef, useState } from 'react';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { ApiError, type ClientErrorCode } from '@client/api/api-client';
-import { meQueries } from '@client/api/queries/me-queries';
+import { ApiError, toApiError, type ClientErrorCode } from '@client/api/api-client';
+import { markSignedOut } from '@client/api/queries/me-queries';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 
 import { createInquiry, type CreateInquiryBody } from '../api/inquiry-mutations';
@@ -67,13 +67,10 @@ export function useInquiryRequest({ room, date, range }: Target) {
       saveInquiryDraft(null);
       return null;
     } catch (caught) {
-      const failure =
-        caught instanceof ApiError
-          ? caught
-          : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
+      const failure = toApiError(caught);
       if (failure.code === 'UNAUTHENTICATED') {
         // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다 (안내는 중앙 토스트). 입력은 inquiryDraft에 남는다
-        queryClient.setQueryData(meQueries.detail().queryKey, null);
+        markSignedOut(queryClient);
         return failure;
       }
       setError(failure);

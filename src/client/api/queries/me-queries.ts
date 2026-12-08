@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import type { Me } from '@shared/schemas/me';
 
@@ -24,3 +24,8 @@ export const meQueries = {
       staleTime: 5 * 60 * 1000,
     }),
 };
+
+/** 로그인이 풀림(로그아웃, 신청 401): 다시 묻지 않고 바로 로그인 전으로 바꾼다 */
+export function markSignedOut(queryClient: QueryClient): void {
+  queryClient.setQueryData(meQueries.detail().queryKey, null);
+}

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 
-import { meQueries } from '@client/api/queries/me-queries';
+import { markSignedOut } from '@client/api/queries/me-queries';
 import { Button } from '@client/shared/ui/button';
 
 import { signOut } from '../api/auth-mutations';
@@ -20,7 +20,7 @@ export function SignedInAs({ email, purpose, onSignedOut }: SignedInAsProps) {
     mutationFn: signOut,
     onSuccess: () => {
       onSignedOut();
-      queryClient.setQueryData(meQueries.detail().queryKey, null);
+      markSignedOut(queryClient);
     },
   });
 

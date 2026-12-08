@@ -59,12 +59,17 @@ export function GuestForm({
   me,
   account,
 }: GuestFormProps) {
-  const draft = useBookingFlowStore((state) => state.draft);
   const saveDraft = useBookingFlowStore((state) => state.saveDraft);
   const request = useBookingRequest({ room, date, range });
-  // 처음 열 때 지난 예약 값으로 채웠는지 (안내 한 줄)
-  const [isPrefilled] = useState(() => isEmptyDraft(draft) && me.lastGuest !== null);
-  const initial = initialGuest(draft, me);
+  // 처음 한 번만 읽는다 (입력마다 저장하므로 구독하면 글자마다 폼 전체가 다시 그려진다)
+  const [{ initial, isPrefilled }] = useState(() => {
+    const { draft } = useBookingFlowStore.getState();
+    // isPrefilled: 지난 예약 값으로 채웠는지 (안내 한 줄)
+    return {
+      initial: initialGuest(draft, me),
+      isPrefilled: isEmptyDraft(draft) && me.lastGuest !== null,
+    };
+  });
   const form = useForm<GuestFields>({
     resolver: zodResolver(guestSchema),
     defaultValues: {

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import type { Me } from '@shared/schemas/me';
@@ -59,12 +59,19 @@ export function InquiryForm({
   me,
   account,
 }: InquiryFormProps) {
-  const inquiryDraft = useBookingFlowStore((state) => state.inquiryDraft);
   const saveInquiryDraft = useBookingFlowStore((state) => state.saveInquiryDraft);
+  // 처음 한 번만 읽는다 (입력마다 저장하므로 구독하면 글자마다 폼 전체가 다시 그려진다)
+  // 적던 입력이 먼저 (로그인이 풀려 다시 로그인한 경우), 없으면 지난 예약 값
+  const [initial] = useState(
+    () =>
+      useBookingFlowStore.getState().inquiryDraft ?? {
+        ...EMPTY,
+        ...(me.lastGuest ?? { email: me.email }),
+      },
+  );
   const form = useForm<InquiryFields>({
     resolver: zodResolver(inquirySchemaFor(room.capacity)),
-    // 적던 입력이 먼저 (로그인이 풀려 다시 로그인한 경우), 없으면 지난 예약 값
-    defaultValues: inquiryDraft ?? { ...EMPTY, ...(me.lastGuest ?? { email: me.email }) },
+    defaultValues: initial,
   });
 
   useEffect(

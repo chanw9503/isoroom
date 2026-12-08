@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { z } from 'zod';
+
+import { createBookingBodySchema } from '@shared/schemas/booking';
 
 import type { ApiError } from '@client/api/api-client';
 import { toMessage } from '@client/api/error-messages';
 import { GuestField } from '@client/shared/components/guest-field';
 import { RequiredAgreements } from '@client/shared/components/required-agreements';
 import { useAgreements } from '@client/shared/hooks/use-agreements';
+import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 import { Button } from '@client/shared/ui/button';
 
 import { PURPOSE_OBJECT, type LoginPurpose } from '../constants';
 import type { CodeLogin } from '../hooks/use-code-login';
-import { LoginAlert } from './login-alert';
 
 /** 로그인은 이메일만 받으므로 회원용 개인정보 동의를 받는다 (환불 규정은 예약 폼에서) */
 const LOGIN_AGREEMENTS = ['age', 'memberPrivacy'] as const;
 
-const emailSchema = z.email().max(254);
+/** 예약 신청과 같은 이메일 규칙 */
+const emailSchema = createBookingBodySchema.shape.email;
 
 export type EmailStepProps = {
   login: CodeLogin;
@@ -107,10 +109,10 @@ export function EmailStep({ login, purpose, headingLevel: Heading, summary }: Em
       {/* 버튼은 아래에 고정하지 않는다 (인앱 브라우저 아래 바, 시안 v2 리뷰). 홈 표시줄 여백만 둔다 */}
       <div className="flex flex-col gap-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:pb-0">
         {error && (
-          <LoginAlert>
+          <InlineAlert>
             {sendErrorMessage(error)}
             {canReturnToCode && ' 앞서 보낸 메일의 코드를 적어도 돼요.'}
-          </LoginAlert>
+          </InlineAlert>
         )}
         {canReturnToCode ? (
           <Button type="button" size="cta" onClick={login.returnToCode}>

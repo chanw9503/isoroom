@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { ApiError } from '@client/api/api-client';
+import { ApiError, toApiError } from '@client/api/api-client';
 import { meQueries } from '@client/api/queries/me-queries';
 import { useClock } from '@client/shared/hooks/use-clock';
 import { useNow } from '@client/shared/hooks/use-now';
@@ -12,12 +12,6 @@ import { loadProgress, saveProgress, type LoginProgress } from '../utils/login-p
 
 const SECOND_MS = 1000;
 
-function asApiError(caught: unknown): ApiError {
-  return caught instanceof ApiError
-    ? caught
-    : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
-}
-
 /**
  * 이메일 코드 로그인 (ADR 38): 이메일 단계 → 코드 단계. 코드가 맞으면 서버가 쿠키를 심고
  * 손님 정보(/api/me)를 다시 물어, 이 화면을 쓰는 자리가 폼으로 바뀐다.
@@ -26,7 +20,6 @@ function asApiError(caught: unknown): ApiError {
 export function useCodeLogin() {
   const clock = useClock();
   const queryClient = useQueryClient();
-  const now = useNow(SECOND_MS);
   // 코드를 쓸 수 있는 시간이 지난 진행 상태는 버리고 이메일 단계부터 (몇 시간 뒤 다시 연 경우)
   const [progress, setProgress] = useState<LoginProgress | null>(() => {
     const loaded = loadProgress();
@@ -39,9 +32,11 @@ export function useCodeLogin() {
   const [verifyError, setVerifyError] = useState<ApiError | null>(null);
   const isSendingRef = useRef(false);
   const isVerifyingRef = useRef(false);
+  // 남은 시간은 코드 단계에서만 1초마다 다시 그린다 (이메일 단계는 시계가 필요 없음)
+  const now = useNow(SECOND_MS, step === 'code' && progress !== null);
 
-  // 실패는 모두 이 화면이 알린다 (중앙 토스트를 거치지 않으려고 mutation 없이 부른다).
-  // 확인 중 표시는 요청이 끝난 뒤에도 폼으로 바뀔 때까지 두어야 해서 직접 센다
+  // 실패는 모두 이 화면이 알린다. 진행 상태는 직접 센다: 확인 중 표시는 요청이 끝난 뒤에도
+  // 폼으로 바뀔 때까지 두어야 하고, 두 번 누름은 다음 그리기 전에 막아야 해서 ref도 둔다 (예약 신청 훅과 같은 방식)
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -72,7 +67,7 @@ export function useCodeLogin() {
       setVerifyError(null);
       setStep('code');
     } catch (caught) {
-      setSendError(asApiError(caught));
+      setSendError(toApiError(caught));
     } finally {
       isSendingRef.current = false;
       setIsSending(false);
@@ -88,15 +83,15 @@ export function useCodeLogin() {
     try {
       await verifyLoginCode(progress.email, otp);
       saveProgress(null);
-      // 확인 중 표시는 폼으로 바뀔 때까지 둔다
-      await queryClient.invalidateQueries({ queryKey: meQueries.all() });
+      // 손님 정보를 새로 받으면 이 자리가 폼으로 바뀐다 (그때까지 확인 중 표시)
+      const me = await queryClient.fetchQuery({ ...meQueries.detail(), staleTime: 0 });
       // 쿠키를 막는 브라우저면 로그인이 이어지지 않는다: 확인 중에 멈춰 있지 않게 알린다
-      if (!queryClient.getQueryData(meQueries.detail().queryKey)) {
+      if (!me) {
         throw new ApiError({ code: 'UNAUTHENTICATED', status: 401, requestId: null });
       }
       return true;
     } catch (caught) {
-      const failure = asApiError(caught);
+      const failure = toApiError(caught);
       if (failure.code === 'LOGIN_CODE_INVALID') {
         update({ ...progress, misses: progress.misses + 1 });
       } else if (failure.code === 'LOGIN_CODE_EXPIRED') {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import type { ApiError } from '@client/api/api-client';
 import { toMessage } from '@client/api/error-messages';
+import { InlineAlert } from '@client/shared/components/inline-alert';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 import { cn } from '@client/shared/lib/cn';
 import { Button } from '@client/shared/ui/button';
@@ -9,7 +10,6 @@ import { Button } from '@client/shared/ui/button';
 import { LAST_MINUTE_MS, LOGIN_CODE_LENGTH } from '../constants';
 import type { CodeLogin } from '../hooks/use-code-login';
 import { CodeInput } from './code-input';
-import { LoginAlert } from './login-alert';
 
 export type CodeStepProps = {
   login: CodeLogin;
@@ -82,7 +82,7 @@ export function CodeStep({ login, email, headingLevel: Heading }: CodeStepProps)
         <Heading className="text-page-title font-bold text-balance">
           메일로 받은 6자리 코드를 적어 주세요
         </Heading>
-        <p className="text-sub text-ink-sub">{`${email} 으로 보냈어요`}</p>
+        <p className="text-sub break-all text-ink-sub">{`${email} 으로 보냈어요`}</p>
       </div>
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -94,7 +94,7 @@ export function CodeStep({ login, email, headingLevel: Heading }: CodeStepProps)
           isBusy={isVerifying}
           errorId={alert ? errorId : undefined}
         />
-        {alert && <LoginAlert id={errorId}>{alert}</LoginAlert>}
+        {alert && <InlineAlert id={errorId}>{alert}</InlineAlert>}
         <p
           className={cn(
             'text-small font-semibold tabular-nums',

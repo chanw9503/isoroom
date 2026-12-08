@@ -25,19 +25,19 @@ type BookingFlowState = {
 };
 
 const EMPTY_DRAFT: GuestDraft = { name: '', phone: '', email: '', headcount: 1 };
+const EMPTY_DRAFTS = { draft: EMPTY_DRAFT, inquiryDraft: null };
 
 export const useBookingFlowStore = create<BookingFlowState>()((set) => ({
-  draft: EMPTY_DRAFT,
-  inquiryDraft: null,
+  ...EMPTY_DRAFTS,
   taken: null,
   saveDraft: (draft) => set({ draft }),
   saveInquiryDraft: (inquiryDraft) => set({ inquiryDraft }),
-  clearDrafts: () => set({ draft: EMPTY_DRAFT, inquiryDraft: null }),
+  clearDrafts: () => set(EMPTY_DRAFTS),
   markTaken: (taken) => set({ taken }),
   clearTaken: () => set({ taken: null }),
 }));
 
 /** 처음 상태로 (테스트용) */
 export function resetBookingFlow(): void {
-  useBookingFlowStore.setState({ draft: EMPTY_DRAFT, inquiryDraft: null, taken: null });
+  useBookingFlowStore.setState({ ...EMPTY_DRAFTS, taken: null });
 }

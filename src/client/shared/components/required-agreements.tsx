@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { CircleAlert } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
 import { cn } from '@client/shared/lib/cn';
 
 import type { AgreementKey, Agreements } from '../hooks/use-agreements';
+import { InlineAlert } from './inline-alert';
 
 type PolicyPath = '/policy/privacy' | '/policy/refund';
 
@@ -91,14 +91,9 @@ export function RequiredAgreements({
         <p className="mt-1">동의하지 않으면 {action}할 수 없어요.</p>
       </div>
       {isErrorShown && (
-        <p
-          id={errorId}
-          role="alert"
-          className="mt-2 flex items-start gap-1.5 text-small font-medium text-danger"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <InlineAlert id={errorId} className="mt-2">
           필수 항목에 모두 동의해 주세요
-        </p>
+        </InlineAlert>
       )}
     </fieldset>
   );
