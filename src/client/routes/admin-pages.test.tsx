@@ -363,6 +363,28 @@ describe('사장님 화면', () => {
       expect(screen.getByRole('navigation', { name: '사장님 메뉴' })).toBeInTheDocument();
     });
   });
+  describe('폰 예약판 머리와 표시 설명', () => {
+    it('폰에서는 "예약"과 하루/주 전환이 날짜 이동보다 먼저 온다 (읽는 순서 = 보이는 순서)', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      const toggle = await screen.findByRole('group', { name: '보기' });
+      const prev = screen.getByRole('button', { name: '이전 날' });
+      expect(screen.getByRole('heading', { name: '예약', level: 1 })).toBeInTheDocument();
+      expect(toggle.compareDocumentPosition(prev) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('폰에서도 표시 설명이 보이고, 아트홀 줄은 좁은 칸에 맞게 "문의만"이라고 쓴다', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      expect(await screen.findByRole('list', { name: '표시 설명' })).toBeInTheDocument();
+      expect(screen.getByRole('rowheader', { name: '아트홀 문의만' })).toBeInTheDocument();
+    });
+  });
+
   describe('주 보기', () => {
     it('PC에서 "주"를 누르면 보는 날부터 7일을 방마다 한 칸씩 "N건 · N시간 · 대기 N"으로 보이고, 주소에 남는다', async () => {
       // 준비
@@ -467,7 +489,7 @@ describe('사장님 화면', () => {
       const list = await screen.findByRole('list', { name: /주간 예약, 12월 7일 \(월\)부터 7일/ });
       expect(within(list).getAllByRole('button')).toHaveLength(7);
       const first = within(list).getByRole('button', {
-        name: /^12월 7일 \(월\) 3건 · 6시간 · 대기 1/,
+        name: /^12월 7일 \(월\) 3건 · 6시간 · 입금 대기 1건/,
       });
       expect(within(first).getByText('관현악 A 1건 · 피아노 1 2건')).toBeInTheDocument();
       expect(
@@ -475,7 +497,7 @@ describe('사장님 화면', () => {
       ).toBeInTheDocument();
     });
 
-    it('폰 주 보기에서 오늘 줄은 오늘이라고 알리고, 목록 위에 이번 주 건수와 입금 대기가 있다', async () => {
+    it('폰 주 보기에서 오늘 줄은 오늘이라고 알리고, 목록 위에 7일 건수와 입금 대기가 있다', async () => {
       // 실행
       renderAt('/admin?view=week');
 
@@ -485,7 +507,10 @@ describe('사장님 화면', () => {
         'aria-current',
         'date',
       );
-      expect(screen.getByText('이번 주 4건 · 입금 대기 1')).toBeInTheDocument();
+      // 날짜 줄이 기간을 알리므로 "이번 주" 없이 건수만 (다음 주로 넘겨도 맞는 말)
+      expect(
+        screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '4건 · 입금 대기 1'),
+      ).toBeInTheDocument();
     });
 
     it('폰 주 보기 줄을 누르면 그날 하루 판이 열리고 주소의 날짜가 바뀐다', async () => {
