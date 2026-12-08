@@ -1,5 +1,5 @@
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { Box, ReceiptText } from 'lucide-react';
+import { ReceiptText } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { STUDIO_NAME } from '../features/floor-view/constants';
@@ -9,6 +9,7 @@ import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when'
 import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
 import { StudioIntro } from '../features/studio-intro/components/studio-intro';
+import { StudioMark } from '../shared/components/studio-mark';
 import { useClock } from '../shared/hooks/use-clock';
 import { preloadSceneWhenIdle } from '../three/preload-scene';
 
@@ -37,7 +38,7 @@ export function HomePage() {
     <>
       <header className="border-b border-rule">
         <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
-          <Box aria-hidden className="size-5 text-oak" />
+          <StudioMark />
           <span className="text-section font-bold">{STUDIO_NAME}</span>
           <MyBookingsLink />
         </div>

@@ -247,7 +247,7 @@ describe('홈 (층 지도)', () => {
       // 실행
       renderHome();
       // 확인
-      expect(await screen.findByRole('heading', { level: 1, name: '샘플 스튜디오' })).toBeVisible();
+      expect(await screen.findByRole('heading', { level: 1, name: '리앙 스튜디오' })).toBeVisible();
       expect(screen.getByText('피아노·관현악 연습실과 작은 아트홀')).toBeVisible();
     });
 

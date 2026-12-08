@@ -27,9 +27,9 @@ test.describe('사장님 화면', () => {
 
 // 여러 기기가 동시에 돌아도 겹치지 않게 기기마다 다른 방을 쓴다 (손님 예약 흐름과 같은 방, 날짜는 실행마다 다르게)
 const QUICK_ROOM_BY_PROJECT: Record<string, { id: string; name: string }> = {
-  'mobile-safari': { id: 'sample-studio_piano-2', name: '피아노 2' },
-  'mobile-chrome': { id: 'sample-studio_orchestra-b', name: '관현악 B' },
-  desktop: { id: 'sample-studio_grand', name: '그랜드룸' },
+  'mobile-safari': { id: 'lien-musicstudio_piano-2', name: '피아노 2' },
+  'mobile-chrome': { id: 'lien-musicstudio_orchestra-b', name: '관현악 B' },
+  desktop: { id: 'lien-musicstudio_grand', name: '그랜드룸' },
 };
 
 test.describe('사장님 빠른 입력', () => {
@@ -89,7 +89,7 @@ test.describe('사장님 빠른 입력', () => {
 });
 
 // 아트홀 승인 흐름: 기기마다 다른 날짜를 써서 동시에 돌아도 같은 칸을 두고 다투지 않게 한다
-const HALL = 'sample-studio_hall';
+const HALL = 'lien-musicstudio_hall';
 const HALL_DAY_BY_PROJECT: Record<string, number> = {
   'mobile-chrome': 2,
   'mobile-safari': 3,

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 방 보기 3D (M3). 로컬 DB의 샘플 스튜디오(seed/sample-studio.json)를 쓴다.
+// 방 보기 3D (M3). 로컬 DB의 리앙 스튜디오(seed/lien-musicstudio.json)를 쓴다.
 // 봇 검사 화면 스크립트는 가짜로 바꾼다 (booking.spec.ts와 같은 방법).
 
 const FAKE_TURNSTILE = `

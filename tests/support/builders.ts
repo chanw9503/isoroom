@@ -17,7 +17,7 @@ const AT = fixedClock('2026-12-06 13:00').now();
 export async function insertStudio(db: Db, over: Partial<typeof studios.$inferInsert> = {}) {
   const row = {
     id: `studio-${next()}`,
-    name: '샘플 스튜디오',
+    name: '리앙 스튜디오',
     address: '서울 어딘가 1',
     bankName: '샘플은행',
     bankAccount: '000-000-000000',

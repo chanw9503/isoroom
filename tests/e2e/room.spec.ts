@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// 로컬 DB의 샘플 스튜디오(seed/sample-studio.json)를 쓴다. 날짜는 "오늘 기준 내일"처럼 상대적으로 고른다.
+// 로컬 DB의 리앙 스튜디오(seed/lien-musicstudio.json)를 쓴다. 날짜는 "오늘 기준 내일"처럼 상대적으로 고른다.
 
 test.describe('방 보기와 시간 고르기', () => {
   test('층 지도에서 방을 골라 시간을 고르면 고른 시간이 주소에 남는다', async ({

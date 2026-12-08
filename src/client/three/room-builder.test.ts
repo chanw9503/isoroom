@@ -2,7 +2,7 @@ import type { RoomScene } from '@shared/schemas/room-scene';
 import { InstancedMesh, Mesh, type Material } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import seed from '../../../seed/sample-studio.json';
+import seed from '../../../seed/lien-musicstudio.json';
 import { BUDGETS } from './budgets';
 import { buildRoom, sceneStats } from './room-builder';
 

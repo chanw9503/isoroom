@@ -180,7 +180,7 @@ describe('아트홀 승인 표시', () => {
   it('손님 안내 문장에 방·일시·금액·계좌·입금자명·기한·예약번호가 들어간다', () => {
     // 실행
     const text = guestMessage({
-      studioName: '샘플 스튜디오',
+      studioName: '리앙 스튜디오',
       clock: NOW,
       booking: {
         ...hallPhone,
@@ -191,15 +191,15 @@ describe('아트홀 승인 표시', () => {
         payerName: '정유나1290',
         amount: 100000,
         depositDeadlineAt: slotStartAt('2026-12-07', 14) + 20 * 60_000,
-        payment: { bankName: '샘플은행', bankAccount: '000-0000', bankHolder: '샘플 스튜디오' },
+        payment: { bankName: '샘플은행', bankAccount: '000-0000', bankHolder: '리앙 스튜디오' },
       },
     });
     // 확인
     expect(text).toBe(
       [
-        '[샘플 스튜디오] 정유나 님, 아트홀 문의가 승인됐어요.',
+        '[리앙 스튜디오] 정유나 님, 아트홀 문의가 승인됐어요.',
         '12월 12일 (토) 15:00~17:00 · 100,000원',
-        '샘플은행 000-0000 (샘플 스튜디오)',
+        '샘플은행 000-0000 (리앙 스튜디오)',
         '입금자명 정유나1290으로 오늘 14:20까지 입금해 주세요.',
         '예약번호 #20261290',
       ].join('\n'),
