@@ -1,4 +1,4 @@
-import { PHOTO_WIDTHS, type PhotoWidth } from '@shared/constants/room-photos';
+import { PHOTO_MAX_BYTES, PHOTO_WIDTHS, type PhotoWidth } from '@shared/constants/room-photos';
 import type { ErrorCode } from '@shared/errors/error-codes';
 import {
   reorderRoomPhotosBodySchema,
@@ -29,13 +29,14 @@ async function jsonBody(c: { req: { json(): Promise<unknown> } }): Promise<unkno
 
 type FormBody = Record<string, string | File | (string | File)[]>;
 
-/** 올리기 양식의 파일 세 벌 (칸 이름 w640·w1280·w1920). 빠진 칸은 fields로 알린다 */
+/** 올리기 양식의 파일 세 벌 (칸 이름 w640·w1280·w1920). 빠지거나 너무 큰 칸은 fields로 알린다 */
 async function photoFilesOf(body: FormBody): Promise<Record<PhotoWidth, Uint8Array>> {
   const fields: Record<string, ErrorCode> = {};
   const entries = await Promise.all(
     PHOTO_WIDTHS.map(async (w) => {
       const value = body[`w${w}`];
-      if (!(value instanceof File)) {
+      // 크기 상한을 넘는 파일은 읽기 전에 거절한다 (메모리·CPU 아낌. 서비스가 다시 확인함)
+      if (!(value instanceof File) || value.size > PHOTO_MAX_BYTES[w]) {
         fields[`w${w}`] = 'VALIDATION';
         return [w, new Uint8Array()] as const;
       }
