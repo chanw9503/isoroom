@@ -568,6 +568,46 @@ describe('예약판 위 빠른 입력', () => {
       expect(within(dialog).queryByRole('region', { name: '2026년 12월' })).not.toBeInTheDocument();
     });
 
+    it('PC 두 칸 달력에서 마지막 달에 닿으면 초점이 "이전 달" 버튼으로 옮겨 간다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+      const next = within(dialog).getByRole('button', { name: '다음 달' });
+
+      // 실행: 12월 → 1월 → 2월 (예약 넣기는 60일 안)
+      await userEvent.click(next);
+      await userEvent.click(next);
+
+      // 확인
+      expect(next).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: '이전 달' })).toHaveFocus();
+    });
+
+    it('PC 두 칸에서 시작 칸을 누른 뒤 판에서 범위를 바꾸면, 다음 시간칸 누름은 다시 시작 칸이 된다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromCell('관현악 A 16:00 비어 있음');
+      await userEvent.click(within(dialog).getByRole('button', { name: '날짜·시간·방 바꾸기' }));
+      await userEvent.click(hourCell(dialog, '15:00'));
+      const user = userEvent.setup();
+      await user.keyboard('{Shift>}');
+      await user.click(await cell('관현악 A 17:00 비어 있음'));
+      await user.keyboard('{/Shift}');
+      const reopened = await screen.findByRole('dialog', { name: /^예약 넣기/ });
+      expect(reopened).toHaveAccessibleDescription(/^15:00~18:00/);
+
+      // 실행
+      await userEvent.click(hourCell(reopened, '19:00'));
+
+      // 확인
+      expect(reopened).toHaveAccessibleDescription(/^19:00~20:00/);
+    });
+
     it('PC 두 칸에서 방을 고르면 창 이름의 방이 바뀐다', async () => {
       // 준비
       useDesktopWidth();
