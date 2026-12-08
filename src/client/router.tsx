@@ -116,7 +116,7 @@ const bookingRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/booking-page'), 'BookingPage'),
 });
 
-/** 내 예약 찾기: 이 기기에 남긴 예약 목록 */
+/** 내 예약: 계정 예약, 로그인 전이면 이 기기에 남긴 예약 */
 const myBookingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/my',

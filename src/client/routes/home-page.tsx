@@ -57,14 +57,14 @@ export function HomePage() {
   );
 }
 
-/** 머리말 오른쪽 "내 예약 찾기" (시안 1-5) */
+/** 머리말 오른쪽 "내 예약" (시안 1-5) */
 function MyBookingsLink() {
   return (
     <Link
       to="/my"
       className="ml-auto inline-flex h-touch-min items-center gap-1.5 rounded-full px-3 text-small font-semibold text-ink-sub hover:bg-surface hover:text-ink lg:border lg:border-control-border lg:px-4 lg:text-ink"
     >
-      <ReceiptText aria-hidden className="size-4" />내 예약 찾기
+      <ReceiptText aria-hidden className="size-4" />내 예약
     </Link>
   );
 }
