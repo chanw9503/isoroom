@@ -1,18 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import type { Me } from '@shared/schemas/me';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
 import { Button } from '@client/shared/ui/button';
 import { RETENTION_PERIOD } from '@client/shared/lib/business-info';
-import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
-import { useAgreements } from '../hooks/use-agreements';
+import { useAgreements } from '@client/shared/hooks/use-agreements';
 import { useBookingRequest } from '../hooks/use-booking-request';
-import { useBookingFlowStore } from '../stores/booking-flow-store';
+import { useBookingFlowStore, type GuestDraft } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
 import {
   GUEST_FIELD_MESSAGES,
@@ -20,8 +20,9 @@ import {
   isGuestField,
   type GuestFields,
 } from '../utils/guest-schema';
-import { BookingAgreements } from './booking-agreements';
-import { GuestField } from './guest-field';
+import { RequiredAgreements } from '@client/shared/components/required-agreements';
+import { GuestField } from '@client/shared/components/guest-field';
+import { ChosenTime } from './chosen-time';
 import { HeadcountStepper } from './headcount-stepper';
 import { RequestError } from './request-error';
 
@@ -33,16 +34,48 @@ export type GuestFormProps = {
   range: HourRange;
   /** 화면 맨 위 제목 단계. 폰은 h1, PC 패널은 h2 */
   headingLevel: 'h1' | 'h2';
+  /** 로그인한 손님. 입력이 비어 있으면 지난 예약 값(없으면 계정 이메일)으로 채운다 */
+  me: Me;
+  /** 고른 시간 아래에 둘 "○○ 으로 예약해요 · 로그아웃" */
+  account: ReactNode;
 };
 
+function isEmptyDraft(draft: GuestDraft) {
+  return !draft.name && !draft.phone && !draft.email;
+}
+
+/** 저장된 입력이 먼저, 없으면 지난 예약, 그것도 없으면 계정 이메일 (ADR 38) */
+function initialGuest(draft: GuestDraft, me: Me): GuestDraft {
+  if (!isEmptyDraft(draft)) return draft;
+  return { ...draft, ...(me.lastGuest ?? { email: me.email }) };
+}
+
 /** 예약자 정보 (시안 S1): 고른 시간 요약 → 이름·연락처·이메일·인원 → 금액과 신청 버튼 */
-export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFormProps) {
-  const draft = useBookingFlowStore((state) => state.draft);
+export function GuestForm({
+  room,
+  date,
+  range,
+  headingLevel: Heading,
+  me,
+  account,
+}: GuestFormProps) {
   const saveDraft = useBookingFlowStore((state) => state.saveDraft);
   const request = useBookingRequest({ room, date, range });
+  // 처음 한 번만 읽는다 (입력마다 저장하므로 구독하면 글자마다 폼 전체가 다시 그려진다)
+  const [{ initial, isPrefilled }] = useState(() => {
+    const { draft } = useBookingFlowStore.getState();
+    // isPrefilled: 지난 예약 값으로 채웠는지 (안내 한 줄)
+    return {
+      initial: initialGuest(draft, me),
+      isPrefilled: isEmptyDraft(draft) && me.lastGuest !== null,
+    };
+  });
   const form = useForm<GuestFields>({
     resolver: zodResolver(guestSchema),
-    defaultValues: { ...draft, headcount: Math.min(Math.max(draft.headcount, 1), room.capacity) },
+    defaultValues: {
+      ...initial,
+      headcount: Math.min(Math.max(initial.headcount, 1), room.capacity),
+    },
   });
   const { errors } = form.formState;
   const agreements = useAgreements(BOOKING_AGREEMENTS);
@@ -84,20 +117,13 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
     >
       <Heading className="text-page-title font-bold">누구 이름으로 예약할까요?</Heading>
 
-      <section
-        aria-label="고른 시간"
-        className="flex items-end justify-between gap-3 rounded-xl bg-surface px-4 py-3.5"
-      >
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sub font-semibold">
-            {room.name} · {hours}시간
-          </span>
-          <span className="text-small text-ink-sub">
-            {dateLabel(date)} {hourLabel(range.from)}~{hourLabel(range.to)}
-          </span>
-        </div>
-        <span className="text-figure font-bold">{amount}</span>
-      </section>
+      <div className="flex flex-col gap-3">
+        <ChosenTime room={room} date={date} range={range} kind="booking" />
+        {account}
+        {isPrefilled && (
+          <p className="text-caption text-ink-muted">지난 예약에서 채웠어요. 바꿔도 돼요.</p>
+        )}
+      </div>
 
       <div className="flex flex-col gap-5">
         <GuestField
@@ -136,8 +162,9 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
         />
       </div>
 
-      <BookingAgreements
+      <RequiredAgreements
         agreements={agreements}
+        action="예약"
         privacySummary={
           <>
             <p>받는 것: 입금자명, 연락처, 이메일, 인원</p>

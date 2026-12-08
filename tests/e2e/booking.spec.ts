@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { newGuestEmail, randomDigits, signInOnPage } from './support/login';
+
 // 로컬 DB의 리앙 스튜디오(seed/lien-musicstudio.json)로 예약 신청부터 입금 안내까지 한 바퀴 돈다.
 // 봇 검사 화면 스크립트는 가짜로 바꾼다 (외부 스크립트에 기대지 않으려고). 서버는 공개 테스트 비밀 키로 검사한다.
 // 여러 기기가 동시에 돌아도 겹치지 않게 기기마다 다른 방, 실행마다 다른 날짜·연락처를 쓴다.
@@ -18,9 +20,6 @@ window.turnstile = {
   remove: function () {},
 };`;
 
-const randomDigits = (length: number) =>
-  Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
-
 /** 이번 주 날짜 줄에서 모레~엿새 뒤 중 하나를 고르고 그 날짜를 돌려준다 */
 async function pickLaterDay(page: Page): Promise<string> {
   await page
@@ -37,8 +36,11 @@ async function pickFirstFreeHour(page: Page) {
   await page.getByRole('button', { name: '1시간 예약하기' }).click();
 }
 
-test.describe('예약 신청과 입금 안내', () => {
-  test('시간을 고르고 예약자 정보를 적어 신청하면 입금 안내가 나오고, 링크를 다시 열어도 보인다', async ({
+test.describe('로그인 전 손님의 예약', () => {
+  // 이 묶음만 로그인 쿠키 없이 시작한다
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('시간을 고르고 메일 코드로 로그인한 뒤 예약자 정보를 적어 신청하면 입금 안내가 나오고, 링크를 다시 열어도 보인다', async ({
     page,
   }, testInfo) => {
     // 준비
@@ -50,7 +52,15 @@ test.describe('예약 신청과 입금 안내', () => {
     const date = await pickLaterDay(page);
     await pickFirstFreeHour(page);
 
-    // 실행
+    // 실행: 로그인 (로컬 메일함에서 코드를 읽는다)
+    const email = newGuestEmail();
+    await expect(
+      page.getByRole('heading', { name: '이메일로 시작하고 예약을 이어 가요' }),
+    ).toBeVisible();
+    await signInOnPage(page, email);
+    await expect(page.getByText(`${email} 으로 예약해요`)).toBeVisible();
+
+    // 실행: 예약 신청
     await expect(page.getByRole('heading', { name: '누구 이름으로 예약할까요?' })).toBeVisible();
     await page.getByLabel('입금자명').fill('테스트');
     await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${randomDigits(4)}`);
@@ -91,7 +101,9 @@ test.describe('예약 신청과 입금 안내', () => {
         .first(),
     ).toBeVisible();
   });
+});
 
+test.describe('예약 신청과 입금 확인', () => {
   test('손님이 신청한 예약을 사장님이 입금 확인하면 손님 화면이 "확정"이 된다', async ({
     page,
   }, testInfo) => {

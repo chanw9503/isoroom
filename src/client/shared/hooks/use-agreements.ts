@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-/** 예약·문의 전 필수 동의 항목 */
-export type AgreementKey = 'age' | 'privacy' | 'refund';
+/** 필수 동의 항목. privacy는 예약·문의(이름·연락처), memberPrivacy는 로그인(이메일)용 */
+export type AgreementKey = 'age' | 'privacy' | 'memberPrivacy' | 'refund';
 
 /**
- * 예약·문의 전 필수 동의 상태. 보낼 때 `guard(send)`가 모두 동의했는지 알려 주고,
+ * 예약·문의·로그인 전 필수 동의 상태. 보낼 때 `guard(send)`가 모두 동의했는지 알려 주고,
  * 빠진 게 있으면 문구를 띄우고 첫 빈 칸으로 포커스를 옮긴다. 동의 값은 서버로 보내지 않는다.
  */
 export function useAgreements(keys: readonly AgreementKey[]) {

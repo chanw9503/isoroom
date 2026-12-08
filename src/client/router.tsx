@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { meQueries } from '@client/api/queries/me-queries';
 import { roomQueries } from '@client/api/queries/room-queries';
 import { INQUIRY_STATUSES, type InquiryStatus } from '@shared/constants/booking-status';
 
@@ -86,11 +87,17 @@ const roomTimeRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/room-time-page'), 'RoomTimePage'),
 });
 
+/** 예약·문의 자리는 로그인 여부(/api/me)를 페이지 코드와 같이 받기 시작한다 (ADR 38) */
+function preloadSceneAndMe({ context }: { context: RouterContext }) {
+  void context.queryClient.prefetchQuery(meQueries.detail());
+  preloadScene();
+}
+
 const roomInfoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/info',
   validateSearch: validateRangeSearch,
-  loader: preloadScene,
+  loader: preloadSceneAndMe,
   component: lazyRouteComponent(() => import('./routes/room-info-page'), 'RoomInfoPage'),
 });
 
@@ -98,7 +105,7 @@ const roomInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId/inquiry',
   validateSearch: validateRangeSearch,
-  loader: preloadScene,
+  loader: preloadSceneAndMe,
   component: lazyRouteComponent(() => import('./routes/room-inquiry-page'), 'RoomInquiryPage'),
 });
 

@@ -107,6 +107,8 @@ function renderAt(urls: string | string[], clock: Clock = fixedClock('2026-12-06
 async function fillGuestFields(user: ReturnType<typeof userEvent.setup>, name = '김하늘') {
   await user.type(await screen.findByLabelText('입금자명'), name);
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
+  // 이메일은 로그인한 계정 주소로 미리 채워져 있다
+  await user.clear(screen.getByLabelText('이메일'));
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
 }
 
@@ -148,6 +150,7 @@ describe('예약자 정보', () => {
     const requests = captureBookings();
     renderAt(INFO_URL);
     await user.type(await screen.findByLabelText('연락처'), '010-12');
+    await user.clear(screen.getByLabelText('이메일'));
     await user.type(screen.getByLabelText('이메일'), 'sky@');
     // 실행
     await user.click(submitButton());

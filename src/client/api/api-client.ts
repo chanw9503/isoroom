@@ -33,6 +33,13 @@ export class ApiError extends Error {
   }
 }
 
+/** 잡은 에러를 ApiError로. 우리 형식이 아닌 실패(버그 등)는 INTERNAL */
+export function toApiError(caught: unknown): ApiError {
+  return caught instanceof ApiError
+    ? caught
+    : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
+}
+
 /** 타입이 붙은 서버 클라이언트. 예: `api.api.health.$get()` */
 export const api = hc<AppType>('/');
 
