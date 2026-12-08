@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Button } from '@client/shared/ui/button';
@@ -9,24 +9,25 @@ import { PHOTO_SIZE, photoSrcSet, type RoomPhoto } from '../utils/room-photos';
 export type RoomPhotosProps = {
   roomName: string;
   photos: RoomPhoto[];
-  /** 오른쪽 위 자리 (3D 배치 버튼) */
-  action?: ReactNode;
   className?: string;
 };
 
-/** 폰은 화면 폭 전체, PC는 왼쪽 열(오른쪽 예약 패널 480px을 뺀 폭) */
-const PHOTO_SIZES = '(min-width: 1024px) calc(100vw - 568px), 100vw';
+/**
+ * 화면에 보이는 사진 폭. 폰은 화면 폭 전체, PC는 왼쪽 열이다
+ * (오른쪽 예약 패널 480px + 왼쪽 열 안쪽 여백 88px을 빼고, 틀이 1440px에서 멈추므로 최대 872px).
+ */
+const PHOTO_SIZES = '(min-width: 1440px) 872px, (min-width: 1024px) calc(100vw - 568px), 100vw';
 
 /**
  * 방 사진 넘겨 보기. 옆으로 밀면 한 장씩 칸이 맞는다 (브라우저 가로 스크롤 + scroll-snap).
- * 첫 장만 바로 받고 나머지는 넘길 때 받는다. 마우스 기기에는 이전·다음 버튼을 둔다.
+ * 첫 장만 바로 받고 나머지는 넘길 때 받는다. 이전·다음 버튼은 끝에서 반대쪽 끝으로 돌아간다
+ * (버튼이 사라지지 않아 키보드 포커스가 남는다).
  */
-export function RoomPhotos({ roomName, photos, action, className }: RoomPhotosProps) {
+export function RoomPhotos({ roomName, photos, className }: RoomPhotosProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const isSample = photos.some((photo) => photo.isSample);
-  const isFirst = index === 0;
-  const isLast = index === photos.length - 1;
+  const count = photos.length;
 
   const handleScroll = () => {
     const scroller = scrollerRef.current;
@@ -36,12 +37,18 @@ export function RoomPhotos({ roomName, photos, action, className }: RoomPhotosPr
 
   const goTo = (next: number) => {
     const scroller = scrollerRef.current;
-    scroller?.scrollTo({ left: next * scroller.clientWidth, behavior: 'smooth' });
+    if (!scroller) return;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({
+      left: ((next + count) % count) * scroller.clientWidth,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
   };
 
   return (
     <section
       aria-label={`${roomName} 사진`}
+      aria-roledescription="사진 넘겨 보기"
       className={cn('relative overflow-hidden bg-surface', className)}
     >
       <div
@@ -66,39 +73,50 @@ export function RoomPhotos({ roomName, photos, action, className }: RoomPhotosPr
           />
         ))}
       </div>
-      {photos.length > 1 && (
+      {count > 1 && (
         <>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="이전 사진"
-            onClick={() => goTo(index - 1)}
-            className={cn(
-              'absolute top-1/2 left-3 hidden -translate-y-1/2 rounded-full bg-card/90',
-              !isFirst && '[@media(pointer:fine)]:inline-flex',
-            )}
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="다음 사진"
-            onClick={() => goTo(index + 1)}
-            className={cn(
-              'absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-full bg-card/90',
-              !isLast && '[@media(pointer:fine)]:inline-flex',
-            )}
-          >
-            <ChevronRight aria-hidden className="size-5" />
-          </Button>
+          <StepButton label="이전 사진" side="left" onClick={() => goTo(index - 1)} />
+          <StepButton label="다음 사진" side="right" onClick={() => goTo(index + 1)} />
         </>
       )}
-      {action && <div className="absolute top-3 right-3">{action}</div>}
-      <p className="pointer-events-none absolute right-3 bottom-3 m-0 rounded-full bg-ink/70 px-2.5 py-1 text-caption font-medium text-on-ink tabular-nums">
+      {/* 위쪽 가운데: 왼쪽 위 뒤로 가기, 오른쪽 위 3D 배치, 왼쪽 아래 예약 안내와 겹치지 않는다 */}
+      <p
+        aria-live="polite"
+        className="pointer-events-none absolute top-5 left-1/2 m-0 -translate-x-1/2 rounded-full bg-ink/70 px-2.5 py-1 text-caption font-medium whitespace-nowrap text-on-ink tabular-nums"
+      >
         {isSample && '예시 이미지 · '}
-        {index + 1} / {photos.length}
+        {index + 1} / {count}
       </p>
     </section>
+  );
+}
+
+/**
+ * 이전·다음 버튼. 마우스 기기에서는 늘 보이고, 터치 기기에서는 숨어 있다가 키보드로 오면 보인다
+ * (키보드를 붙인 태블릿도 2장째부터 볼 수 있게 탭 순서에는 늘 있다).
+ */
+function StepButton({
+  label,
+  side,
+  onClick,
+}: {
+  label: string;
+  side: 'left' | 'right';
+  onClick: () => void;
+}) {
+  const Icon = side === 'left' ? ChevronLeft : ChevronRight;
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        'pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-card/90 opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100 pointer-fine:pointer-events-auto pointer-fine:opacity-100',
+        side === 'left' ? 'left-3' : 'right-3',
+      )}
+    >
+      <Icon aria-hidden className="size-5" />
+    </Button>
   );
 }

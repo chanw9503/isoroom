@@ -7,7 +7,7 @@ import { Button } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 import { SceneSlot } from '@client/three/scene-slot';
 
-import { roomPhotos, type RoomPhoto } from '../utils/room-photos';
+import { PHOTO_SIZE, roomPhotos, type RoomPhoto } from '../utils/room-photos';
 import { PhotoPlaceholder } from './photo-placeholder';
 import { RoomPhotos } from './room-photos';
 
@@ -26,94 +26,82 @@ export type RoomVisualProps = {
  * 방 보기 위쪽 그림 자리 (ADR 37). 사진이 있으면 사진 넘겨 보기가 먼저이고,
  * 3D는 "3D 배치"를 누를 때만 연다 (누르기 전에는 3D 자리를 만들지 않는다).
  * 사진이 없는 방은 3D(배치가 있을 때) 또는 사진 준비 중.
+ * 방이 바뀌면 처음(사진 첫 장)부터 다시 보여 준다.
  */
-export function RoomVisual({
+export function RoomVisual(props: RoomVisualProps) {
+  return <RoomVisualView key={props.room.id} {...props} />;
+}
+
+function RoomVisualView({
   room,
   photos = roomPhotos(room.id),
   overlay,
   isOccupied,
   className,
 }: RoomVisualProps) {
-  const [isShowing3d, setIsShowing3d] = useState(false);
   const hasPhotos = photos.length > 0;
   const scene3d = room.scene3d;
+  const [isShowing3d, setIsShowing3d] = useState(!hasPhotos);
+  const canToggle = hasPhotos && scene3d !== null;
+  const firstPhoto = photos[0];
 
+  let content: ReactNode;
   if (hasPhotos && !isShowing3d) {
-    return (
-      <div className={cn('relative overflow-hidden', className)}>
-        <RoomPhotos
-          roomName={room.name}
-          photos={photos}
-          className="size-full"
-          action={
-            scene3d && (
-              <ViewToggle onClick={() => setIsShowing3d(true)} icon={<Box aria-hidden />}>
-                3D 배치
-              </ViewToggle>
-            )
-          }
-        />
-        {overlay}
-      </div>
+    content = <RoomPhotos roomName={room.name} photos={photos} className="size-full" />;
+  } else if (scene3d) {
+    content = (
+      <SceneSlot
+        room={{
+          roomId: room.id,
+          name: room.name,
+          width: room.layout3d.width,
+          depth: room.layout3d.depth,
+          scene: scene3d,
+        }}
+        fallback={
+          firstPhoto ? (
+            <img
+              src={firstPhoto.src}
+              alt=""
+              width={PHOTO_SIZE.width}
+              height={PHOTO_SIZE.height}
+              className="object-cover"
+            />
+          ) : (
+            <PhotoPlaceholder />
+          )
+        }
+        isOccupied={isOccupied}
+        className="size-full"
+      />
     );
-  }
-
-  if (!scene3d) {
-    return (
-      <div className={cn('relative overflow-hidden', className)}>
-        <PhotoPlaceholder className="size-full" />
-        {overlay}
-      </div>
-    );
+  } else {
+    content = <PhotoPlaceholder className="size-full" />;
   }
 
   return (
-    <SceneSlot
-      room={{
-        roomId: room.id,
-        name: room.name,
-        width: room.layout3d.width,
-        depth: room.layout3d.depth,
-        scene: scene3d,
-      }}
-      fallback={<PhotoPlaceholder />}
-      overlay={
-        <>
-          {hasPhotos && (
-            <div className="absolute top-3 right-3">
-              <ViewToggle onClick={() => setIsShowing3d(false)} icon={<ImageIcon aria-hidden />}>
-                사진
-              </ViewToggle>
-            </div>
+    <div className={cn('relative overflow-hidden', className)}>
+      {content}
+      {canToggle && (
+        // 사진 ↔ 3D를 바꿔도 같은 버튼이 남아 포커스를 잃지 않는다
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setIsShowing3d((value) => !value)}
+          className="absolute top-3 right-3 rounded-full bg-card/95 shadow-sm"
+        >
+          {isShowing3d ? <ImageIcon aria-hidden /> : <Box aria-hidden />}
+          {isShowing3d ? (
+            '사진'
+          ) : (
+            // 좁은 폰에서는 "3D"만 보여 위쪽 가운데 장수 표시와 겹치지 않게 한다 (읽는 이름은 그대로)
+            <span>
+              3D <span className="max-[399px]:sr-only">배치</span>
+            </span>
           )}
-          {overlay}
-        </>
-      }
-      isOccupied={isOccupied}
-      className={className}
-    />
-  );
-}
-
-/** 사진 ↔ 3D 배치 바꾸기 버튼 (그림 위 오른쪽 위) */
-function ViewToggle({
-  onClick,
-  icon,
-  children,
-}: {
-  onClick: () => void;
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={onClick}
-      className="rounded-full bg-card/95 shadow-sm"
-    >
-      {icon}
-      {children}
-    </Button>
+        </Button>
+      )}
+      {overlay}
+    </div>
   );
 }
