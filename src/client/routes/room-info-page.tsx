@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 
 import { SiteHeader } from '../shared/components/site-header';
 import { buttonVariants } from '../shared/ui/button';
+import { CustomerGate } from '../features/auth/components/customer-gate';
+import { ChosenTime } from '../features/booking-flow/components/chosen-time';
 import { GuestForm } from '../features/booking-flow/components/guest-form';
 import { meetsMinHours, parseRangeSearch } from '../features/booking-flow/utils/range';
 import { STUDIO_NAME } from '../features/floor-view/constants';
@@ -67,8 +69,25 @@ export function RoomInfoPage() {
     </Link>
   );
 
+  const headingLevel = isDesktop ? 'h2' : 'h1';
+  // 예약은 로그인한 손님만 (ADR 38). 로그인 전이면 같은 자리에 이메일 코드 로그인
   const form = (
-    <GuestForm room={room} date={date} range={range} headingLevel={isDesktop ? 'h2' : 'h1'} />
+    <CustomerGate
+      purpose="예약"
+      headingLevel={headingLevel}
+      summary={<ChosenTime room={room} date={date} range={range} kind="booking" />}
+    >
+      {({ me, account }) => (
+        <GuestForm
+          room={room}
+          date={date}
+          range={range}
+          headingLevel={headingLevel}
+          me={me}
+          account={account}
+        />
+      )}
+    </CustomerGate>
   );
 
   if (isDesktop) {

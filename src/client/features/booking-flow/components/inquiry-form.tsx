@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
+import type { Me } from '@shared/schemas/me';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
 import { Button } from '@client/shared/ui/button';
 import { RETENTION_PERIOD } from '@client/shared/lib/business-info';
-import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
-import { useAgreements } from '../hooks/use-agreements';
+import { useAgreements } from '@client/shared/hooks/use-agreements';
 import type { useInquiryRequest } from '../hooks/use-inquiry-request';
 import type { HourRange } from '../types';
 import {
@@ -17,8 +18,9 @@ import {
   isInquiryField,
   type InquiryFields,
 } from '../utils/inquiry-schema';
-import { BookingAgreements } from './booking-agreements';
-import { GuestField } from './guest-field';
+import { RequiredAgreements } from '@client/shared/components/required-agreements';
+import { GuestField } from '@client/shared/components/guest-field';
+import { ChosenTime } from './chosen-time';
 import { GuestTextArea } from './guest-text-area';
 import { RequestError } from './request-error';
 
@@ -28,6 +30,10 @@ export type InquiryFormProps = {
   range: HourRange;
   request: ReturnType<typeof useInquiryRequest>;
   headingLevel: 'h1' | 'h2';
+  /** 로그인한 손님. 이름·연락처·이메일을 지난 예약 값(없으면 계정 이메일)으로 채운다 */
+  me: Me;
+  /** 고른 시간 아래에 둘 "○○ 으로 문의해요 · 로그아웃" */
+  account: ReactNode;
 };
 
 const EMPTY: InquiryFields = {
@@ -49,10 +55,12 @@ export function InquiryForm({
   range,
   request,
   headingLevel: Heading,
+  me,
+  account,
 }: InquiryFormProps) {
   const form = useForm<InquiryFields>({
     resolver: zodResolver(inquirySchemaFor(room.capacity)),
-    defaultValues: EMPTY,
+    defaultValues: { ...EMPTY, ...(me.lastGuest ?? { email: me.email }) },
   });
   const { errors } = form.formState;
   const agreements = useAgreements(INQUIRY_AGREEMENTS);
@@ -80,20 +88,10 @@ export function InquiryForm({
     >
       <Heading className="text-page-title font-bold">어떤 자리로 쓰실 건가요?</Heading>
 
-      <section
-        aria-label="고른 시간"
-        className="flex flex-col gap-0.5 rounded-xl bg-surface px-4 py-3.5"
-      >
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sub font-semibold">
-            {room.name} · {range.to - range.from}시간
-          </span>
-          <span className="text-small font-medium text-ink-sub">금액은 확인 후 안내</span>
-        </div>
-        <span className="text-small text-ink-sub">
-          {dateLabel(date)} {hourLabel(range.from)}~{hourLabel(range.to)}
-        </span>
-      </section>
+      <div className="flex flex-col gap-3">
+        <ChosenTime room={room} date={date} range={range} kind="inquiry" />
+        {account}
+      </div>
 
       <div className="flex flex-col gap-5">
         <GuestTextArea
@@ -151,8 +149,9 @@ export function InquiryForm({
         문의만으로는 시간이 잡히지 않아요. 사장님이 확인하고 메일로 연락드려요.
       </p>
 
-      <BookingAgreements
+      <RequiredAgreements
         agreements={agreements}
+        action="문의"
         privacySummary={
           <>
             <p>받는 것: 이용 목적, 인원, 필요한 장비, 이름, 연락처, 이메일</p>

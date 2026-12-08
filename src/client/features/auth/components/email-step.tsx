@@ -1,0 +1,120 @@
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { z } from 'zod';
+
+import type { ApiError } from '@client/api/api-client';
+import { toMessage } from '@client/api/error-messages';
+import { GuestField } from '@client/shared/components/guest-field';
+import { RequiredAgreements } from '@client/shared/components/required-agreements';
+import { useAgreements } from '@client/shared/hooks/use-agreements';
+import { useTurnstile } from '@client/shared/hooks/use-turnstile';
+import { Button } from '@client/shared/ui/button';
+
+import { PURPOSE_OBJECT, type LoginPurpose } from '../constants';
+import type { CodeLogin } from '../hooks/use-code-login';
+import { LoginAlert } from './login-alert';
+
+/** 로그인은 이메일만 받으므로 회원용 개인정보 동의를 받는다 (환불 규정은 예약 폼에서) */
+const LOGIN_AGREEMENTS = ['age', 'memberPrivacy'] as const;
+
+const emailSchema = z.email().max(254);
+
+export type EmailStepProps = {
+  login: CodeLogin;
+  purpose: LoginPurpose;
+  headingLevel: 'h1' | 'h2';
+  /** 고른 방·시간 요약 (로그인 뒤에도 같은 자리) */
+  summary: ReactNode;
+};
+
+function sendErrorMessage(error: ApiError) {
+  if (error.code === 'RATE_LIMITED') return '잠시 뒤 다시 받아 주세요.';
+  return toMessage(error);
+}
+
+/** 로그인 첫 단계 (시안 A): 이메일 → 필수 동의 → 코드 받기 */
+export function EmailStep({ login, purpose, headingLevel: Heading, summary }: EmailStepProps) {
+  const agreements = useAgreements(LOGIN_AGREEMENTS);
+  const turnstile = useTurnstile();
+  const [email, setEmail] = useState(login.progress?.email ?? '');
+  const [isEmailInvalid, setIsEmailInvalid] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const trimmed = email.trim();
+
+  const send = agreements.guard(async () => login.send(trimmed, turnstile.getToken));
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!emailSchema.safeParse(trimmed).success) {
+      setIsEmailInvalid(true);
+      agreements.showError();
+      emailRef.current?.focus();
+      return;
+    }
+    setIsEmailInvalid(false);
+    await send(undefined);
+  }
+
+  const error = login.sendError;
+  const canReturnToCode = error?.code === 'RATE_LIMITED' && login.canReturnToCode(trimmed);
+
+  return (
+    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Heading className="text-page-title font-bold text-balance">
+          이메일로 시작하고 {PURPOSE_OBJECT[purpose]} 이어 가요
+        </Heading>
+        <p className="text-sub text-ink-sub">
+          이메일로 받은 코드만 적으면 돼요. 비밀번호는 없어요.
+        </p>
+      </div>
+
+      {summary}
+
+      <GuestField
+        ref={emailRef}
+        id="login-email"
+        label="이메일"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        placeholder="example@email.com"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        error={isEmailInvalid ? '메일 주소를 확인해 주세요' : undefined}
+      />
+
+      <RequiredAgreements
+        agreements={agreements}
+        action="로그인"
+        privacySummary={
+          <>
+            <p>받는 것: 이메일</p>
+            <p>쓰는 곳: 로그인, 예약 안내</p>
+            <p>보관: 탈퇴할 때까지</p>
+          </>
+        }
+      />
+
+      {/* 보이지 않는 봇 검사. 의심스러울 때만 버튼 바로 위에 확인 상자가 뜬다 */}
+      <div ref={turnstile.containerRef} />
+
+      <div className="flex flex-col gap-3">
+        {error && (
+          <LoginAlert>
+            {sendErrorMessage(error)}
+            {canReturnToCode && ' 앞서 보낸 메일의 코드를 적어도 돼요.'}
+          </LoginAlert>
+        )}
+        {canReturnToCode ? (
+          <Button type="button" size="cta" onClick={login.returnToCode}>
+            받은 코드 적기
+          </Button>
+        ) : (
+          <Button type="submit" size="cta" disabled={login.isSending}>
+            {login.isSending ? '보내는 중' : '코드 받기'}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
