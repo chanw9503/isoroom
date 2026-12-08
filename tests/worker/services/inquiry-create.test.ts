@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { insertRoom, insertStudio } from '../../support/builders';
+import { ORIGIN, signIn } from '../../support/auth';
 
 const clock = fixedClock('2026-12-06 13:00');
 
@@ -176,6 +177,8 @@ describe('아트홀 문의 접수', () => {
         kind: 'hall',
         bookingMode: 'inquiry',
       });
+      // 문의는 로그인한 손님만 보낸다 (ADR 38)
+      const cookie = await signIn();
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: false }));
       const date = addDays(todayOf(systemClock), 2);
 
@@ -184,7 +187,12 @@ describe('아트홀 문의 접수', () => {
         '/api/inquiries',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': crypto.randomUUID(),
+            Cookie: cookie,
+            Origin: ORIGIN,
+          },
           body: JSON.stringify({
             ...input(room.id, { date }),
             turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',

@@ -22,6 +22,13 @@
       "when": 1796619956494,
       "tag": "0002_room_scene_3d",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796732804947,
+      "tag": "0003_guest_login",
+      "breakpoints": true
     }
   ]
 }

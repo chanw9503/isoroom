@@ -42,7 +42,7 @@ ADR 24는 "POC는 가입 없이 예약, v1에서 선택 로그인"이었다. 실
 - 코드는 **5분** 동안만 쓸 수 있고, **한 번** 쓰면 사라진다.
 - 한 코드에 **3번** 틀리면 그 코드는 버려진다. 손님은 새 코드를 받아야 한다.
 - 다시 받으면 새 코드가 나가고 앞의 코드는 못 쓴다.
-- 같은 이메일로 코드 받기는 1분에 3번까지다.
+- 같은 이메일로 코드 받기는 1분에 3번까지다 (이메일은 해시로 센다). 같은 곳(IP)에서는 코드 받기 1분 10번, 코드 적기 1분 9번까지다 (통신사 공유 IP를 생각해 넉넉히).
 - 이메일이 가입돼 있는지 화면이나 응답으로 알려 주지 않는다 (가입·로그인이 같은 흐름이라 구분할 일이 없음).
 - 코드는 DB에 원문이 아니라 해시로 저장한다 (`storeOTP: 'hashed'`).
 - 이 흐름 덕분에 **이메일이 진짜 손님 것인지도 같이 확인된다.** 비밀번호가 없으니 "비밀번호 찾기"도 필요 없다.
@@ -51,7 +51,8 @@ ADR 24는 "POC는 가입 없이 예약, v1에서 선택 로그인"이었다. 실
 
 - [Better Auth](https://better-auth.com)의 [이메일 코드 기능](https://better-auth.com/docs/plugins/email-otp)과 [Drizzle 연결](https://better-auth.com/docs/adapters/drizzle)을 쓴다. 코드 만들기·확인, 시도 횟수, 로그인 유지, 로그아웃을 직접 짜지 않는다.
 - Worker 안에서 `/api/auth/*` 경로로 돈다. 별도 서버나 외부 서비스가 없다. 손님 계정과 로그인 기록은 우리 D1에 있다.
-- 봇 검사는 Better Auth의 [captcha 기능](https://better-auth.com/docs/plugins/captcha)(Cloudflare Turnstile)을 "코드 받기"에 붙인다.
+- 봇 검사(Cloudflare Turnstile)는 "코드 받기" 앞에서 우리 기존 검사(`assertHuman`)로 한다. 토큰은 `X-Turnstile-Token` 헤더로 받는다. (Better Auth captcha 기능도 있지만 예약·문의와 같은 검사를 쓰려고 고르지 않았다.)
+- Better Auth 주소는 코드 받기, 코드 적기, 로그아웃 셋만 연다. 세션 토큰을 본문으로 주는 주소(get-session)는 닫고, 로그인 성공 응답에서도 본문의 토큰을 뺀다. 화면은 `/api/me`로 손님을 안다.
 - 나중에 카카오나 비밀번호 로그인을 Better Auth 설정에 더할 수 있다. 같은 계정 표를 쓴다.
 
 ### 무료 플랜 CPU 확인 (2026-12-08)
@@ -74,13 +75,13 @@ Node(V8, Workers와 같은 엔진)에서 Better Auth 1.7.30 이메일 코드 흐
 
 - 로그인하면 Better Auth 세션 쿠키를 준다. `HttpOnly`, `Secure`, `SameSite=Lax`.
 - **7일** 유지하고, 그 안에 쓰면 하루에 한 번 7일로 다시 늘린다 (자주 오는 손님은 다시 로그인할 일이 거의 없다). 30일로 늘리는 것은 설정 한 줄이다.
-- 세션은 D1 `session` 표에 있다. 로그아웃하면 그 줄이 지워져 바로 끊긴다.
+- 세션은 D1 `sessions` 표에 있다. 로그아웃하면 그 줄이 지워져 바로 끊긴다. 로그인이 필요한 API가 하루 지난 세션을 늘릴 때 새 쿠키도 같이 준다.
 - 예약·문의 API는 세션이 없으면 `UNAUTHENTICATED`(401)로 거절한다. 화면은 로그인을 다시 보여 준다.
 - 비밀값 `BETTER_AUTH_SECRET`은 사람이 등록한다.
 
 ### 표 (마이그레이션 0003)
 
-- Better Auth가 쓰는 표 넷: `user`(손님), `session`(로그인), `account`(로그인 방법, 카카오 등을 붙일 때), `verification`(코드). 표와 칸 이름은 우리 규칙(snake_case, 시각은 `*_at` UTC 밀리초 정수)에 맞춰 Drizzle 스키마에 직접 쓰고, Better Auth에는 이름만 알려 준다.
+- Better Auth가 쓰는 표 넷: `users`(손님), `sessions`(로그인), `accounts`(로그인 방법, 카카오 등을 붙일 때), `verifications`(코드). 횟수 제한용 `rate_limits`도 더한다. 세션에는 IP·브라우저 정보를 남기지 않는다. IP는 횟수 제한 키(`rate_limits`)에만 남는다. 표와 칸 이름은 우리 규칙(snake_case, 시각은 `*_at` UTC 밀리초 정수)에 맞춰 Drizzle 스키마에 직접 쓰고, Better Auth에는 이름만 알려 준다.
 - 손님 계정은 업체(`studio_id`)에 묶지 않는다. 한 이메일이 한 계정이다. 어느 업체의 예약인지는 예약 줄에 이미 있다.
 - `bookings.customer_id`, `inquiries.customer_id`를 추가한다. 비어도 된다 (사장님 빠른 입력, 이전 예약).
 

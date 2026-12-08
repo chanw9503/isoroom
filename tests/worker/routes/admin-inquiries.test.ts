@@ -10,6 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accessKeys, TEST_ACCESS } from '../../support/access-jwt';
 import { insertInquiry, insertRoom, insertStudio } from '../../support/builders';
+import { ORIGIN, signIn } from '../../support/auth';
 
 /** 사장님 Worker(env.admin)의 설정: 관리자 API를 열고 Access 값을 넣은 상태 (ADR 31) */
 const accessEnv = {
@@ -146,12 +147,20 @@ describe('사장님 문의 API', () => {
   });
 
   it('손님 문의 주소에 금액을 넣으면 400 VALIDATION이다 (금액은 승인 때 사장님만)', async () => {
+    // 준비: 문의는 로그인한 손님만 보낸다 (ADR 38)
+    const cookie = await signIn();
+
     // 실행
     const res = await app.request(
       '/api/inquiries',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': crypto.randomUUID(),
+          Cookie: cookie,
+          Origin: ORIGIN,
+        },
         body: JSON.stringify({
           roomId: 'x',
           date: '2099-01-01',

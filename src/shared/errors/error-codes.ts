@@ -5,7 +5,7 @@
 export const ERROR_DEFINITIONS = {
   /** 입력 형식 오류 */
   VALIDATION: { status: 400 },
-  /** 관리자 인증 없음·틀림 */
+  /** 로그인 없음·만료 (손님: 이메일 코드 로그인, 사장님: Access) */
   UNAUTHENTICATED: { status: 401 },
   /** 봇 검사 실패 */
   BOT_CHECK_FAILED: { status: 403 },
@@ -23,6 +23,10 @@ export const ERROR_DEFINITIONS = {
   BOOKING_CLOSED: { status: 422 },
   /** 방 사진이 이미 최대 장수 (MAX_PHOTOS_PER_ROOM) */
   PHOTO_LIMIT: { status: 422 },
+  /** 로그인 코드가 틀림 (같은 코드로 다시 적을 수 있음, ADR 38) */
+  LOGIN_CODE_INVALID: { status: 400 },
+  /** 로그인 코드가 만료됐거나 틀린 횟수를 다 씀. 새 코드를 받아야 한다 */
+  LOGIN_CODE_EXPIRED: { status: 400 },
   /** 요청 과다 */
   RATE_LIMITED: { status: 429 },
   /** 메일 보내기 실패. 지금은 로그에만 쓰고 응답으로 내보내지 않는다 (화면 문구는 코드 목록을 다 채우기 위함) */
