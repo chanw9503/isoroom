@@ -76,6 +76,8 @@ async function fillInquiryFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('인원'), '25');
   await user.type(screen.getByLabelText('이름'), '김하늘');
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
+  // 이메일은 로그인한 계정 주소로 미리 채워져 있다
+  await user.clear(screen.getByLabelText('이메일'));
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
 }
 
