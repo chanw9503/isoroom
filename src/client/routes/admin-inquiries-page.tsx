@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import type { InquiryStatus } from '@shared/constants/booking-status';
 import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
@@ -9,6 +9,7 @@ import type { AdminInquiry, ApprovedInquiry } from '@shared/schemas/admin';
 import { roomQueries } from '../api/queries/room-queries';
 import { Button, buttonVariants } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
+import { AdminEmptyState } from '../features/admin/components/admin-empty-state';
 import { ChoiceChips } from '../features/admin/components/choice-chips';
 import { InquiryApproved } from '../features/admin/components/inquiry-approved';
 import { InquiryList } from '../features/admin/components/inquiry-list';
@@ -45,6 +46,12 @@ export function AdminInquiriesPage() {
   const openCount = openList.data?.inquiries.length;
 
   const selected = list.data?.inquiries.find((i) => i.id === selectedId);
+  // PC는 오른쪽이 비지 않게 첫 문의를 연다 (주소를 바꿔 끼워 뒤로 가기가 쌓이지 않게)
+  const firstId = list.data?.inquiries[0]?.id;
+  const isAutoOpenNeeded = isDesktop && !selectedId && firstId !== undefined;
+  useEffect(() => {
+    if (isAutoOpenNeeded) void navigate({ search: { status, selected: firstId }, replace: true });
+  }, [isAutoOpenNeeded, firstId, status, navigate]);
   const hourlyRateOf = (roomId: string) =>
     rooms.data?.rooms.find((r) => r.id === roomId)?.hourlyRate ?? 0;
 
@@ -145,14 +152,21 @@ export function AdminInquiriesPage() {
       ) : list.isError ? (
         <LoadError onRetry={() => void list.refetch()} />
       ) : list.data.inquiries.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sub text-ink-muted">{EMPTY_TEXT[status]}</p>
+        <AdminEmptyState title={EMPTY_TEXT[status]} />
       ) : (
-        <InquiryList
-          inquiries={list.data.inquiries}
-          status={status}
-          selectedId={selectedId}
-          clock={clock}
-        />
+        <>
+          <InquiryList
+            inquiries={list.data.inquiries}
+            status={status}
+            selectedId={selectedId}
+            clock={clock}
+          />
+          {status === 'open' && (
+            <p className="px-5 pt-3 text-small text-ink-muted lg:px-4">
+              문의를 열면 날짜·시간·금액이 채워진 승인 화면이 나와요
+            </p>
+          )}
+        </>
       )}
     </div>
   );
@@ -164,11 +178,8 @@ export function AdminInquiriesPage() {
     <main className="flex min-w-0 flex-1">
       <div className="w-96 shrink-0 border-r border-rule">{listPane}</div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {selectedId ? (
-          detail()
-        ) : (
-          <p className="px-8 py-10 text-sub text-ink-muted">왼쪽에서 문의를 골라 주세요</p>
-        )}
+        {/* 문의가 없을 때만 빈다 (있으면 첫 문의를 연다) */}
+        {selectedId ? detail() : null}
       </div>
     </main>
   );
