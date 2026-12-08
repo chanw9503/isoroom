@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Me, MyBookings } from '@shared/schemas/me';
 import { fixedClock } from '@shared/time/kst';
 
+import { meQueries } from '../api/queries/me-queries';
 import { createQueryClient } from '../api/query-client';
 import { ClockContext } from '../shared/hooks/use-clock';
 import { createAppRouter } from '../router';
@@ -44,7 +45,7 @@ function renderAt(url: string) {
       </QueryClientProvider>
     </ClockContext>,
   );
-  return { router };
+  return { router, queryClient };
 }
 
 /** 로그인한 손님과 그 계정의 예약. 로그아웃·탈퇴하면 로그인 전으로 바뀐다 */
@@ -179,6 +180,102 @@ describe('내 예약 (계정)', () => {
     // 확인
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(account.deletes).toBe(0);
+    expect(screen.getByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
+  });
+});
+
+describe('계정이 바뀔 때', () => {
+  it('로그아웃 뒤 다른 계정으로 로그인하면 이전 계정 예약이 한 번도 보이지 않는다', async () => {
+    // 준비: 첫 계정으로 예약을 본 뒤 로그아웃한다
+    const account = serveAccount();
+    const user = userEvent.setup();
+    const { queryClient } = renderAt('/my');
+    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+    await screen.findByLabelText('이메일');
+    let releaseBookings = () => {};
+    server.use(
+      http.get('/api/me/bookings', async () => {
+        await new Promise<void>((resolve) => (releaseBookings = resolve));
+        return HttpResponse.json({ bookings: [] });
+      }),
+    );
+
+    // 실행: 다른 계정으로 로그인한다 (코드 확인 뒤 화면이 하는 것과 같다)
+    account.me = { email: 'other@example.com', lastGuest: null };
+    await act(() => queryClient.fetchQuery({ ...meQueries.detail(), staleTime: 0 }));
+
+    // 확인: 새 계정 예약이 오기 전에도 이전 계정 예약은 없다
+    expect(await screen.findByText('other@example.com 으로 로그인했어요')).toBeInTheDocument();
+    expect(screen.queryByText('피아노 1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '이 계정의 예약' })).not.toBeInTheDocument();
+    releaseBookings();
+    expect(await screen.findByText('이 계정으로 신청한 예약이 없어요')).toBeInTheDocument();
+  });
+
+  it('예약을 묻다가 로그인이 풀렸으면(401) 이메일 칸으로 바뀐다', async () => {
+    // 준비
+    serveAccount();
+    server.use(http.get('/api/me/bookings', () => problem(401, 'UNAUTHENTICATED')));
+
+    // 실행
+    renderAt('/my');
+
+    // 확인
+    expect(await screen.findByLabelText('이메일')).toBeInTheDocument();
+  });
+
+  it('로그아웃하면 포커스가 새 화면 제목으로 간다', async () => {
+    // 준비
+    serveAccount();
+    const user = userEvent.setup();
+    renderAt('/my');
+    await screen.findByRole('list', { name: '이 계정의 예약' });
+
+    // 실행
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    // 확인
+    await screen.findByLabelText('이메일');
+    await waitFor(() => expect(screen.getByRole('heading', { name: '내 예약' })).toHaveFocus());
+  });
+
+  it('탈퇴하면 포커스가 새 화면 제목으로 간다', async () => {
+    // 준비
+    serveAccount();
+    const user = userEvent.setup();
+    renderAt('/my');
+    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '회원 탈퇴할까요?' });
+
+    // 실행
+    await user.click(within(dialog).getByRole('button', { name: '탈퇴하기' }));
+
+    // 확인
+    await screen.findByLabelText('이메일');
+    await waitFor(() => expect(screen.getByRole('heading', { name: '내 예약' })).toHaveFocus());
+  });
+
+  it('탈퇴가 실패하면 확인 창을 닫지 않고 그 안에 다시 해 달라고 알린다', async () => {
+    // 준비
+    const account = serveAccount();
+    server.use(http.delete('/api/me', () => problem(500, 'INTERNAL')));
+    const user = userEvent.setup();
+    renderAt('/my');
+    await screen.findByRole('list', { name: '이 계정의 예약' });
+    await user.click(screen.getByRole('button', { name: '회원 탈퇴' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '회원 탈퇴할까요?' });
+
+    // 실행
+    await user.click(within(dialog).getByRole('button', { name: '탈퇴하기' }));
+
+    // 확인
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    );
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(account.me).not.toBeNull();
     expect(screen.getByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
   });
 });
