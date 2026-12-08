@@ -276,7 +276,10 @@ describe('계정이 바뀔 때', () => {
     );
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(account.me).not.toBeNull();
-    expect(screen.getByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
+
+    // 확인: 창을 닫으면 계정 예약이 그대로 있다 (창이 열린 동안 뒤 화면은 가려져 있다)
+    await user.click(within(dialog).getByRole('button', { name: '그대로 두기' }));
+    expect(await screen.findByRole('list', { name: '이 계정의 예약' })).toBeInTheDocument();
   });
 });
 
