@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
+import { resetBookingFlow } from '../features/booking-flow/stores/booking-flow-store';
 import { ClockContext } from '../shared/hooks/use-clock';
 import type { TurnstileApi } from '../shared/hooks/use-turnstile';
 import { saveRecentBooking } from '../shared/lib/recent-bookings';
@@ -100,6 +101,8 @@ function useDesktopWidth() {
 
 beforeEach(() => {
   installFakeTurnstile();
+  // 문의 입력은 이 탭 메모리에 남으므로 테스트마다 비운다
+  resetBookingFlow();
 });
 
 afterEach(() => {

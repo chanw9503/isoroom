@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 
 import type { ApiError } from '@client/api/api-client';
@@ -39,6 +39,12 @@ export function EmailStep({ login, purpose, headingLevel: Heading, summary }: Em
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const trimmed = email.trim();
+
+  // 코드 단계에서 "이메일 바꾸기"로 돌아왔으면 이메일 칸에서 바로 고치게 (처음 열 때는 옮기지 않음)
+  const [hasCodeBefore] = useState(() => login.progress !== null);
+  useEffect(() => {
+    if (hasCodeBefore) emailRef.current?.focus();
+  }, [hasCodeBefore]);
 
   const send = agreements.guard(async () => login.send(trimmed, turnstile.getToken));
 
@@ -89,7 +95,7 @@ export function EmailStep({ login, purpose, headingLevel: Heading, summary }: Em
         privacySummary={
           <>
             <p>받는 것: 이메일</p>
-            <p>쓰는 곳: 로그인, 예약 안내</p>
+            <p>쓰는 곳: 로그인, 예약·문의 안내</p>
             <p>보관: 탈퇴할 때까지</p>
           </>
         }
@@ -98,7 +104,8 @@ export function EmailStep({ login, purpose, headingLevel: Heading, summary }: Em
       {/* 보이지 않는 봇 검사. 의심스러울 때만 버튼 바로 위에 확인 상자가 뜬다 */}
       <div ref={turnstile.containerRef} />
 
-      <div className="flex flex-col gap-3">
+      {/* 버튼은 아래에 고정하지 않는다 (인앱 브라우저 아래 바, 시안 v2 리뷰). 홈 표시줄 여백만 둔다 */}
+      <div className="flex flex-col gap-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:pb-0">
         {error && (
           <LoginAlert>
             {sendErrorMessage(error)}

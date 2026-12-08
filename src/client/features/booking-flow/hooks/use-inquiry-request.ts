@@ -9,6 +9,7 @@ import { meQueries } from '@client/api/queries/me-queries';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 
 import { createInquiry, type CreateInquiryBody } from '../api/inquiry-mutations';
+import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
 import { inquiryBodyOf, type InquiryFields } from '../utils/inquiry-schema';
 import { useIdempotencyKey } from './use-idempotency-key';
@@ -23,7 +24,6 @@ const HANDLED_CODES: ClientErrorCode[] = [
   'NOT_FOUND',
   'INTERNAL',
   'NETWORK',
-  'UNAUTHENTICATED',
 ];
 
 type Target = { room: RoomSummary; date: KstDate; range: HourRange };
@@ -37,6 +37,7 @@ export type SentInquiry = ReturnType<typeof inquiryBodyOf>;
 export function useInquiryRequest({ room, date, range }: Target) {
   const queryClient = useQueryClient();
   const keyFor = useIdempotencyKey();
+  const saveInquiryDraft = useBookingFlowStore((state) => state.saveInquiryDraft);
   const { containerRef, getToken } = useTurnstile();
   const inFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,6 +64,7 @@ export function useInquiryRequest({ room, date, range }: Target) {
       });
       await mutation.mutateAsync({ body: { ...content, turnstileToken }, key });
       setSent(inquiryBodyOf(fields));
+      saveInquiryDraft(null);
       return null;
     } catch (caught) {
       const failure =
@@ -70,7 +72,7 @@ export function useInquiryRequest({ room, date, range }: Target) {
           ? caught
           : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
       if (failure.code === 'UNAUTHENTICATED') {
-        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다
+        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다 (안내는 중앙 토스트). 입력은 inquiryDraft에 남는다
         queryClient.setQueryData(meQueries.detail().queryKey, null);
         return failure;
       }

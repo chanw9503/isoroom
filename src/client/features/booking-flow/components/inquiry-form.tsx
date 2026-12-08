@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import type { Me } from '@shared/schemas/me';
@@ -11,6 +11,7 @@ import { RETENTION_PERIOD } from '@client/shared/lib/business-info';
 
 import { useAgreements } from '@client/shared/hooks/use-agreements';
 import type { useInquiryRequest } from '../hooks/use-inquiry-request';
+import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
 import {
   INQUIRY_FIELD_MESSAGES,
@@ -58,10 +59,22 @@ export function InquiryForm({
   me,
   account,
 }: InquiryFormProps) {
+  const inquiryDraft = useBookingFlowStore((state) => state.inquiryDraft);
+  const saveInquiryDraft = useBookingFlowStore((state) => state.saveInquiryDraft);
   const form = useForm<InquiryFields>({
     resolver: zodResolver(inquirySchemaFor(room.capacity)),
-    defaultValues: { ...EMPTY, ...(me.lastGuest ?? { email: me.email }) },
+    // 적던 입력이 먼저 (로그인이 풀려 다시 로그인한 경우), 없으면 지난 예약 값
+    defaultValues: inquiryDraft ?? { ...EMPTY, ...(me.lastGuest ?? { email: me.email }) },
   });
+
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ values }) => saveInquiryDraft(values),
+      }),
+    [form, saveInquiryDraft],
+  );
   const { errors } = form.formState;
   const agreements = useAgreements(INQUIRY_AGREEMENTS);
 

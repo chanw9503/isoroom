@@ -28,7 +28,6 @@ const HANDLED_CODES: ClientErrorCode[] = [
   'RATE_LIMITED',
   'INTERNAL',
   'NETWORK',
-  'UNAUTHENTICATED',
 ];
 
 type Target = { room: RoomSummary; date: KstDate; range: HourRange };
@@ -99,7 +98,7 @@ export function useBookingRequest({ room, date, range }: Target) {
         return failure;
       }
       if (failure.code === 'UNAUTHENTICATED') {
-        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다. 입력은 draft에 남아 있다
+        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다 (안내는 중앙 토스트). 입력은 draft에 남아 있다
         queryClient.setQueryData(meQueries.detail().queryKey, null);
         return failure;
       }

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { ApiError } from '@client/api/api-client';
@@ -27,21 +27,21 @@ export function useCodeLogin() {
   const clock = useClock();
   const queryClient = useQueryClient();
   const now = useNow(SECOND_MS);
-  const [progress, setProgress] = useState<LoginProgress | null>(loadProgress);
+  // 코드를 쓸 수 있는 시간이 지난 진행 상태는 버리고 이메일 단계부터 (몇 시간 뒤 다시 연 경우)
+  const [progress, setProgress] = useState<LoginProgress | null>(() => {
+    const loaded = loadProgress();
+    if (loaded && clock.now() - loaded.sentAt < LOGIN_CODE_TTL_MS) return loaded;
+    saveProgress(null);
+    return null;
+  });
   const [step, setStep] = useState<'email' | 'code'>(() => (progress ? 'code' : 'email'));
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [verifyError, setVerifyError] = useState<ApiError | null>(null);
   const isSendingRef = useRef(false);
   const isVerifyingRef = useRef(false);
 
-  const sendMutation = useMutation({
-    mutationFn: ({ email, token }: { email: string; token: string }) => sendLoginCode(email, token),
-    meta: { silent: true },
-  });
-  const verifyMutation = useMutation({
-    mutationFn: ({ email, otp }: { email: string; otp: string }) => verifyLoginCode(email, otp),
-    meta: { silent: true },
-  });
+  // 실패는 모두 이 화면이 알린다 (중앙 토스트를 거치지 않으려고 mutation 없이 부른다).
+  // 확인 중 표시는 요청이 끝난 뒤에도 폼으로 바뀔 때까지 두어야 해서 직접 센다
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -67,7 +67,7 @@ export function useCodeLogin() {
       const token = await getToken().catch(() => {
         throw new ApiError({ code: 'BOT_CHECK_FAILED', status: 0, requestId: null });
       });
-      await sendMutation.mutateAsync({ email, token });
+      await sendLoginCode(email, token);
       update({ email, sentAt: clock.now(), misses: 0 });
       setVerifyError(null);
       setStep('code');
@@ -86,10 +86,14 @@ export function useCodeLogin() {
     setIsVerifying(true);
     setVerifyError(null);
     try {
-      await verifyMutation.mutateAsync({ email: progress.email, otp });
+      await verifyLoginCode(progress.email, otp);
       saveProgress(null);
       // 확인 중 표시는 폼으로 바뀔 때까지 둔다
       await queryClient.invalidateQueries({ queryKey: meQueries.all() });
+      // 쿠키를 막는 브라우저면 로그인이 이어지지 않는다: 확인 중에 멈춰 있지 않게 알린다
+      if (!queryClient.getQueryData(meQueries.detail().queryKey)) {
+        throw new ApiError({ code: 'UNAUTHENTICATED', status: 401, requestId: null });
+      }
       return true;
     } catch (caught) {
       const failure = asApiError(caught);
