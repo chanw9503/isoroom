@@ -197,6 +197,36 @@ describe('예약 동의', () => {
     expect(requests).toHaveLength(0);
   });
 
+  it('빠진 동의가 있으면 첫 빈 항목으로 포커스가 가고 오류를 알림으로 읽어 준다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    captureBookings();
+    renderAt(INFO_URL);
+    await fillGuestFields(user);
+    await user.click(screen.getByRole('checkbox', { name: /만 14세 이상/ }));
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    expect(await screen.findByRole('alert')).toHaveTextContent('필수 항목에 모두 동의해 주세요');
+    const privacy = screen.getByRole('checkbox', { name: /개인정보 수집·이용/ });
+    expect(privacy).toHaveFocus();
+    expect(privacy).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('입력칸이 틀려도 빠진 동의 오류를 함께 보여 준다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    const requests = captureBookings();
+    renderAt(INFO_URL);
+    await screen.findByLabelText('입금자명');
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    expect(await screen.findByText('이름을 적어 주세요')).toBeInTheDocument();
+    expect(screen.getByText('필수 항목에 모두 동의해 주세요')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
   it('필수 동의를 모두 하면 신청을 보낸다', async () => {
     // 준비
     const user = userEvent.setup();
