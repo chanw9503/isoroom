@@ -72,6 +72,58 @@ describe('사장님 화면', () => {
     });
   });
 
+  describe('메뉴와 예약 넣기 버튼', () => {
+    it('폰 메뉴에는 예약 · 입금 대기 · 아트홀 세 개만 있고 "빠른 입력"은 없다', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      const nav = await screen.findByRole('navigation', { name: '사장님 메뉴' });
+      expect(
+        within(nav)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(['예약', '입금 대기', '아트홀']);
+      expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('PC 메뉴에도 빠른 입력이 없고, 예약판 머리줄의 "예약 넣기"로 창을 연다', async () => {
+      // 준비
+      useDesktopWidth();
+      renderAt('/admin');
+
+      // 확인
+      const nav = await screen.findByRole('navigation', { name: '사장님 메뉴' });
+      expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
+
+      // 실행
+      const main = screen.getByRole('main');
+      await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
+
+      // 확인
+      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+    });
+
+    it('폰 입금 대기 화면의 "예약 넣기" 버튼도 같은 창을 연다', async () => {
+      // 실행
+      renderAt('/admin/pending');
+      const main = await screen.findByRole('main');
+      await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
+
+      // 확인
+      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+    });
+
+    it('아트홀 문의 화면에는 "예약 넣기" 버튼이 없다', async () => {
+      // 실행
+      renderAt('/admin/inquiries');
+
+      // 확인
+      await screen.findByRole('heading', { name: '아트홀 문의', level: 1 });
+      expect(screen.queryByRole('button', { name: '예약 넣기' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('예약판 (폰·PC 같은 판)', () => {
     it('방마다 한 줄, 10시부터 21시까지 시간 머리줄이 있다', async () => {
       // 실행
