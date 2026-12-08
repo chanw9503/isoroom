@@ -10,6 +10,15 @@ const RESEND_ENV = {
 const TO = 'sky@example.com';
 const CODE = '384615';
 
+/** 모든 수준의 콘솔 로그를 모은다 (로그에 무엇이 남는지 확인용) */
+function captureLogs(): unknown[] {
+  const logged: unknown[] = [];
+  for (const level of ['log', 'info', 'warn', 'error'] as const) {
+    vi.spyOn(console, level).mockImplementation((...args) => logged.push(args));
+  }
+  return logged;
+}
+
 describe('메일 보내기', () => {
   beforeEach(() => {
     localMailbox.clear();
@@ -45,10 +54,7 @@ describe('메일 보내기', () => {
       vi.spyOn(globalThis, 'fetch').mockImplementation(
         async () => new Response(`{"message":"bad ${TO}"}`, { status: 500 }),
       );
-      const logged: unknown[] = [];
-      for (const level of ['log', 'info', 'warn', 'error'] as const) {
-        vi.spyOn(console, level).mockImplementation((...args) => logged.push(args));
-      }
+      const logged = captureLogs();
 
       // 실행
       const sent = await sendMail(RESEND_ENV, loginCodeMail(TO, CODE), { requestId: 'req-2' });
@@ -65,15 +71,63 @@ describe('메일 보내기', () => {
     it('네트워크가 끊겨도 던지지 않고 MAIL_FAILED를 기록한다', async () => {
       // 준비
       vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError(`fetch failed ${TO}`));
-      const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const logged = captureLogs();
 
       // 실행
       const sent = await sendMail(RESEND_ENV, loginCodeMail(TO, CODE), { requestId: 'req-3' });
 
       // 확인
       expect(sent).toBe(false);
-      expect(JSON.stringify(warn.mock.calls)).not.toContain(TO);
+      expect(JSON.stringify(logged)).toContain('MAIL_FAILED');
+      expect(JSON.stringify(logged)).not.toContain(TO);
+    });
+
+    it('Resend가 5초 안에 답하지 않으면 기다리지 않고 MAIL_FAILED를 기록한다', async () => {
+      // 준비: 요청을 끊으라는 신호가 올 때까지 답하지 않는 Resend
+      vi.spyOn(globalThis, 'fetch').mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          }),
+      );
+      const logged = captureLogs();
+      vi.useFakeTimers();
+
+      // 실행
+      const pending = sendMail(RESEND_ENV, loginCodeMail(TO, CODE), { requestId: 'req-5' });
+      await vi.advanceTimersByTimeAsync(5_000);
+      const sent = await pending;
+      vi.useRealTimers();
+
+      // 확인
+      expect(sent).toBe(false);
+      expect(JSON.stringify(logged)).toContain('MAIL_FAILED');
+    });
+
+    it('Resend 설정이 없으면 밖으로 보내지 않고 MAIL_FAILED를 기록한다', async () => {
+      // 준비
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const logged = captureLogs();
+
+      // 실행
+      const sent = await sendMail({}, loginCodeMail(TO, CODE), { requestId: 'req-6' });
+
+      // 확인
+      expect(sent).toBe(false);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(JSON.stringify(logged)).toContain('MAIL_FAILED');
+    });
+
+    it('실패 로그에는 에러 종류 이름을 남기지 않는다 (INTERNAL만 남김)', async () => {
+      // 준비
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+      const logged = captureLogs();
+
+      // 실행
+      await sendMail(RESEND_ENV, loginCodeMail(TO, CODE), { requestId: 'req-7' });
+
+      // 확인
+      expect(JSON.stringify(logged)).not.toContain('errorName');
     });
   });
 
@@ -106,5 +160,10 @@ describe('로그인 코드 메일', () => {
     expect(mail.subject).toBe(`[아이소룸] 로그인 코드 ${CODE}`);
     expect(mail.text).toContain('5분');
     expect(mail.text).toContain('요청하지 않았다면');
+  });
+
+  it('6자리 숫자가 아닌 코드는 메일에 넣지 않는다', () => {
+    // 실행·확인
+    expect(() => loginCodeMail(TO, '<b>1</b>')).toThrow('InvalidLoginCode');
   });
 });
