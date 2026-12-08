@@ -15,7 +15,7 @@ export type AdminShellDesktopProps = {
 const ITEM_CLASS =
   'flex h-touch-min items-center gap-2.5 rounded-md px-3 text-sub font-medium text-ink hover:bg-surface';
 
-/** PC 사장님 틀: 왼쪽 메뉴 + 내용. 내용은 넓은 화면에서도 1280px까지만 쓴다. 배치만 한다. */
+/** PC 사장님 틀: 왼쪽 메뉴 + 내용. 내용은 넓은 화면에서도 1280px까지만 쓰고 메뉴 쪽에 붙인다. 배치만 한다. */
 export function AdminShellDesktop({ studioName, email, counts, children }: AdminShellDesktopProps) {
   return (
     <div className="flex min-h-dvh">
@@ -45,7 +45,7 @@ export function AdminShellDesktop({ studioName, email, counts, children }: Admin
         <div className="mt-auto truncate px-3 text-caption text-ink-muted">{email}</div>
       </nav>
       <div className="flex min-w-0 flex-1">
-        <div className="mx-auto flex w-full max-w-7xl min-w-0">{children}</div>
+        <div className="flex w-full max-w-7xl min-w-0">{children}</div>
       </div>
     </div>
   );

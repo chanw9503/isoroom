@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { useState } from 'react';
+import { Plus, Search } from 'lucide-react';
+import { useState, type MouseEvent } from 'react';
 
 import type { AdminBooking } from '@shared/schemas/admin';
 
@@ -26,6 +26,9 @@ export function AdminPendingPage() {
   const clock = useClock();
   const now = useNow();
   const openQuick = useQuickBookingStore((s) => s.open);
+  // 닫은 뒤 초점이 누른 버튼으로 돌아오게 넘긴다 (iOS는 누른 버튼에 초점을 주지 않는다)
+  const handleAdd = (event: MouseEvent<HTMLButtonElement>) =>
+    openQuick({ returnFocus: event.currentTarget });
   const list = useQuery(adminQueries.pending());
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<AdminBooking | null>(null);
@@ -53,7 +56,14 @@ export function AdminPendingPage() {
             className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-muted"
           />
         </label>
+        {isDesktop && (
+          <Button size="sm" className="h-9" onClick={handleAdd}>
+            <Plus aria-hidden className="size-4.5" />
+            예약 넣기
+          </Button>
+        )}
       </header>
+      {!isDesktop && <AddBookingFab onClick={handleAdd} />}
 
       {list.isPending ? (
         <p className="px-5 py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
@@ -75,7 +85,6 @@ export function AdminPendingPage() {
       )}
 
       <BookingActionDialog booking={target} kind="confirm" onClose={() => setTarget(null)} />
-      {!isDesktop && <AddBookingFab onClick={() => openQuick()} />}
     </main>
   );
 }

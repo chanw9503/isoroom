@@ -134,12 +134,19 @@ export function AdminBookingsPage() {
           )}
           <BoardViewToggle isWeek={isWeek} onChange={setView} />
           {isDesktop && (
-            <Button size="sm" className="ml-auto h-9" onClick={() => openQuick()}>
+            <Button
+              size="sm"
+              className="ml-auto h-9"
+              onClick={(event) => openQuick({ returnFocus: event.currentTarget })}
+            >
               <Plus aria-hidden className="size-4.5" />
               예약 넣기
             </Button>
           )}
         </div>
+        {!isDesktop && (
+          <AddBookingFab onClick={(event) => openQuick({ returnFocus: event.currentTarget })} />
+        )}
         {!isWeek && rows && (
           <BoardSummary
             dayWord={isToday ? '오늘' : monthDayLabel(date)}
@@ -189,14 +196,13 @@ export function AdminBookingsPage() {
             onPickRange={(roomId, span, cell) =>
               isQuickDate(date, clock)
                 ? openQuick({ draft: { date, roomId, ...span }, returnFocus: cell })
-                : toast(`빠른 입력은 오늘부터 ${QUICK_WINDOW_DAYS}일 안에서만 할 수 있어요`)
+                : toast(`예약 넣기는 오늘부터 ${QUICK_WINDOW_DAYS}일 안에서만 할 수 있어요`)
             }
             onInquiryCell={() => toast('아트홀은 문의를 승인해서 받아요')}
           />
         ) : (
           <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
         )}
-        {!isDesktop && <AddBookingFab onClick={() => openQuick()} />}
       </main>
       {isDesktop && selectedId && (
         <aside className="sticky top-0 flex h-dvh w-90 shrink-0 flex-col overflow-y-auto border-l border-rule">
