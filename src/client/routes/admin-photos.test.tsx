@@ -1,9 +1,11 @@
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
+
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAX_PHOTOS_PER_ROOM } from '@shared/constants/room-photos';
 import type { AdminRoomPhoto } from '@shared/schemas/room-photo';
@@ -81,13 +83,35 @@ function usePhotoServer(initial: AdminRoomPhoto[] = TEST_ADMIN_PHOTOS) {
   return calls;
 }
 
+/**
+ * 테스트 환경(jsdom)은 FormData·Blob·File이 jsdom 것이고 fetch·Request는 Node(undici) 것이다.
+ * Node 26의 undici는 양식을 보낼 때 전역 Blob·File을 쓰므로, jsdom 것이면 파일 내용이 비고 받는 쪽이 깨진다.
+ * 그래서 사진을 다 만든 뒤(올리기 직전)부터 셋을 Node 것으로 바꾼다. 브라우저에서는 모두 한 가지라 문제없다.
+ * (사진 고르기 칸에는 jsdom File이 들어가야 해서 처음부터 바꾸지 않는다)
+ */
+let NodeFormData: typeof FormData;
+beforeAll(async () => {
+  // Node의 FormData는 jsdom이 전역을 덮어써서 이름으로 꺼낼 수 없다. Node Response가 만든 것에서 꺼낸다
+  NodeFormData = (await new Response(new URLSearchParams()).formData())
+    .constructor as typeof FormData;
+});
+
+function useNodeFormData() {
+  vi.stubGlobal('FormData', NodeFormData);
+  vi.stubGlobal('Blob', NodeBlob);
+  vi.stubGlobal('File', NodeFile);
+}
+
 /** 사진 고르기에서 받은 가로 사진 (4000×3000) */
 function pickedPhoto(size = { width: 4000, height: 3000 }) {
   openPhoto.mockResolvedValue({ ...size, previewUrl: 'blob:preview', close: () => {} });
-  encodePhotoSet.mockResolvedValue({
-    640: new Blob(['a'], { type: 'image/webp' }),
-    1280: new Blob(['b'], { type: 'image/webp' }),
-    1920: new Blob(['c'], { type: 'image/webp' }),
+  encodePhotoSet.mockImplementation(async () => {
+    useNodeFormData();
+    return {
+      640: new NodeBlob(['a'], { type: 'image/webp' }),
+      1280: new NodeBlob(['b'], { type: 'image/webp' }),
+      1920: new NodeBlob(['c'], { type: 'image/webp' }),
+    };
   });
   return new File(['raw'], 'IMG_0001.jpg', { type: 'image/jpeg' });
 }
