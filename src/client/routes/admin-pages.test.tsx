@@ -509,7 +509,9 @@ describe('사장님 화면', () => {
       );
       // 날짜 줄이 기간을 알리므로 "이번 주" 없이 건수만 (다음 주로 넘겨도 맞는 말)
       expect(
-        screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '4건 · 입금 대기 1'),
+        screen.getByText(
+          (_, el) => el?.tagName === 'P' && el.textContent === '예약 4건 · 입금 대기 1',
+        ),
       ).toBeInTheDocument();
     });
 
