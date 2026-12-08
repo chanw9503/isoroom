@@ -13,19 +13,29 @@ type NewPhoto = {
   createdAt: number;
 };
 
+type PhotoTarget = { studioId: string; roomId: string; photoId: string };
+
+/** 사진 순서: sort_order가 작은 것이 앞(대표) */
+const PHOTO_ORDER = [asc(roomMedia.sortOrder), asc(roomMedia.createdAt), asc(roomMedia.id)];
+
+const isPhoto = eq(roomMedia.kind, 'photo');
+
+/** 이 업체·방의 사진 한 장 */
+const photoWhere = ({ studioId, roomId, photoId }: PhotoTarget) =>
+  and(
+    eq(roomMedia.id, photoId),
+    eq(roomMedia.studioId, studioId),
+    eq(roomMedia.roomId, roomId),
+    isPhoto,
+  );
+
 /** 이 방의 사진들 (앞이 대표) */
 export function findRoomPhotos(db: Db, studioId: string, roomId: string) {
   return db
     .select()
     .from(roomMedia)
-    .where(
-      and(
-        eq(roomMedia.studioId, studioId),
-        eq(roomMedia.roomId, roomId),
-        eq(roomMedia.kind, 'photo'),
-      ),
-    )
-    .orderBy(asc(roomMedia.sortOrder), asc(roomMedia.createdAt), asc(roomMedia.id));
+    .where(and(eq(roomMedia.studioId, studioId), eq(roomMedia.roomId, roomId), isPhoto))
+    .orderBy(...PHOTO_ORDER);
 }
 
 /** 이 업체의 사진 전부 (방마다 앞이 대표) */
@@ -33,8 +43,8 @@ export function findStudioPhotos(db: Db, studioId: string) {
   return db
     .select()
     .from(roomMedia)
-    .where(and(eq(roomMedia.studioId, studioId), eq(roomMedia.kind, 'photo')))
-    .orderBy(asc(roomMedia.sortOrder), asc(roomMedia.createdAt), asc(roomMedia.id));
+    .where(and(eq(roomMedia.studioId, studioId), isPhoto))
+    .orderBy(...PHOTO_ORDER);
 }
 
 /** 이 업체의 사진 하나, 방과 상관없이 (없으면 undefined). 같은 id 다시 보내기 확인용 */
@@ -43,22 +53,6 @@ export async function findPhotoById(db: Db, studioId: string, photoId: string) {
     .select()
     .from(roomMedia)
     .where(and(eq(roomMedia.id, photoId), eq(roomMedia.studioId, studioId)));
-  return row;
-}
-
-/** 이 업체·방의 사진 하나 (없으면 undefined) */
-export async function findRoomPhoto(db: Db, studioId: string, roomId: string, photoId: string) {
-  const [row] = await db
-    .select()
-    .from(roomMedia)
-    .where(
-      and(
-        eq(roomMedia.id, photoId),
-        eq(roomMedia.studioId, studioId),
-        eq(roomMedia.roomId, roomId),
-        eq(roomMedia.kind, 'photo'),
-      ),
-    );
   return row;
 }
 
@@ -83,54 +77,26 @@ export async function updatePhotoOrder(
   db: Db,
   { studioId, roomId, photoIds }: { studioId: string; roomId: string; photoIds: readonly string[] },
 ) {
-  const [first, ...rest] = photoIds.map((id, index) =>
-    db
-      .update(roomMedia)
-      .set({ sortOrder: index })
-      .where(
-        and(eq(roomMedia.id, id), eq(roomMedia.studioId, studioId), eq(roomMedia.roomId, roomId)),
-      ),
+  const [first, ...rest] = photoIds.map((photoId, index) =>
+    db.update(roomMedia).set({ sortOrder: index }).where(photoWhere({ studioId, roomId, photoId })),
   );
   if (first) await db.batch([first, ...rest]);
 }
 
-/** 설명을 바꾼다. 바뀐 줄이 없으면(없는 사진) false */
+/** 설명을 바꾸고 바뀐 줄을 돌려준다. 없는 사진이면 undefined */
 export async function updatePhotoCaption(
   db: Db,
-  {
-    studioId,
-    roomId,
-    photoId,
-    caption,
-  }: { studioId: string; roomId: string; photoId: string; caption: string | null },
+  { caption, ...target }: PhotoTarget & { caption: string | null },
 ) {
-  const result = await db
-    .update(roomMedia)
-    .set({ caption })
-    .where(
-      and(
-        eq(roomMedia.id, photoId),
-        eq(roomMedia.studioId, studioId),
-        eq(roomMedia.roomId, roomId),
-      ),
-    );
-  return changesOf(result) === 1;
+  const [row] = await db.update(roomMedia).set({ caption }).where(photoWhere(target)).returning();
+  return row;
 }
 
 /** 사진 한 줄을 지우고 그 파일 이름(1280)을 돌려준다. 없으면 undefined */
-export async function deletePhoto(
-  db: Db,
-  { studioId, roomId, photoId }: { studioId: string; roomId: string; photoId: string },
-) {
+export async function deletePhoto(db: Db, target: PhotoTarget) {
   const [row] = await db
     .delete(roomMedia)
-    .where(
-      and(
-        eq(roomMedia.id, photoId),
-        eq(roomMedia.studioId, studioId),
-        eq(roomMedia.roomId, roomId),
-      ),
-    )
+    .where(photoWhere(target))
     .returning({ r2Key: roomMedia.r2Key });
   return row?.r2Key;
 }

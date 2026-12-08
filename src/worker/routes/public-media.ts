@@ -1,3 +1,4 @@
+import { MEDIA_PATH } from '@shared/constants/room-photos';
 import { Hono } from 'hono';
 
 import type { AppEnv } from '../env';
@@ -11,7 +12,7 @@ const ONE_YEAR_IMMUTABLE = 'public, max-age=31536000, immutable';
  * rooms/ 아래만 내보내고, 그 밖은 있어도 NOT_FOUND.
  */
 export const publicMedia = new Hono<AppEnv>().get('/media/rooms/*', async (c) => {
-  const key = c.req.path.slice('/media/'.length);
+  const key = c.req.path.slice(MEDIA_PATH.length);
   const object = await c.env.MEDIA.get(key);
   if (!object) throw new AppError('NOT_FOUND');
   const headers = new Headers();

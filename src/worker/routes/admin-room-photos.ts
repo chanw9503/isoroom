@@ -7,11 +7,12 @@ import {
 } from '@shared/schemas/room-photo';
 import { systemClock } from '@shared/time/kst';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 
 import { getDb } from '../db/client';
 import type { AppEnv } from '../env';
 import { AppError } from '../errors/app-error';
-import { parseInput } from '../lib/parse-input';
+import { parseInput, readJson } from '../lib/parse-input';
 import {
   deleteRoomPhoto,
   listPhotoRooms,
@@ -21,22 +22,15 @@ import {
   uploadRoomPhoto,
 } from '../services/room-photos';
 
-async function jsonBody(c: { req: { json(): Promise<unknown> } }): Promise<unknown> {
-  return c.req.json().catch(() => {
-    throw new AppError('VALIDATION');
-  });
-}
-
 type FormBody = Record<string, string | File | (string | File)[]>;
 
-/** 올리기 양식의 파일 세 벌 (칸 이름 w640·w1280·w1920). 빠지거나 너무 큰 칸은 fields로 알린다 */
+/** 올리기 양식의 파일 세 벌 (칸 이름 w640·w1280·w1920). 빠진 칸은 fields로 알린다 */
 async function photoFilesOf(body: FormBody): Promise<Record<PhotoWidth, Uint8Array>> {
   const fields: Record<string, ErrorCode> = {};
   const entries = await Promise.all(
     PHOTO_WIDTHS.map(async (w) => {
       const value = body[`w${w}`];
-      // 크기 상한을 넘는 파일은 읽기 전에 거절한다 (메모리·CPU 아낌. 서비스가 다시 확인함)
-      if (!(value instanceof File) || value.size > PHOTO_MAX_BYTES[w]) {
+      if (!(value instanceof File)) {
         fields[`w${w}`] = 'VALIDATION';
         return [w, new Uint8Array()] as const;
       }
@@ -46,6 +40,17 @@ async function photoFilesOf(body: FormBody): Promise<Record<PhotoWidth, Uint8Arr
   if (Object.keys(fields).length > 0) throw new AppError('VALIDATION', fields);
   return Object.fromEntries(entries) as Record<PhotoWidth, Uint8Array>;
 }
+
+/** 세 벌 크기 상한의 합 + 양식 칸 여유 */
+const MAX_UPLOAD_BYTES = PHOTO_WIDTHS.reduce((sum, w) => sum + PHOTO_MAX_BYTES[w], 0) + 16 * 1024;
+
+/** 상한을 넘는 본문은 읽기(파싱) 전에 거절한다. 파일마다 상한은 서비스가 다시 확인한다 */
+const uploadLimit = bodyLimit({
+  maxSize: MAX_UPLOAD_BYTES,
+  onError: () => {
+    throw new AppError('VALIDATION');
+  },
+});
 
 /** 사장님 방 사진. 인증은 app.ts에서 /admin/* 전체에 붙인다 (admin-auth). */
 export const adminRoomPhotos = new Hono<AppEnv>()
@@ -60,7 +65,7 @@ export const adminRoomPhotos = new Hono<AppEnv>()
     });
     return c.json({ photos });
   })
-  .post('/admin/rooms/:roomId/photos', async (c) => {
+  .post('/admin/rooms/:roomId/photos', uploadLimit, async (c) => {
     const body: FormBody = await c.req.parseBody({ all: true }).catch(() => {
       throw new AppError('VALIDATION');
     });
@@ -78,7 +83,7 @@ export const adminRoomPhotos = new Hono<AppEnv>()
     return c.json(photo);
   })
   .put('/admin/rooms/:roomId/photos/order', async (c) => {
-    const { photoIds } = parseInput(reorderRoomPhotosBodySchema, await jsonBody(c));
+    const { photoIds } = parseInput(reorderRoomPhotosBodySchema, await readJson(c));
     const photos = await reorderRoomPhotos(getDb(c.env), {
       studioId: c.env.STUDIO_ID,
       roomId: c.req.param('roomId'),
@@ -87,7 +92,7 @@ export const adminRoomPhotos = new Hono<AppEnv>()
     return c.json({ photos });
   })
   .patch('/admin/rooms/:roomId/photos/:photoId', async (c) => {
-    const { caption } = parseInput(updateRoomPhotoBodySchema, await jsonBody(c));
+    const { caption } = parseInput(updateRoomPhotoBodySchema, await readJson(c));
     const photo = await updateRoomPhotoCaption(getDb(c.env), {
       studioId: c.env.STUDIO_ID,
       roomId: c.req.param('roomId'),

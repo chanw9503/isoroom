@@ -19,7 +19,6 @@ import { mapDbError } from '../repositories/map-db-error';
 import {
   deletePhoto,
   findPhotoById,
-  findRoomPhoto,
   findRoomPhotos,
   findStudioPhotos,
   insertPhotoWithinLimit,
@@ -75,17 +74,20 @@ function checkPhotoFiles(files: Record<PhotoWidth, Uint8Array>): ImageHeader['fo
     if (header) formats.add(header.format);
     if (!fits) fields[`w${width}`] = 'VALIDATION';
   }
-  const [format] = formats;
-  if (Object.keys(fields).length > 0 || formats.size !== 1 || !format) {
-    throw new AppError('VALIDATION', Object.keys(fields).length > 0 ? fields : { _: 'VALIDATION' });
-  }
+  if (Object.keys(fields).length > 0) throw new AppError('VALIDATION', fields);
+  // 세 벌이 모두 읽혔으니 형식은 하나 이상. 둘 이상이면 섞인 것
+  const [format, mixed] = formats;
+  if (!format || mixed) throw new AppError('VALIDATION', { _: 'VALIDATION' });
   return format;
 }
 
 /** 사장님 화면: 이 방의 사진들 (앞이 대표) */
 export async function listRoomPhotos(db: Db, target: RoomTarget): Promise<AdminRoomPhoto[]> {
-  await requireRoom(db, target);
-  return (await findRoomPhotos(db, target.studioId, target.roomId)).map(toAdminPhoto);
+  const [, rows] = await Promise.all([
+    requireRoom(db, target),
+    findRoomPhotos(db, target.studioId, target.roomId),
+  ]);
+  return rows.map(toAdminPhoto);
 }
 
 /** 사진 메뉴의 방 목록: 예약 받는 방마다 장수와 대표 사진 */
@@ -94,8 +96,9 @@ export async function listPhotoRooms(db: Db, studioId: string): Promise<AdminPho
     findActiveRooms(db, studioId),
     findStudioPhotos(db, studioId),
   ]);
+  const byRoom = Map.groupBy(photos, (p) => p.roomId);
   return rooms.map((room) => {
-    const own = photos.filter((p) => p.roomId === room.id);
+    const own = byRoom.get(room.id) ?? [];
     return {
       roomId: room.id,
       name: room.name,
@@ -105,15 +108,11 @@ export async function listPhotoRooms(db: Db, studioId: string): Promise<AdminPho
   });
 }
 
-/** 손님 방 보기의 사진들. 설명이 없으면 "방 이름 사진 n"으로 읽어 준다 */
-export async function guestRoomPhotos(
-  db: Db,
-  room: { studioId: string; id: string; name: string },
-): Promise<RoomPhoto[]> {
-  const rows = await findRoomPhotos(db, room.studioId, room.id);
+/** 손님 방 보기의 사진들 (장부 순서 그대로). 설명이 없으면 "방 이름 사진 n"으로 읽어 준다 */
+export function toGuestPhotos(rows: readonly PhotoRow[], roomName: string): RoomPhoto[] {
   return rows.map((row, index) => ({
     src: srcOf(row.r2Key),
-    alt: row.caption ?? `${room.name} 사진 ${index + 1}`,
+    alt: row.caption ?? `${roomName} 사진 ${index + 1}`,
     isSample: false,
   }));
 }
@@ -130,8 +129,7 @@ export async function uploadRoomPhoto(
   input: PhotoUpload,
 ): Promise<AdminRoomPhoto> {
   const { studioId, roomId, id, caption, files } = input;
-  await requireRoom(db, input);
-  const existing = await findPhotoById(db, studioId, id);
+  const [, existing] = await Promise.all([requireRoom(db, input), findPhotoById(db, studioId, id)]);
   if (existing?.roomId === roomId) return toAdminPhoto(existing);
   if (existing) throw new AppError('VALIDATION', { id: 'VALIDATION' });
 
@@ -157,43 +155,37 @@ export async function uploadRoomPhoto(
     );
   } catch (error) {
     const mapped = mapDbError(error);
-    if (mapped instanceof AppError) {
-      await removeOwnFiles(db, bucket, input, r2Key);
-      throw mapped;
-    }
+    if (mapped instanceof AppError) return replayOf(db, bucket, input, r2Key, mapped);
     if (mapped.kind !== 'photo-id-replay')
       throw new AppError('INTERNAL', undefined, { cause: error });
-    return replayOf(db, bucket, input, r2Key);
+    return replayOf(
+      db,
+      bucket,
+      input,
+      r2Key,
+      new AppError('INTERNAL', undefined, { cause: error }),
+    );
   }
   // 넣지 못함: 장수가 찼거나, 같은 id가 동시에 와서 먼저 저장됐다
-  if (!inserted) return replayOf(db, bucket, input, r2Key, 'PHOTO_LIMIT');
+  if (!inserted) return replayOf(db, bucket, input, r2Key, new AppError('PHOTO_LIMIT'));
   return { id, src: srcOf(r2Key), caption };
 }
 
 /**
- * 내가 올린 파일 세 벌을 지운다. 같은 id로 먼저 저장된 사진이 같은 파일 이름을 쓰면 그 사진의 파일이므로 두고,
- * 지우기가 실패해도 원래 이유를 알리도록 삼킨다 (남은 파일은 장부에 없어 손님에게 보이지 않는다).
- */
-async function removeOwnFiles(db: Db, bucket: R2Bucket, input: PhotoUpload, r2Key: string) {
-  const saved = await findPhotoById(db, input.studioId, input.id);
-  if (saved?.r2Key === r2Key) return;
-  await bucket.delete(allKeysOf(r2Key)).catch(() => undefined);
-}
-
-/**
- * 같은 id가 이미 저장된 경우: 이 방의 사진이면 그것을 돌려주고, 다른 방이면 VALIDATION.
- * 저장된 사진이 없으면 fallback 코드(장수 초과 등)로 실패한다.
+ * 저장하지 못한 요청의 뒷정리. 같은 id로 먼저 저장된 사진이 있으면 그것을 돌려주고(다른 방이면 VALIDATION),
+ * 없으면 fallback 코드로 실패한다. 내가 올린 파일은 지우되, 먼저 저장된 사진과 이름이 같으면 그 사진의 파일이라 둔다.
+ * 지우기 실패는 원래 이유를 가리지 않게 삼킨다 (남은 파일은 장부에 없어 손님에게 보이지 않는다).
  */
 async function replayOf(
   db: Db,
   bucket: R2Bucket,
   input: PhotoUpload,
   r2Key: string,
-  fallback: ErrorCode = 'INTERNAL',
+  fallback: AppError,
 ): Promise<AdminRoomPhoto> {
-  await removeOwnFiles(db, bucket, input, r2Key);
   const saved = await findPhotoById(db, input.studioId, input.id);
-  if (!saved) throw new AppError(fallback);
+  if (saved?.r2Key !== r2Key) await bucket.delete(allKeysOf(r2Key)).catch(() => undefined);
+  if (!saved) throw fallback;
   if (saved.roomId !== input.roomId) throw new AppError('VALIDATION', { id: 'VALIDATION' });
   return toAdminPhoto(saved);
 }
@@ -203,18 +195,22 @@ export async function reorderRoomPhotos(
   db: Db,
   input: RoomTarget & { photoIds: readonly string[] },
 ): Promise<AdminRoomPhoto[]> {
-  await requireRoom(db, input);
-  const current = new Set(
-    (await findRoomPhotos(db, input.studioId, input.roomId)).map((p) => p.id),
-  );
+  const [, rows] = await Promise.all([
+    requireRoom(db, input),
+    findRoomPhotos(db, input.studioId, input.roomId),
+  ]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
   const asked = new Set(input.photoIds);
   const same =
     asked.size === input.photoIds.length &&
-    asked.size === current.size &&
-    [...asked].every((id) => current.has(id));
+    asked.size === byId.size &&
+    [...asked].every((id) => byId.has(id));
   if (!same) throw new AppError('VALIDATION', { photoIds: 'VALIDATION' });
   await updatePhotoOrder(db, input);
-  return listRoomPhotos(db, input);
+  return input.photoIds.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [toAdminPhoto(row)] : [];
+  });
 }
 
 /** 사진 설명을 바꾸거나(null이면) 지운다 */
@@ -222,8 +218,7 @@ export async function updateRoomPhotoCaption(
   db: Db,
   input: PhotoTarget & { caption: string | null },
 ): Promise<AdminRoomPhoto> {
-  if (!(await updatePhotoCaption(db, input))) throw new AppError('NOT_FOUND');
-  const row = await findRoomPhoto(db, input.studioId, input.roomId, input.photoId);
+  const row = await updatePhotoCaption(db, input);
   if (!row) throw new AppError('NOT_FOUND');
   return toAdminPhoto(row);
 }

@@ -48,7 +48,7 @@ export const uploadRoomPhotoFieldsSchema = z.object({
 });
 
 export const updateRoomPhotoBodySchema = z.strictObject({
-  caption: captionSchema.nullable().transform((value) => value ?? null),
+  caption: captionSchema.nullable(),
 });
 
 /** 새 순서: 방의 사진 id 전부 (앞이 대표) */
@@ -59,4 +59,3 @@ export const reorderRoomPhotosBodySchema = z.strictObject({
 export type RoomPhoto = z.infer<typeof roomPhotoSchema>;
 export type AdminRoomPhoto = z.infer<typeof adminRoomPhotoSchema>;
 export type AdminPhotoRoom = z.infer<typeof adminPhotoRoomSchema>;
-export type UploadRoomPhotoFields = z.infer<typeof uploadRoomPhotoFieldsSchema>;
