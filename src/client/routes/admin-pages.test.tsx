@@ -101,7 +101,7 @@ describe('사장님 화면', () => {
       await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
 
       // 확인
-      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: /^예약 넣기/ })).toBeInTheDocument();
     });
 
     it('폰과 PC 예약판에는 "예약 넣기" 버튼이 하나씩만 있다', async () => {
@@ -134,7 +134,7 @@ describe('사장님 화면', () => {
       await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
 
       // 확인
-      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: /^예약 넣기/ })).toBeInTheDocument();
     });
 
     it('폰 입금 대기 화면의 "예약 넣기" 버튼도 같은 창을 연다', async () => {
@@ -144,7 +144,7 @@ describe('사장님 화면', () => {
       await userEvent.click(await within(main).findByRole('button', { name: '예약 넣기' }));
 
       // 확인
-      expect(await screen.findByRole('dialog', { name: /^빠른 입력/ })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: /^예약 넣기/ })).toBeInTheDocument();
     });
 
     it('아트홀 문의 화면에는 "예약 넣기" 버튼이 없다', async () => {
