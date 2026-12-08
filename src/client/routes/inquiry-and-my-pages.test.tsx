@@ -70,12 +70,18 @@ function captureInquiries(respond?: (count: number) => Response | Promise<Respon
   return requests;
 }
 
-async function fillInquiry(user: ReturnType<typeof userEvent.setup>) {
+/** 입력칸만 채운다 (동의는 하지 않음) */
+async function fillInquiryFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('이용 목적'), '피아노 독주회 리허설');
   await user.type(screen.getByLabelText('인원'), '25');
   await user.type(screen.getByLabelText('이름'), '김하늘');
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
+}
+
+async function fillInquiry(user: ReturnType<typeof userEvent.setup>) {
+  await fillInquiryFields(user);
+  await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
 }
 
 const sendButton = () => screen.getByRole('button', { name: '문의 보내기' });
@@ -123,6 +129,19 @@ describe('아트홀 문의', () => {
     expect(await screen.findByText('어떤 자리로 쓰실지 적어 주세요')).toBeInTheDocument();
     expect(screen.getByText('인원을 확인해 주세요')).toBeInTheDocument();
     expect(screen.getByText('휴대폰 번호를 확인해 주세요')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
+  it('필수 동의를 안 하면 문의를 보내지 않는다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    const requests = captureInquiries();
+    renderAt(INQUIRY_URL);
+    await fillInquiryFields(user);
+    // 실행
+    await user.click(sendButton());
+    // 확인
+    expect(await screen.findByText('필수 항목에 모두 동의해 주세요')).toBeInTheDocument();
     expect(requests).toHaveLength(0);
   });
 

@@ -104,10 +104,16 @@ function renderAt(urls: string | string[], clock: Clock = fixedClock('2026-12-06
   return { router };
 }
 
-async function fillGuest(user: ReturnType<typeof userEvent.setup>, name = '김하늘') {
+async function fillGuestFields(user: ReturnType<typeof userEvent.setup>, name = '김하늘') {
   await user.type(await screen.findByLabelText('입금자명'), name);
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
+}
+
+/** 입력칸을 채우고 필수 동의까지 한다 (신청을 보낼 수 있는 상태) */
+async function fillGuest(user: ReturnType<typeof userEvent.setup>, name = '김하늘') {
+  await fillGuestFields(user, name);
+  await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
 }
 
 function submitButton() {
@@ -172,6 +178,112 @@ describe('예약자 정보', () => {
     const { router } = renderAt('/rooms/p1/info?date=2026-12-06&from=14&to=15');
     // 확인
     await waitFor(() => expect(router.state.location.pathname).toBe('/rooms/p1/time'));
+  });
+});
+
+describe('예약 동의', () => {
+  it('필수 동의를 하나라도 안 하면 신청을 보내지 않고 "필수 항목에 모두 동의해 주세요"를 보여 준다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    const requests = captureBookings();
+    renderAt(INFO_URL);
+    await fillGuestFields(user);
+    await user.click(screen.getByRole('checkbox', { name: /만 14세 이상/ }));
+    await user.click(screen.getByRole('checkbox', { name: /개인정보 수집·이용/ }));
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    expect(await screen.findByText('필수 항목에 모두 동의해 주세요')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
+  it('빠진 동의가 있으면 첫 빈 항목으로 포커스가 가고 오류를 알림으로 읽어 준다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    captureBookings();
+    renderAt(INFO_URL);
+    await fillGuestFields(user);
+    await user.click(screen.getByRole('checkbox', { name: /만 14세 이상/ }));
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    expect(await screen.findByRole('alert')).toHaveTextContent('필수 항목에 모두 동의해 주세요');
+    const privacy = screen.getByRole('checkbox', { name: /개인정보 수집·이용/ });
+    expect(privacy).toHaveFocus();
+    expect(privacy).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('입력칸이 틀려도 빠진 동의 오류를 함께 보여 준다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    const requests = captureBookings();
+    renderAt(INFO_URL);
+    await screen.findByLabelText('입금자명');
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    expect(await screen.findByText('이름을 적어 주세요')).toBeInTheDocument();
+    expect(screen.getByText('필수 항목에 모두 동의해 주세요')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
+  it('필수 동의를 모두 하면 신청을 보낸다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    const requests = captureBookings();
+    renderAt(INFO_URL);
+    await fillGuestFields(user);
+    await user.click(screen.getByRole('checkbox', { name: /만 14세 이상/ }));
+    await user.click(screen.getByRole('checkbox', { name: /개인정보 수집·이용/ }));
+    await user.click(screen.getByRole('checkbox', { name: /취소·환불 규정/ }));
+    // 실행
+    await user.click(submitButton());
+    // 확인
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.body).not.toHaveProperty('agreements');
+  });
+
+  it('전체 동의를 누르면 모든 항목이 체크되고, 다시 누르면 모두 풀린다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    renderAt(INFO_URL);
+    const all = await screen.findByRole('checkbox', { name: '전체 동의' });
+    const items = () => [
+      screen.getByRole('checkbox', { name: /만 14세 이상/ }),
+      screen.getByRole('checkbox', { name: /개인정보 수집·이용/ }),
+      screen.getByRole('checkbox', { name: /취소·환불 규정/ }),
+    ];
+    // 실행
+    await user.click(all);
+    // 확인
+    for (const item of items()) expect(item).toBeChecked();
+    await user.click(all);
+    for (const item of items()) expect(item).not.toBeChecked();
+  });
+
+  it('항목을 모두 체크하면 전체 동의도 체크된다', async () => {
+    // 준비
+    const user = userEvent.setup();
+    renderAt(INFO_URL);
+    await screen.findByRole('checkbox', { name: '전체 동의' });
+    // 실행
+    await user.click(screen.getByRole('checkbox', { name: /만 14세 이상/ }));
+    await user.click(screen.getByRole('checkbox', { name: /개인정보 수집·이용/ }));
+    await user.click(screen.getByRole('checkbox', { name: /취소·환불 규정/ }));
+    // 확인
+    expect(screen.getByRole('checkbox', { name: '전체 동의' })).toBeChecked();
+  });
+
+  it('보기 링크는 정책 페이지를 새 탭으로 연다', async () => {
+    // 실행
+    renderAt(INFO_URL);
+    // 확인
+    const privacy = await screen.findByRole('link', { name: '개인정보 수집·이용 보기' });
+    const refund = screen.getByRole('link', { name: '취소·환불 규정 보기' });
+    expect(privacy).toHaveAttribute('href', '/policy/privacy');
+    expect(refund).toHaveAttribute('href', '/policy/refund');
+    expect(privacy).toHaveAttribute('target', '_blank');
+    expect(refund).toHaveAttribute('target', '_blank');
   });
 });
 

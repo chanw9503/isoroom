@@ -14,6 +14,7 @@ import { RoomShowcase } from '../features/landing/components/room-showcase';
 import { TodayBar } from '../features/landing/components/today-bar';
 import { useOpenRooms } from '../features/landing/hooks/use-open-rooms';
 import { STUDIO_INFO } from '../features/studio-intro/studio-info';
+import { SiteFooter } from '../shared/components/site-footer';
 
 /**
  * 홍보용 랜딩 (`/landing`, ADR 35). 인스타그램 링크로 처음 온 손님에게 공간을 먼저 보여주고,
@@ -39,6 +40,7 @@ export function LandingPage() {
         <HallInvite hallId={openRooms.hallId} />
       </main>
       <LandingFooter studioName={STUDIO_NAME} wayFromStation={STUDIO_INFO.wayFromStation} />
+      <SiteFooter studioName={STUDIO_NAME} tone="stage" />
       <TodayBar date={openRooms.date} dayWord={openRooms.dayWord} freeCount={openRooms.freeCount} />
     </div>
   );

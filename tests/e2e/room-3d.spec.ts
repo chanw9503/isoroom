@@ -107,6 +107,7 @@ test.describe('WebGL이 없는 브라우저', () => {
     await page.getByLabel('입금자명').fill('테스트');
     await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${randomDigits(4)}`);
     await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('checkbox', { name: '전체 동의' }).check();
     await page.getByRole('button', { name: '예약 신청하기' }).click();
 
     // 확인: 3D 코드 없이 입금 안내까지 왔다

@@ -39,6 +39,7 @@ test.describe('아트홀 문의', () => {
     await page.getByLabel('이름').fill('테스트');
     await page.getByLabel('연락처').fill(`010-${randomDigits(4)}-${randomDigits(4)}`);
     await page.getByLabel('이메일').fill(`e2e-${randomDigits(8)}@example.com`);
+    await page.getByRole('checkbox', { name: '전체 동의' }).check();
     await page.getByRole('button', { name: '문의 보내기' }).click();
 
     // 확인
