@@ -48,6 +48,8 @@ export async function parseResponse<T>(request: Promise<Response>): Promise<T> {
     throw new ApiError({ code: 'NETWORK', status: 0, requestId: null });
   }
 
+  // 본문 없는 성공(204, 예: 사진 지우기)은 읽지 않는다
+  if (response.status === 204) return undefined as T;
   if (response.ok) return (await response.json()) as T;
 
   const body: unknown = await response.json().catch(() => null);
