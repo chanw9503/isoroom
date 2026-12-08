@@ -6,36 +6,34 @@ import { flushSync } from 'react-dom';
 
 import { POLICY } from '@shared/constants/policy-defaults';
 import { QUICK_SOURCES } from '@shared/schemas/admin';
-import { addDays, todayOf, type KstDate } from '@shared/time/kst';
+import { addDays, todayOf } from '@shared/time/kst';
 
 import { ApiError } from '@client/api/api-client';
 import { roomQueries } from '@client/api/queries/room-queries';
-import { DateCalendar } from '@client/shared/components/date-calendar';
 import { Button, buttonVariants } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 import { useClock } from '@client/shared/hooks/use-clock';
 import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 import { FIRST_HOUR } from '@client/shared/lib/booking-window';
-import { nextRange, rangeHours } from '@client/shared/lib/hour-range';
+import { rangeHours } from '@client/shared/lib/hour-range';
 import { dateLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
 import { adminQueries } from '../api/admin-queries';
 import { QUICK_HANDLED, useQuickBooking } from '../hooks/use-quick-booking';
 import { useQuickBookingStore, type QuickDraft } from '../stores/quick-booking-store';
-import { boardRows, firstFreeSlot, pickedHourCells, rangeClashes } from '../utils/board';
+import { boardRows, firstFreeSlot, rangeClashes } from '../utils/board';
 import { SOURCE_LABEL } from '../utils/format';
-import type { ApprovalCell } from '../utils/inquiry';
-import { hourRangeLabel, quickDateRange, QUICK_WINDOW_DAYS, quickRooms } from '../utils/quick';
-import { ApprovalHourGrid } from './approval-hour-grid';
+import { hourRangeLabel, quickDateRange, quickRooms } from '../utils/quick';
 import { ChoiceChips } from './choice-chips';
 import { PaidSwitch } from './paid-switch';
 import { QuickFieldRow } from './quick-field-row';
+import { QuickPickerRows, type QuickPickerRow } from './quick-picker-rows';
 import { QuickTextField } from './quick-text-field';
 
 type QuickSource = (typeof QUICK_SOURCES)[number];
 /** 펼친 줄 (한 번에 하나) */
-type OpenRow = 'date' | 'time' | 'room' | 'source';
+type OpenRow = QuickPickerRow | 'source';
 
 /** 서버가 저장을 막았을 때 창 안에 띄우는 사장님용 안내 (찬 시간은 따로 안내한다) */
 type Notice = Exclude<(typeof QUICK_HANDLED)[number], 'SLOT_TAKEN'>;
@@ -71,10 +69,6 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   const setDraft = useQuickBookingStore((s) => s.setDraft);
 
   const [openRow, setOpenRow] = useState<OpenRow | null>(null);
-  /** 시간칸을 펼친 뒤 첫 누름은 시작, 다음 누름은 끝 ("시작 칸, 끝 칸 순서로") */
-  const [isAwaitingStart, setIsAwaitingStart] = useState(true);
-  /** 시간칸을 누른 결과 안내 (사이에 찬 칸이 있어 다시 골랐을 때) */
-  const [hourNote, setHourNote] = useState<string | null>(null);
   /** 고른 뒤 초점을 돌려줄 줄 버튼 */
   const rowRefs = useRef<Partial<Record<OpenRow, HTMLButtonElement | null>>>({});
   /** PC에서 판의 칸으로 열면 날짜·시간·방은 판에서 고르므로 접어 둔다 ("바꾸기"로 펼친다) */
@@ -135,12 +129,13 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   }
 
   function toggleRow(row: OpenRow) {
-    const isOpening = openRow !== row;
-    setOpenRow(isOpening ? row : null);
-    if (isOpening && row === 'time') {
-      setIsAwaitingStart(true);
-      setHourNote(null);
-    }
+    setOpenRow(openRow === row ? null : row);
+  }
+
+  function rowRef(row: OpenRow) {
+    return (el: HTMLButtonElement | null) => {
+      rowRefs.current[row] = el;
+    };
   }
 
   /** 펼친 칸에서 고른 뒤: 접고 그 줄 버튼으로 초점을 돌린다 (사라진 칸에 있던 초점이 창 맨 위로 튀지 않게) */
@@ -272,114 +267,20 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
   /** 입금 대기는 입금자명과 연락에 이름·연락처가 꼭 있어야 한다 (서버도 다시 확인) */
   const hasPendingFields = !isPending || (name.trim() !== '' && phone.trim() !== '');
   const canSave = isFresh && !isClash && !isSameAsTaken && hasPendingFields && !save.isPending;
-  const hourCells = row ? pickedHourCells(row.cells, draft) : [];
-
-  function handleHourTap(cell: ApprovalCell) {
-    if (!draft || cell.state !== 'free') return;
-    const single = { from: cell.hour, to: cell.hour + 1 };
-    if (isAwaitingStart) {
-      change(single);
-      setIsAwaitingStart(false);
-      setHourNote(null);
-      return;
-    }
-    const open = new Set(hourCells.filter((c) => c.state === 'free').map((c) => c.hour));
-    const result = nextRange(draft, cell.hour, open);
-    if (result.blocked || !result.range) {
-      // 사이에 찬 칸이 있으면 누른 칸부터 다시 시작한다
-      change(single);
-      setHourNote(result.blocked ? '사이에 찬 시간이 있어 누른 칸부터 다시 골랐어요' : null);
-      return;
-    }
-    change(result.range);
-    setIsAwaitingStart(true);
-    setHourNote(null);
-  }
-
   const pickerRows = (
-    <div className="border-t border-rule">
-      <QuickFieldRow
-        label="날짜"
-        value={dateLabel(date)}
-        isOpen={openRow === 'date'}
-        controls={`${pickerId}-date`}
-        onToggle={() => toggleRow('date')}
-        ref={(el) => {
-          rowRefs.current.date = el;
-        }}
-      />
-      {openRow === 'date' && (
-        <div id={`${pickerId}-date`} className="border-b border-rule px-4 py-2">
-          <DateCalendar
-            selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) =>
-              addDays(dateWindow.first, i),
-            )}
-            selected={date}
-            onSelect={(next: KstDate) => {
-              change({ date: next });
-              closeRow('date');
-            }}
-          />
-        </div>
-      )}
-      <QuickFieldRow
-        label="시간"
-        value={hourRangeLabel(draft.from, draft.to)}
-        isOpen={openRow === 'time'}
-        controls={`${pickerId}-time`}
-        onToggle={() => toggleRow('time')}
-        ref={(el) => {
-          rowRefs.current.time = el;
-        }}
-      />
-      {openRow === 'time' && (
-        <div id={`${pickerId}-time`} className="border-b border-rule px-4 py-3">
-          <ApprovalHourGrid
-            cells={hourCells}
-            isStale={day.isPlaceholderData}
-            isCompact
-            describedBy={`${pickerId}-time-hint`}
-            onTap={handleHourTap}
-          />
-          <div className="mt-2 flex items-center justify-between gap-3 text-caption text-ink-muted">
-            <p id={`${pickerId}-time-hint`} aria-live="polite">
-              {hourNote ?? (isAwaitingStart ? '시작 칸을 눌러요' : '끝 칸을 눌러요')}
-            </p>
-            <span className="flex shrink-0 items-center gap-1">
-              <span
-                aria-hidden
-                className="size-3 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-surface)_2px_5px)]"
-              />
-              예약 있음
-            </span>
-          </div>
-        </div>
-      )}
-      <QuickFieldRow
-        label="방"
-        value={room.name}
-        isOpen={openRow === 'room'}
-        controls={`${pickerId}-room`}
-        onToggle={() => toggleRow('room')}
-        ref={(el) => {
-          rowRefs.current.room = el;
-        }}
-      />
-      {openRow === 'room' && (
-        <div id={`${pickerId}-room`} className="border-b border-rule px-4 py-3">
-          <ChoiceChips
-            label="방"
-            isLabelHidden
-            value={room.id}
-            onChange={(roomId) => {
-              change({ roomId });
-              closeRow('room');
-            }}
-            options={rooms.map((r) => ({ value: r.id, label: r.name }))}
-          />
-        </div>
-      )}
-    </div>
+    <QuickPickerRows
+      draft={draft}
+      room={room}
+      rooms={rooms}
+      cells={row?.cells}
+      isStale={day.isPlaceholderData}
+      firstDate={dateWindow.first}
+      openRow={openRow}
+      onToggle={toggleRow}
+      onPicked={closeRow}
+      rowRef={rowRef}
+      onChange={change}
+    />
   );
 
   return (
@@ -455,9 +356,7 @@ export function QuickEntryForm({ onSaved }: QuickEntryFormProps) {
               isOpen={openRow === 'source'}
               controls={`${pickerId}-source`}
               onToggle={() => toggleRow('source')}
-              ref={(el) => {
-                rowRefs.current.source = el;
-              }}
+              ref={rowRef('source')}
             />
             {openRow === 'source' && (
               <div id={`${pickerId}-source`} className="border-b border-rule px-4 py-3">
