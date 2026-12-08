@@ -29,7 +29,10 @@ export const PHOTO_CAPTION_MAX = 80;
 /** 손님이 사진을 받는 주소의 앞부분. 그 뒤는 R2 파일 이름 */
 export const MEDIA_PATH = '/media/';
 
+/** 이름 끝의 `-1280.<확장자>` */
+const MAIN_SUFFIX = new RegExp(`-${PHOTO_MAIN_WIDTH}(\\.[a-z0-9]+)$`);
+
 /** 대표(1280) 파일 이름·주소에서 다른 크기의 이름·주소를 만든다 (`…-1280.webp` → `…-640.webp`) */
 export function photoVariantOf(main: string, width: PhotoWidth): string {
-  return main.replace(`-${PHOTO_MAIN_WIDTH}.`, `-${width}.`);
+  return main.replace(MAIN_SUFFIX, `-${width}$1`);
 }
