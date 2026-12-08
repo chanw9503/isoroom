@@ -206,7 +206,9 @@ describe('예약판 위 빠른 입력', () => {
 
       // 확인
       expect(dialog).toHaveAccessibleName('예약 넣기: 피아노 1 · 12월 8일 (화)');
-      expect(radio(dialog, '날짜', /^내일/)).toBeChecked();
+      expect(within(dialog).getByRole('button', { name: /^날짜 / })).toHaveTextContent(
+        '12월 8일 (화)',
+      );
       expect(within(dialog).getByText('1시간 · 8,000원')).toBeInTheDocument();
     });
 
