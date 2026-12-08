@@ -189,17 +189,36 @@ describe('사장님 아트홀 문의', () => {
       expect(approveButton()).toBeEnabled();
     });
 
-    it('승인 버튼 위에 정리 시간·금액·입금 기한 미리보기가 보인다', async () => {
+    it('맨 위에 승인할 날짜·시간·금액·정리 시간이, 승인 버튼 위에 입금 기한 미리보기가 보인다', async () => {
       // 준비
       useInquiryServer();
 
       // 실행
       await openYuna();
 
+      // 확인 (시안 L7: 무엇을 승인하는지가 맨 위에)
+      const summary = screen.getByRole('region', { name: '승인할 내용' });
+      expect(summary).toHaveTextContent('12월 12일 (토)');
+      expect(summary).toHaveTextContent('15:00~17:00');
+      expect(within(summary).getByText('2시간 · 100,000원 · 정리 17:00~18:00')).toBeInTheDocument();
+      expect(screen.getByText('승인하면 입금 기한 오늘 14:20까지')).toBeInTheDocument();
+    });
+
+    it('시간 줄은 처음부터 펼쳐 있고 희망과 같은지 알려 주며, 바꾸면 "희망과 달라요"가 된다', async () => {
+      // 준비
+      useInquiryServer();
+      await openYuna();
+
       // 확인
-      expect(screen.getByText('아트홀 · 12월 12일 (토) 15:00~17:00 · 2시간')).toBeInTheDocument();
+      const row = screen.getByRole('button', { name: /^시간 15:00~17:00 · 희망과 같아요/ });
+      expect(row).toHaveAttribute('aria-expanded', 'true');
+
+      // 실행: 15~18시로 바꾼다
+      await tap('15:00', '15:00', '17:00');
+
+      // 확인
       expect(
-        screen.getByText('정리 17:00~18:00 · 100,000원 · 승인하면 입금 기한 오늘 14:20까지'),
+        screen.getByRole('button', { name: /^시간 15:00~18:00 · 희망과 달라요/ }),
       ).toBeInTheDocument();
     });
   });
