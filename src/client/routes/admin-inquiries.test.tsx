@@ -221,6 +221,32 @@ describe('사장님 아트홀 문의', () => {
         screen.getByRole('button', { name: /^시간 15:00~18:00 · 희망과 달라요/ }),
       ).toBeInTheDocument();
     });
+
+    it('달력에서 날짜를 고르면 달력이 닫히고 포커스가 날짜 줄로 돌아온다', async () => {
+      // 준비
+      useInquiryServer();
+      await openYuna();
+      await userEvent.click(screen.getByRole('button', { name: /^날짜 / }));
+
+      // 실행
+      await userEvent.click(screen.getByRole('button', { name: '12월 13일 일요일' }));
+
+      // 확인
+      expect(screen.getByRole('button', { name: /^날짜 12월 13일 \(일\)/ })).toHaveFocus();
+    });
+
+    it('금액 칸은 아래 안내 문장으로 어떻게 채웠는지 설명된다', async () => {
+      // 준비
+      useInquiryServer();
+
+      // 실행
+      await openYuna();
+
+      // 확인
+      expect(amountInput()).toHaveAccessibleDescription(
+        '시간당 50,000원 × 2시간으로 채웠어요. 고치면 그 금액으로 승인해요.',
+      );
+    });
   });
 
   describe('시간과 금액', () => {
