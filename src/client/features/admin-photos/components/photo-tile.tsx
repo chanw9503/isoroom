@@ -23,12 +23,20 @@ export type PhotoTileProps = {
 const ITEM_CLASS =
   'flex h-touch-min cursor-default items-center px-4 text-body outline-none select-none data-disabled:text-ink-muted data-highlighted:bg-surface';
 
+/** 순서 항목: 대표는 앞으로 갈 수 없고, 마지막은 뒤로 갈 수 없다 */
+const ORDER_ITEMS = [
+  ['cover', '대표로 하기'],
+  ['forward', '한 칸 앞으로'],
+  ['back', '한 칸 뒤로'],
+] as const satisfies readonly (readonly [PhotoAction, string])[];
+
 /** 방 사진 한 칸: 사진, "대표" 또는 번호, ⋯ 메뉴, 아래에 설명 */
 export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTileProps) {
   const isCover = index === 0;
   const isLast = index === count - 1;
   const captionText = photo.caption ?? '설명 없음';
   const label = isCover ? '대표 사진' : `사진 ${index + 1}`;
+  const orderItems = ORDER_ITEMS.filter(([action]) => (action === 'back' ? !isLast : !isCover));
 
   return (
     <li className="flex min-w-0 flex-col gap-1.5">
@@ -67,33 +75,16 @@ export function PhotoTile({ photo, index, count, isBusy, onAction }: PhotoTilePr
           <Menu.Portal>
             <Menu.Positioner align="end" sideOffset={4} className="z-(--z-sheet)">
               <Menu.Popup className="min-w-44 overflow-hidden rounded-xl border border-rule bg-card py-1 shadow-pop outline-none">
-                {!isCover && (
+                {orderItems.map(([action, text]) => (
                   <Menu.Item
+                    key={action}
                     className={ITEM_CLASS}
                     disabled={isBusy}
-                    onClick={() => onAction('cover', photo)}
+                    onClick={() => onAction(action, photo)}
                   >
-                    대표로 하기
+                    {text}
                   </Menu.Item>
-                )}
-                {!isCover && (
-                  <Menu.Item
-                    className={ITEM_CLASS}
-                    disabled={isBusy}
-                    onClick={() => onAction('forward', photo)}
-                  >
-                    한 칸 앞으로
-                  </Menu.Item>
-                )}
-                {!isLast && (
-                  <Menu.Item
-                    className={ITEM_CLASS}
-                    disabled={isBusy}
-                    onClick={() => onAction('back', photo)}
-                  >
-                    한 칸 뒤로
-                  </Menu.Item>
-                )}
+                ))}
                 <Menu.Item className={ITEM_CLASS} onClick={() => onAction('caption', photo)}>
                   설명 고치기
                 </Menu.Item>

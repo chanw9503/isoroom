@@ -3,15 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PHOTO_WIDTHS } from '@shared/constants/room-photos';
 import type { AdminRoomPhoto } from '@shared/schemas/room-photo';
 
-import { api, parseResponse } from '@client/api/api-client';
+import { api, jsonInit, parseResponse } from '@client/api/api-client';
 
 import type { PhotoSet } from '../utils/photo-encode';
 import { photoQueries } from './photo-queries';
-
-/** 서버가 본문을 parseInput으로 직접 검사해 hc에 본문 타입이 없다. 본문을 init으로 보낸다 */
-function jsonInit(body: unknown) {
-  return { init: { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } };
-}
 
 /** 사진을 바꾼 뒤 방 목록(장수·대표)과 그 방 사진을 다시 받는다 */
 function useInvalidatePhotos() {
@@ -72,6 +67,8 @@ export function useUploadPhoto(roomId: string) {
   return useMutation({
     // 올리기 창이 모든 실패를 창 안에 보여 준다 (토스트와 두 번 나오지 않게)
     meta: { silent: true },
+    // 끝난 뒤 세 벌(Blob)을 캐시에 5분 들고 있지 않게
+    gcTime: 0,
     mutationFn: ({ id, caption, files }: UploadInput) => {
       const form = new FormData();
       form.set('id', id);

@@ -17,6 +17,7 @@ import { usePickedPhoto } from '../features/admin-photos/hooks/use-picked-photo'
 import { movedOrder } from '../features/admin-photos/utils/photo-order';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { ApiError } from '../api/api-client';
+import { AdminEmptyState } from '../features/admin/components/admin-empty-state';
 import { Button, buttonVariants } from '../shared/ui/button';
 
 /**
@@ -56,14 +57,19 @@ export function AdminRoomPhotosPage() {
     );
   }
 
+  // PC는 방 이름 버튼 줄이 있어 제목이 "방 사진", 폰은 방 이름
+  const heading = (
+    <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-bold outline-none">
+      {isDesktop ? '방 사진' : (roomName ?? '방 사진')}
+    </h1>
+  );
+
   return (
     <main className="flex min-w-0 flex-1 flex-col pb-10 lg:px-8 lg:py-6">
       <header className="flex flex-col gap-3 px-5 pt-4 pb-4 lg:px-0 lg:pt-0">
         {isDesktop ? (
           <div>
-            <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-bold outline-none">
-              방 사진
-            </h1>
+            {heading}
             <p className="mt-0.5 text-small text-ink-muted">
               첫 장이 손님 화면의 대표 사진이에요. ⋯ 메뉴로 순서를 바꾸거나 설명을 고쳐요.
             </p>
@@ -81,9 +87,7 @@ export function AdminRoomPhotosPage() {
             >
               <ChevronLeft aria-hidden className="size-6" />
             </Link>
-            <h1 ref={headingRef} tabIndex={-1} className="text-page-title font-bold outline-none">
-              {roomName ?? '방 사진'}
-            </h1>
+            {heading}
           </div>
         )}
         {isDesktop && rooms.data && <PhotoRoomChips rooms={rooms.data.rooms} />}
@@ -94,12 +98,17 @@ export function AdminRoomPhotosPage() {
           <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
         )}
         {isMissing && (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <p className="text-sub text-ink-sub">없는 방이에요.</p>
-            <Link to="/admin/photos" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              방 목록 보기
-            </Link>
-          </div>
+          <AdminEmptyState
+            title="없는 방이에요."
+            action={
+              <Link
+                to="/admin/photos"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                방 목록 보기
+              </Link>
+            }
+          />
         )}
         {list.isError && !isMissing && (
           <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">

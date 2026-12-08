@@ -123,25 +123,23 @@ function UploadBody({
   const upload = useUploadPhoto(roomId);
   const isWorking = isEncoding || upload.isPending;
 
-  const blocker = !photo ? CANNOT_OPEN : isTooSmall(photo) ? TOO_SMALL : null;
-  if (blocker !== null || !photo) {
+  if (!photo || isTooSmall(photo)) {
     return (
       <div className="flex flex-col gap-4">
         <p role="alert" className="text-sub text-danger">
-          {blocker}
+          {photo ? TOO_SMALL : CANNOT_OPEN}
         </p>
         <Dialog.Close className={buttonVariants({ variant: 'outline' })}>닫기</Dialog.Close>
       </div>
     );
   }
 
-  const opened = photo;
-
-  async function handleUpload() {
+  // 화살표 함수라 위에서 좁힌 photo(열린 사진)를 그대로 쓴다
+  const handleUpload = async () => {
     setError(null);
     setIsEncoding(true);
     onBusyChange(true);
-    const files = await encodePhotoSet(opened, position).catch(() => null);
+    const files = await encodePhotoSet(photo, position).catch(() => null);
     setIsEncoding(false);
     if (!files) {
       onBusyChange(false);
@@ -156,7 +154,7 @@ function UploadBody({
         onSettled: () => onBusyChange(false),
       },
     );
-  }
+  };
 
   return (
     <div className="flex flex-col gap-4">

@@ -12,7 +12,7 @@ export type PhotoGridProps = {
   onPick: (file: File) => void;
 };
 
-export const PHOTO_LIMIT_TEXT = `사진은 방마다 ${MAX_PHOTOS_PER_ROOM}장까지예요. 지운 뒤 올려 주세요.`;
+const PHOTO_LIMIT_TEXT = `사진은 방마다 ${MAX_PHOTOS_PER_ROOM}장까지예요. 지운 뒤 올려 주세요.`;
 
 /** 맨 위 요약 줄: 몇 장인지, 다 찼으면 다음에 할 일 */
 export function photoSummaryOf(count: number): string {

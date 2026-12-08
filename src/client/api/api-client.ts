@@ -36,6 +36,13 @@ export class ApiError extends Error {
 /** 타입이 붙은 서버 클라이언트. 예: `api.api.health.$get()` */
 export const api = hc<AppType>('/');
 
+/** 주소에 :id가 있는 라우트는 본문 타입이 없어(서버가 parseInput으로 직접 검사) 본문을 init으로 보낸다 */
+export function jsonInit(body: unknown) {
+  return {
+    init: { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } },
+  };
+}
+
 /**
  * 서버 응답을 해석한다. 성공이면 JSON 본문, 실패면 항상 ApiError.
  * 502 HTML처럼 우리 형식이 아닌 응답도 INTERNAL로 바꿔 화면이 깨지지 않게 한다.

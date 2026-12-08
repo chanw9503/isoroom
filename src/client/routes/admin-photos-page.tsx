@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 
 import { photoQueries } from '../features/admin-photos/api/photo-queries';
+import { AdminEmptyState } from '../features/admin/components/admin-empty-state';
 import { PhotoRoomList } from '../features/admin-photos/components/photo-room-list';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { Button } from '../shared/ui/button';
@@ -37,12 +38,7 @@ export function AdminPhotosPage() {
           </Button>
         </div>
       )}
-      {rooms.data?.rooms.length === 0 && (
-        <p className="px-5 py-10 text-center text-sub text-ink-sub lg:px-0">
-          아직 방이 없어요.
-          <span className="block text-small text-ink-muted">방을 만들면 여기서 사진을 올려요.</span>
-        </p>
-      )}
+      {rooms.data?.rooms.length === 0 && <AdminEmptyState title="아직 방이 없어요." />}
       {rooms.data && rooms.data.rooms.length > 0 && <PhotoRoomList rooms={rooms.data.rooms} />}
     </main>
   );

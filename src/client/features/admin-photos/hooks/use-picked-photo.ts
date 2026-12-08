@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { openPhoto, type OpenedPhoto } from '../utils/photo-encode';
 
 /** 고른 사진: 열었거나, 열지 못했거나 */
-export type PickedPhoto = { key: number; photo: OpenedPhoto } | { key: number; photo: null };
+export type PickedPhoto = { key: number; photo: OpenedPhoto | null };
 
 /**
  * 사진 고르기에서 고른 파일을 열어 둔다 (크기·미리보기). 연 뒤에 올리기 창을 띄운다.
