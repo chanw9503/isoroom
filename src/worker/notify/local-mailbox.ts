@@ -12,7 +12,7 @@ const mails: Mail[] = [];
 export const localMailbox: MailChannel & { list(): Mail[]; clear(): void } = {
   async send(mail) {
     mails.unshift(mail);
-    mails.length = Math.min(mails.length, MAX_MAILS);
+    mails.splice(MAX_MAILS);
   },
   /** 최근 것부터 */
   list: () => [...mails],
