@@ -1,3 +1,5 @@
+/// <reference types="node" />
+// 위 줄: 올리기 테스트만 Node의 Blob·File을 쓴다 (아래 useNodeFormData)
 import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
 
 import { QueryClientProvider } from '@tanstack/react-query';
