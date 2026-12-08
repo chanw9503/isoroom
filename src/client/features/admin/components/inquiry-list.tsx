@@ -50,7 +50,7 @@ export function InquiryList({ inquiries, status, selectedId, clock }: InquiryLis
                   {status === 'open' && (
                     <>
                       {' '}
-                      <span className="rounded-sm bg-surface px-1.5 py-0.5 text-caption font-semibold text-ink-sub">
+                      <span className="rounded-sm bg-rule px-1.5 py-0.5 text-caption font-semibold text-ink-sub">
                         {untilDateLabel(clock, inquiry.desiredDate)}
                       </span>
                     </>
