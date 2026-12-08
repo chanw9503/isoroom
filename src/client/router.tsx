@@ -172,6 +172,22 @@ const adminInquiriesRoute = createRoute({
   ),
 });
 
+/** 방 사진: 폰은 방 목록, PC는 첫 방으로 바로 간다 */
+const adminPhotosRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/photos',
+  component: lazyRouteComponent(() => import('./routes/admin-photos-page'), 'AdminPhotosPage'),
+});
+
+const adminRoomPhotosRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/photos/$roomId',
+  component: lazyRouteComponent(
+    () => import('./routes/admin-room-photos-page'),
+    'AdminRoomPhotosPage',
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   landingRoute,
@@ -183,7 +199,13 @@ const routeTree = rootRoute.addChildren([
   myBookingsRoute,
   policyRefundRoute,
   policyPrivacyRoute,
-  adminRoute.addChildren([adminBookingsRoute, adminPendingRoute, adminInquiriesRoute]),
+  adminRoute.addChildren([
+    adminBookingsRoute,
+    adminPendingRoute,
+    adminInquiriesRoute,
+    adminPhotosRoute,
+    adminRoomPhotosRoute,
+  ]),
 ]);
 
 export function createAppRouter(

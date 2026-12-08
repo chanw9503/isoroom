@@ -10,6 +10,7 @@ import type {
   ApprovedInquiry,
 } from '@shared/schemas/admin';
 import type { BookingPublic, BookingView } from '@shared/schemas/booking';
+import type { AdminPhotoRoom, AdminRoomPhoto } from '@shared/schemas/room-photo';
 import { slotStartAt } from '@shared/time/kst';
 import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
 
@@ -245,6 +246,26 @@ export function approvedInquiryOf(
   };
 }
 
+/** 사장님 방 사진 한 장 (피아노 1) */
+export function adminPhotoOf(n: number, caption: string | null = null): AdminRoomPhoto {
+  return { id: `ph-${n}`, src: `/media/rooms/p1/ph-${n}-1280.webp`, caption };
+}
+
+/** 피아노 1의 사진 3장 (첫 장이 대표) */
+export const TEST_ADMIN_PHOTOS: AdminRoomPhoto[] = [
+  adminPhotoOf(1, '방 전체'),
+  adminPhotoOf(2, '업라이트 피아노 가까이'),
+  adminPhotoOf(3),
+];
+
+/** 사진 메뉴의 방 목록: 피아노 1만 사진이 있다 */
+export const TEST_ADMIN_PHOTO_ROOMS: AdminPhotoRoom[] = TEST_ROOMS.map((room) => ({
+  roomId: room.id,
+  name: room.name,
+  photoCount: room.id === 'p1' ? TEST_ADMIN_PHOTOS.length : 0,
+  coverSrc: room.id === 'p1' ? TEST_ADMIN_PHOTOS[0]!.src : null,
+}));
+
 export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDetails> {
   return HttpResponse.json(
     { type: 'about:blank', title: code, status, code, requestId: 'req-test' },
@@ -274,6 +295,12 @@ export const handlers = [
   ),
   http.post('/api/inquiries', () => HttpResponse.json({ inquiryId: 'inq-1' }, { status: 201 })),
   http.get('/api/admin/me', () => HttpResponse.json({ email: 'owner@example.com' })),
+  http.get('/api/admin/room-photos', () => HttpResponse.json({ rooms: TEST_ADMIN_PHOTO_ROOMS })),
+  http.get('/api/admin/rooms/:roomId/photos', ({ params }) =>
+    TEST_ROOMS.some((r) => r.id === params.roomId)
+      ? HttpResponse.json({ photos: params.roomId === 'p1' ? TEST_ADMIN_PHOTOS : [] })
+      : problem(404, 'NOT_FOUND'),
+  ),
   http.get('/api/admin/bookings', ({ request }) => {
     const query = new URL(request.url).searchParams;
     const date = query.get('date');

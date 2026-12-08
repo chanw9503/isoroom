@@ -21,6 +21,14 @@ async function catchError(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('서버 응답 해석', () => {
+  it('204(본문 없음) 성공은 본문을 읽지 않고 undefined로 끝난다', async () => {
+    // 준비
+    const response = new Response(null, { status: 204 });
+
+    // 실행·확인
+    await expect(parseResponse<void>(Promise.resolve(response))).resolves.toBeUndefined();
+  });
+
   it('Problem Details 404는 NOT_FOUND ApiError가 된다', async () => {
     // 준비
     const response = problemResponse({
