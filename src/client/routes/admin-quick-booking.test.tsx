@@ -467,7 +467,7 @@ describe('예약판 위 빠른 입력', () => {
       );
     });
 
-    it('PC에서 판의 칸으로 연 창은 날짜·시간·방 줄이 없고, "바꾸기"를 누르면 생긴다', async () => {
+    it('PC에서 판의 칸으로 연 창은 날짜·시간·방이 접혀 있고, "바꾸기"를 누르면 달력과 방·시간칸이 펼쳐진다', async () => {
       // 준비
       useDesktopWidth();
       useQuickServer();
@@ -478,12 +478,12 @@ describe('예약판 위 빠른 입력', () => {
       // 실행
       await userEvent.click(within(dialog).getByRole('button', { name: '날짜·시간·방 바꾸기' }));
 
-      // 확인
-      expect(within(dialog).getByRole('button', { name: /^날짜 / })).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: /^시간 / })).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: /^방 / })).toBeInTheDocument();
+      // 확인 (시안 L6: 줄 대신 달력과 방·시간칸이 함께 펼쳐진다)
+      expect(within(dialog).getByRole('button', { name: '12월 8일 화요일' })).toBeInTheDocument();
+      expect(within(dialog).getByRole('radiogroup', { name: '방' })).toBeInTheDocument();
+      expect(within(dialog).getByRole('group', { name: '시간칸' })).toBeInTheDocument();
     });
-    it('PC에서 "바꾸기"를 누르면 초점이 날짜 줄로 간다', async () => {
+    it('PC에서 "바꾸기"를 누르면 초점이 달력의 고른 날짜로 간다', async () => {
       // 준비
       useDesktopWidth();
       useQuickServer();
@@ -494,7 +494,75 @@ describe('예약판 위 빠른 입력', () => {
       await userEvent.click(within(dialog).getByRole('button', { name: '날짜·시간·방 바꾸기' }));
 
       // 확인
-      expect(within(dialog).getByRole('button', { name: /^날짜 / })).toHaveFocus();
+      expect(within(dialog).getByRole('button', { name: '12월 7일 월요일' })).toHaveFocus();
+    });
+
+    it('PC에서 예약 넣기 버튼으로 열면 달력과 방·시간칸이 줄을 누르지 않아도 함께 보인다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+
+      // 실행
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+
+      // 확인
+      expect(within(dialog).getByRole('button', { name: '12월 8일 화요일' })).toBeInTheDocument();
+      expect(radio(dialog, '방', '관현악 A')).toBeChecked();
+      expect(within(dialog).getByRole('group', { name: '시간칸' })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /^날짜 / })).not.toBeInTheDocument();
+    });
+
+    it('PC 두 칸에서 달력 날짜를 누르면 창 이름의 날짜가 바뀌고 달력은 그대로 보인다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+
+      // 실행
+      await userEvent.click(within(dialog).getByRole('button', { name: '12월 8일 화요일' }));
+
+      // 확인
+      expect(dialog).toHaveAccessibleName('예약 넣기: 관현악 A · 12월 8일 (화)');
+      expect(within(dialog).getByRole('button', { name: '12월 8일 화요일' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('PC 두 칸에서 시간칸 15시, 17시를 차례로 누르면 15:00~18:00이 된다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+
+      // 실행
+      await userEvent.click(hourCell(dialog, '15:00'));
+      await userEvent.click(hourCell(dialog, '17:00'));
+
+      // 확인
+      expect(dialog).toHaveAccessibleDescription(/^15:00~18:00/);
+    });
+
+    it('PC 두 칸에서 방을 고르면 창 이름의 방이 바뀐다', async () => {
+      // 준비
+      useDesktopWidth();
+      useQuickServer();
+      renderAt('/admin');
+      const dialog = await openFromAddButton();
+      await within(dialog).findByText('1시간 · 12,000원');
+
+      // 실행
+      await userEvent.click(radio(dialog, '방', '피아노 1'));
+
+      // 확인
+      expect(dialog).toHaveAccessibleName('예약 넣기: 피아노 1 · 12월 7일 (월)');
+      expect(within(dialog).getByRole('group', { name: '시간칸' })).toBeInTheDocument();
     });
   });
 
