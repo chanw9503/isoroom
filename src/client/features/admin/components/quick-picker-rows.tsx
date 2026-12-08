@@ -1,18 +1,16 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
-import { addDays, type KstDate } from '@shared/time/kst';
+import type { KstDate } from '@shared/time/kst';
 
 import { DateCalendar } from '@client/shared/components/date-calendar';
-import { nextRange } from '@client/shared/lib/hour-range';
 import { dateLabel } from '@client/shared/lib/kst-format';
 
 import type { QuickDraft } from '../stores/quick-booking-store';
-import { pickedHourCells, type BoardCell } from '../utils/board';
-import type { ApprovalCell } from '../utils/inquiry';
-import { hourRangeLabel, QUICK_WINDOW_DAYS } from '../utils/quick';
-import { ApprovalHourGrid } from './approval-hour-grid';
+import type { BoardCell } from '../utils/board';
+import { hourRangeLabel, quickSelectableDates } from '../utils/quick';
 import { ChoiceChips } from './choice-chips';
 import { QuickFieldRow } from './quick-field-row';
+import { QuickHourPicker } from './quick-hour-picker';
 
 /** 예약 넣기 창에서 펼칠 수 있는 날짜·시간·방 줄 */
 export type QuickPickerRow = 'date' | 'time' | 'room';
@@ -36,7 +34,7 @@ export type QuickPickerRowsProps = {
   onChange: (next: Partial<QuickDraft>) => void;
 };
 
-/** 날짜·시간·방 줄 묶음. 줄을 누르면 그 자리에서 달력·시간칸·방 고르기가 펼쳐진다 */
+/** 날짜·시간·방 줄 묶음 (폰). 줄을 누르면 그 자리에서 달력·시간칸·방 고르기가 펼쳐진다. PC는 QuickPickerPanel */
 export function QuickPickerRows({
   draft,
   room,
@@ -51,42 +49,6 @@ export function QuickPickerRows({
   onChange,
 }: QuickPickerRowsProps) {
   const id = useId();
-  /** 시간칸을 펼친 뒤 첫 누름은 시작, 다음 누름은 끝 ("시작 칸, 끝 칸 순서로") */
-  const [isAwaitingStart, setIsAwaitingStart] = useState(true);
-  /** 시간칸을 누른 결과 안내 (사이에 찬 칸이 있어 다시 골랐을 때) */
-  const [hourNote, setHourNote] = useState<string | null>(null);
-  const hourCells = cells ? pickedHourCells(cells, draft) : [];
-
-  function toggle(row: QuickPickerRow) {
-    if (row === 'time' && openRow !== 'time') {
-      setIsAwaitingStart(true);
-      setHourNote(null);
-    }
-    onToggle(row);
-  }
-
-  function handleHourTap(cell: ApprovalCell) {
-    if (cell.state !== 'free') return;
-    const single = { from: cell.hour, to: cell.hour + 1 };
-    if (isAwaitingStart) {
-      onChange(single);
-      setIsAwaitingStart(false);
-      setHourNote(null);
-      return;
-    }
-    const open = new Set(hourCells.filter((c) => c.state === 'free').map((c) => c.hour));
-    const result = nextRange(draft, cell.hour, open);
-    if (result.blocked || !result.range) {
-      // 사이에 찬 칸이 있으면 누른 칸부터 다시 시작한다
-      onChange(single);
-      setHourNote(result.blocked ? '사이에 찬 시간이 있어 누른 칸부터 다시 골랐어요' : null);
-      return;
-    }
-    onChange(result.range);
-    setIsAwaitingStart(true);
-    setHourNote(null);
-  }
-
   return (
     <div className="border-t border-rule">
       <QuickFieldRow
@@ -94,13 +56,13 @@ export function QuickPickerRows({
         value={dateLabel(draft.date)}
         isOpen={openRow === 'date'}
         controls={`${id}-date`}
-        onToggle={() => toggle('date')}
+        onToggle={() => onToggle('date')}
         ref={rowRef('date')}
       />
       {openRow === 'date' && (
         <div id={`${id}-date`} className="border-b border-rule px-4 py-2">
           <DateCalendar
-            selectable={Array.from({ length: QUICK_WINDOW_DAYS }, (_, i) => addDays(firstDate, i))}
+            selectable={quickSelectableDates(firstDate)}
             selected={draft.date}
             onSelect={(next: KstDate) => {
               onChange({ date: next });
@@ -114,30 +76,13 @@ export function QuickPickerRows({
         value={hourRangeLabel(draft.from, draft.to)}
         isOpen={openRow === 'time'}
         controls={`${id}-time`}
-        onToggle={() => toggle('time')}
+        onToggle={() => onToggle('time')}
         ref={rowRef('time')}
       />
       {openRow === 'time' && (
         <div id={`${id}-time`} className="border-b border-rule px-4 py-3">
-          <ApprovalHourGrid
-            cells={hourCells}
-            isStale={isStale}
-            isCompact
-            describedBy={`${id}-time-hint`}
-            onTap={handleHourTap}
-          />
-          <div className="mt-2 flex items-center justify-between gap-3 text-caption text-ink-muted">
-            <p id={`${id}-time-hint`} aria-live="polite">
-              {hourNote ?? (isAwaitingStart ? '시작 칸을 눌러요' : '끝 칸을 눌러요')}
-            </p>
-            <span className="flex shrink-0 items-center gap-1">
-              <span
-                aria-hidden
-                className="size-3 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--color-rule)_0_2px,var(--color-surface)_2px_5px)]"
-              />
-              예약 있음
-            </span>
-          </div>
+          {/* 펼칠 때마다 새로 그려져 시작 칸부터 고른다 */}
+          <QuickHourPicker draft={draft} cells={cells} isStale={isStale} onChange={onChange} />
         </div>
       )}
       <QuickFieldRow
@@ -145,7 +90,7 @@ export function QuickPickerRows({
         value={room.name}
         isOpen={openRow === 'room'}
         controls={`${id}-room`}
-        onToggle={() => toggle('room')}
+        onToggle={() => onToggle('room')}
         ref={rowRef('room')}
       />
       {openRow === 'room' && (
