@@ -13,12 +13,20 @@ export function usePickedPhoto() {
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const latest = useRef(0);
 
-  // 화면을 떠날 때 열어 둔 사진을 닫는다
+  // 다른 사진으로 바뀌거나 화면을 떠날 때 열어 둔 사진을 닫는다
   useEffect(
     () => () => {
       if (picked?.photo) picked.photo.close();
     },
     [picked],
+  );
+
+  // 여는 중에 화면을 떠나면, 늦게 열린 사진은 받지 않고 바로 닫는다 (아래 key 비교)
+  useEffect(
+    () => () => {
+      latest.current += 1;
+    },
+    [],
   );
 
   function pick(file: File) {

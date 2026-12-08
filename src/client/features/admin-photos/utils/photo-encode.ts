@@ -5,7 +5,13 @@ import {
   type PhotoWidth,
 } from '@shared/constants/room-photos';
 
-import { cropRectOf, type CropPosition, type PhotoDimensions } from './photo-crop';
+import {
+  cropRectOf,
+  fitSizeOf,
+  type CropPosition,
+  type CropRect,
+  type PhotoDimensions,
+} from './photo-crop';
 
 /** 열어 둔 사진: 크기, 미리보기 주소. 다 쓰면 close()로 메모리를 돌려준다 */
 export type OpenedPhoto = PhotoDimensions & {
@@ -23,10 +29,20 @@ const JPEG_QUALITIES = [0.82, 0.72, 0.62] as const;
 
 /**
  * 고른 사진을 연다. 아이폰 세로 사진도 방향을 맞춰(EXIF) 실제 보이는 크기로 잰다.
+ * 큰 사진은 1920×1440을 자를 만큼으로 줄여 들고 있는다 (원본은 바로 돌려준다).
  * 브라우저 그리기 기능을 쓰므로 테스트(jsdom)에서는 흉내 낸다.
  */
 export async function openPhoto(file: File): Promise<OpenedPhoto> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const original = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const fit = fitSizeOf(original);
+  let bitmap = original;
+  if (fit.width < original.width) {
+    bitmap = await createImageBitmap(original, {
+      resizeWidth: fit.width,
+      resizeHeight: fit.height,
+      resizeQuality: 'high',
+    }).finally(() => original.close());
+  }
   const previewUrl = URL.createObjectURL(file);
   return {
     width: bitmap.width,
@@ -44,16 +60,27 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-/** 한 크기를 그려 상한 안의 파일로 만든다. WebP를 못 만드는 브라우저(옛 사파리)는 JPEG. 끝내 크면 null */
-async function encodeOne(canvas: HTMLCanvasElement, width: PhotoWidth): Promise<Blob | null> {
-  const probe = await toBlob(canvas, 'image/webp', WEBP_QUALITIES[0]);
-  const isWebp = probe?.type === 'image/webp';
-  const [type, qualities] = isWebp
-    ? (['image/webp', WEBP_QUALITIES] as const)
-    : (['image/jpeg', JPEG_QUALITIES] as const);
-  for (const quality of qualities) {
-    const blob =
-      quality === WEBP_QUALITIES[0] && isWebp ? probe : await toBlob(canvas, type, quality);
+type Format = { type: 'image/webp' | 'image/jpeg'; qualities: readonly number[] };
+
+/** WebP로 저장할 수 있는지 1×1로 한 번만 본다. 못 하는 브라우저(옛 사파리)는 PNG를 돌려준다 → JPEG */
+async function formatOf(): Promise<Format> {
+  const probe = document.createElement('canvas');
+  probe.width = 1;
+  probe.height = 1;
+  const blob = await toBlob(probe, 'image/webp', WEBP_QUALITIES[0]);
+  return blob?.type === 'image/webp'
+    ? { type: 'image/webp', qualities: WEBP_QUALITIES }
+    : { type: 'image/jpeg', qualities: JPEG_QUALITIES };
+}
+
+/** 한 크기를 상한 안의 파일로 만든다. 화질을 낮춰도 끝내 크면 null */
+async function encodeOne(
+  canvas: HTMLCanvasElement,
+  width: PhotoWidth,
+  format: Format,
+): Promise<Blob | null> {
+  for (const quality of format.qualities) {
+    const blob = await toBlob(canvas, format.type, quality);
     if (blob && blob.size <= PHOTO_MAX_BYTES[width]) return blob;
   }
   return null;
@@ -69,9 +96,24 @@ export async function encodePhotoSet(
 ): Promise<PhotoSet | null> {
   if (!photo.bitmap) return null;
   const rect = cropRectOf(photo, position);
-  const set: Partial<PhotoSet> = {};
-  // 큰 것부터 그린다 (캔버스 하나를 다시 쓴다)
+  const format = await formatOf();
+  // 큰 것부터 그린다 (캔버스 하나를 다시 쓰고, 끝나면 비워 메모리를 돌려준다. iOS 사파리는 늦게 돌려준다)
   const canvas = document.createElement('canvas');
+  try {
+    return await drawAll(canvas, photo.bitmap, rect, format);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function drawAll(
+  canvas: HTMLCanvasElement,
+  bitmap: ImageBitmap,
+  rect: CropRect,
+  format: Format,
+): Promise<PhotoSet | null> {
+  const set: Partial<PhotoSet> = {};
   for (const width of [...PHOTO_WIDTHS].reverse()) {
     canvas.width = width;
     canvas.height = photoHeightOf(width);
@@ -79,7 +121,7 @@ export async function encodePhotoSet(
     if (!context) return null;
     context.imageSmoothingQuality = 'high';
     context.drawImage(
-      photo.bitmap,
+      bitmap,
       rect.x,
       rect.y,
       rect.width,
@@ -89,7 +131,7 @@ export async function encodePhotoSet(
       canvas.width,
       canvas.height,
     );
-    const blob = await encodeOne(canvas, width);
+    const blob = await encodeOne(canvas, width, format);
     if (!blob) return null;
     set[width] = blob;
   }
