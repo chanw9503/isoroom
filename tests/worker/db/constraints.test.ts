@@ -1,5 +1,5 @@
 import { getDb } from '@worker/db/client';
-import { bookings, slots } from '@worker/db/schema';
+import { bookings, roomMedia, slots } from '@worker/db/schema';
 import { AppError } from '@worker/errors/app-error';
 import { mapDbError } from '@worker/repositories/map-db-error';
 import { env } from 'cloudflare:workers';
@@ -203,6 +203,54 @@ describe('예약 장부 제약', () => {
 
       // 확인
       expect(result).toEqual({ kind: 'inquiry-idempotency-replay' });
+    });
+
+    it('방 사진도 같은 사진 id가 다시 오면 "이미 있는 사진" 신호로 바뀐다', async () => {
+      // 준비
+      const db = getDb(env);
+      const studio = await insertStudio(db);
+      const room = await insertRoom(db, { studioId: studio.id });
+      const photo = {
+        id: crypto.randomUUID(),
+        studioId: studio.id,
+        roomId: room.id,
+        kind: 'photo' as const,
+        sortOrder: 0,
+        createdAt: 0,
+      };
+      await db.insert(roomMedia).values({ ...photo, r2Key: `rooms/${room.id}/a-1280.webp` });
+
+      // 실행
+      const result = await mappedFailure(() =>
+        db.insert(roomMedia).values({ ...photo, r2Key: `rooms/${room.id}/b-1280.webp` }),
+      );
+
+      // 확인
+      expect(result).toEqual({ kind: 'photo-id-replay' });
+    });
+
+    it('방 사진 파일 이름(r2_key)이 겹쳐도 "이미 있는 사진" 신호로 바뀐다', async () => {
+      // 준비
+      const db = getDb(env);
+      const studio = await insertStudio(db);
+      const room = await insertRoom(db, { studioId: studio.id });
+      const photo = {
+        studioId: studio.id,
+        roomId: room.id,
+        kind: 'photo' as const,
+        r2Key: `rooms/${room.id}/same-1280.webp`,
+        sortOrder: 0,
+        createdAt: 0,
+      };
+      await db.insert(roomMedia).values({ ...photo, id: crypto.randomUUID() });
+
+      // 실행
+      const result = await mappedFailure(() =>
+        db.insert(roomMedia).values({ ...photo, id: crypto.randomUUID() }),
+      );
+
+      // 확인
+      expect(result).toEqual({ kind: 'photo-id-replay' });
     });
   });
 

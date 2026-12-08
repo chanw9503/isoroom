@@ -22,3 +22,10 @@ export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.in
   }
   throw new AppError('VALIDATION', fields);
 }
+
+/** 요청 본문 JSON. 읽을 수 없으면 VALIDATION */
+export async function readJson(c: { req: { json(): Promise<unknown> } }): Promise<unknown> {
+  return c.req.json().catch(() => {
+    throw new AppError('VALIDATION');
+  });
+}

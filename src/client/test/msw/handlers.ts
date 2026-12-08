@@ -259,7 +259,7 @@ export const handlers = [
   http.get('/api/rooms/:roomId', ({ params }) => {
     const room = TEST_ROOMS.find((r) => r.id === params.roomId);
     return room
-      ? HttpResponse.json({ ...room, gltfUrl: null, scene3d: null })
+      ? HttpResponse.json({ ...room, gltfUrl: null, scene3d: null, photos: [] })
       : problem(404, 'NOT_FOUND');
   }),
   http.get('/api/availability', ({ request }) => {

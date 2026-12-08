@@ -8,8 +8,10 @@ import {
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
+import { findRoomPhotos } from '../repositories/room-media';
 import { findActiveRoom, findActiveRooms } from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
+import { toGuestPhotos } from './room-photos';
 
 type RoomRow = Awaited<ReturnType<typeof findActiveRooms>>[number];
 
@@ -55,7 +57,15 @@ function toScene3d(value: unknown): RoomScene | null {
 
 /** 방 하나. 없거나 다른 업체 방이거나 예약을 안 받으면 NOT_FOUND. */
 export async function getRoom(db: Db, studioId: string, roomId: string): Promise<RoomDetail> {
-  const room = await findActiveRoom(db, studioId, roomId);
+  const [room, photoRows] = await Promise.all([
+    findActiveRoom(db, studioId, roomId),
+    findRoomPhotos(db, studioId, roomId),
+  ]);
   if (!room) throw new AppError('NOT_FOUND');
-  return { ...toSummary(room), gltfUrl: room.gltfUrl, scene3d: toScene3d(room.scene3d) };
+  return {
+    ...toSummary(room),
+    gltfUrl: room.gltfUrl,
+    scene3d: toScene3d(room.scene3d),
+    photos: toGuestPhotos(photoRows, room.name),
+  };
 }
