@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cropAxisOf, cropRectOf, isTooSmall } from './photo-crop';
+import { cropAxisOf, cropRectOf, fitSizeOf, isTooSmall } from './photo-crop';
 
 describe('사진 4:3 자르기', () => {
   it('가로로 긴 사진은 좌우를 잘라 가운데 4:3을 남긴다', () => {
@@ -50,5 +50,18 @@ describe('사진 4:3 자르기', () => {
     expect(isTooSmall({ width: 1279, height: 959 })).toBe(true);
     // 세로 사진은 가로가 짧은 쪽: 가로 1000이면 잘라 낸 4:3은 1000×750
     expect(isTooSmall({ width: 1000, height: 3000 })).toBe(true);
+  });
+
+  it('큰 사진은 잘라 낸 4:3이 1920×1440이 되게 줄인 크기로 열어 둔다 (폰 메모리)', () => {
+    // 4800만 화소 가로 사진
+    expect(fitSizeOf({ width: 8064, height: 6048 })).toEqual({ width: 1920, height: 1440 });
+    // 세로 사진은 가로가 1920
+    expect(fitSizeOf({ width: 3024, height: 4032 })).toEqual({ width: 1920, height: 2560 });
+    // 가로로 긴 사진은 세로가 1440
+    expect(fitSizeOf({ width: 4000, height: 2250 })).toEqual({ width: 2560, height: 1440 });
+  });
+
+  it('이미 작은 사진은 크기를 그대로 둔다', () => {
+    expect(fitSizeOf({ width: 1600, height: 1200 })).toEqual({ width: 1600, height: 1200 });
   });
 });
