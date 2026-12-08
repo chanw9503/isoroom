@@ -140,6 +140,40 @@ describe('방 보기 그림 자리', () => {
       expect(screen.getByRole('img', { name: '피아노 1 전체 모습' })).toBeInTheDocument();
     });
 
+    it('사진과 3D를 바꿔도 포커스가 바꾸기 버튼에 남는다', async () => {
+      // 준비
+      pretendWebgl2();
+      const user = userEvent.setup();
+      render(<RoomVisual room={ROOM} photos={PHOTOS} />);
+
+      // 실행
+      await user.click(screen.getByRole('button', { name: '3D 배치' }));
+
+      // 확인
+      expect(screen.getByRole('button', { name: '사진' })).toHaveFocus();
+    });
+
+    it('3D를 불러오는 동안에는 "방 사진 준비 중" 대신 첫 사진을 보여 준다', async () => {
+      // 준비
+      pretendWebgl2();
+      const user = userEvent.setup();
+      render(<RoomVisual room={ROOM} photos={PHOTOS} />);
+
+      // 실행
+      await user.click(screen.getByRole('button', { name: '3D 배치' }));
+
+      // 확인
+      expect(screen.queryByText('방 사진 준비 중')).not.toBeInTheDocument();
+    });
+
+    it('장수가 바뀌면 화면 읽기 프로그램에 알린다', () => {
+      // 실행
+      render(<RoomVisual room={ROOM} photos={PHOTOS} />);
+
+      // 확인
+      expect(screen.getByText(/1 \/ 3/)).toHaveAttribute('aria-live', 'polite');
+    });
+
     it('3D 배치가 없는 방은 "3D 배치" 버튼이 없다', () => {
       // 실행
       render(<RoomVisual room={{ ...ROOM, scene3d: null }} photos={PHOTOS} />);

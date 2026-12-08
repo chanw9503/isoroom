@@ -62,4 +62,33 @@ describe('public 사진', () => {
     expect(files.length).toBeGreaterThan(0);
     expect(tooBig).toEqual([]);
   });
+
+  it('방 사진은 이름에 적은 가로 크기이고 4:3이다', () => {
+    // 준비
+    const files = globSync('public/images/rooms/**/*.webp', { cwd: ROOT });
+
+    // 실행
+    const wrong = files.filter((file) => {
+      const width = Number(/-(\d+)\.webp$/.exec(file)?.[1]);
+      const size = webpSize(readFileSync(join(ROOT, file)));
+      return size.width !== width || size.height * 4 !== size.width * 3;
+    });
+
+    // 확인
+    expect(files.length).toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
 });
+
+/** WebP 머리(VP8 · VP8L · VP8X)에서 가로·세로 픽셀을 읽는다 */
+function webpSize(bytes: Buffer) {
+  const chunk = bytes.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') {
+    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+  if (chunk === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+}
