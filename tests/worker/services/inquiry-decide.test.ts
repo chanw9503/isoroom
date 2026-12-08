@@ -53,6 +53,28 @@ async function stateOf(inquiryId: string, roomId: string) {
 }
 
 describe('아트홀 문의 승인', () => {
+  it('문의한 손님 계정이 승인으로 생긴 예약에도 이어진다', async () => {
+    // 준비: 손님 계정 한 줄 (시각은 UTC 밀리초)
+    const { db, studio, hall } = await setup();
+    await env.DB.prepare(
+      'INSERT INTO users (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, 0, 0)',
+    )
+      .bind('customer-approve', '', 'approve@example.com')
+      .run();
+    const inquiry = await insertInquiry(db, {
+      studioId: studio.id,
+      roomId: hall.id,
+      customerId: 'customer-approve',
+    });
+
+    // 실행
+    await approveInquiry(db, clock, approve(studio.id, inquiry.id));
+
+    // 확인
+    const after = await stateOf(inquiry.id, hall.id);
+    expect(after.bookings[0]?.customerId).toBe('customer-approve');
+  });
+
   it('승인하면 문의가 승인되고, 사장님이 정한 금액의 입금 대기 예약과 정리 칸이 잡히고, 입금 안내 메일이 기록된다', async () => {
     // 준비
     const { db, studio, hall, inquiry } = await setup();
