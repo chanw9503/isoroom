@@ -5,7 +5,7 @@ import type {
   QuickBookingBody,
 } from '@shared/schemas/admin';
 
-import { api, parseResponse } from '@client/api/api-client';
+import { api, jsonInit, parseResponse } from '@client/api/api-client';
 
 /** 입금 확인: 입금 대기 → 확정. 기한이 지났으면 서버가 INVALID_STATE */
 export function confirmBooking(id: string) {
@@ -36,11 +36,4 @@ export function rejectInquiry(id: string, reason: string) {
   return parseResponse<{ inquiryId: string; status: 'rejected' }>(
     api.api.admin.inquiries[':id'].reject.$post({ param: { id } }, jsonInit({ reason })),
   );
-}
-
-/** 주소에 :id가 있는 라우트는 본문 타입이 없어(서버가 parseInput으로 직접 검사) 본문을 init으로 보낸다 */
-function jsonInit(body: unknown) {
-  return {
-    init: { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } },
-  };
 }

@@ -73,7 +73,7 @@ describe('사장님 화면', () => {
   });
 
   describe('메뉴와 예약 넣기 버튼', () => {
-    it('폰 메뉴에는 예약 · 입금 대기 · 아트홀 세 개만 있고 "빠른 입력"은 없다', async () => {
+    it('폰 메뉴에는 예약 · 입금 대기 · 아트홀 · 사진 네 개만 있고 "빠른 입력"은 없다', async () => {
       // 실행
       renderAt('/admin');
 
@@ -83,7 +83,7 @@ describe('사장님 화면', () => {
         within(nav)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual(['예약', '입금 대기', '아트홀']);
+      ).toEqual(['예약', '입금 대기', '아트홀', '사진']);
       expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
     });
 

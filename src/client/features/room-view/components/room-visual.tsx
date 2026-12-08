@@ -11,7 +11,7 @@ import {
   PHOTO_SIZE,
   PHOTO_SIZES,
   photoSrcSet,
-  roomPhotos,
+  displayPhotos,
   type RoomPhoto,
 } from '../utils/room-photos';
 import { PhotoPlaceholder } from './photo-placeholder';
@@ -40,7 +40,7 @@ export function RoomVisual(props: RoomVisualProps) {
 
 function RoomVisualView({
   room,
-  photos = roomPhotos(room.id),
+  photos = displayPhotos(room),
   overlay,
   isOccupied,
   className,
