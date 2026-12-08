@@ -169,7 +169,10 @@ describe('사장님 화면', () => {
       expect(within(board).getByRole('columnheader', { name: '21:00' })).toBeInTheDocument();
     });
 
-    it('예약 막대에 이름과, 입금 대기면 남은 시간, 확정이면 시간과 출처가 보인다', async () => {
+    it('PC 예약 막대에 이름과, 입금 대기면 남은 시간, 확정이면 시간과 출처가 보인다', async () => {
+      // 준비
+      useDesktopWidth();
+
       // 실행
       renderAt('/admin');
 
@@ -179,6 +182,16 @@ describe('사장님 화면', () => {
       expect(within(pending).getByText('3시간 35분 남음 · 18:30까지')).toBeInTheDocument();
       const confirmed = screen.getByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
       expect(within(confirmed).getByText('10:00~12:00 · 네이버')).toBeInTheDocument();
+    });
+
+    it('폰 예약 막대는 칸 위치가 시간을 알리므로 확정이면 출처만 보인다', async () => {
+      // 실행
+      renderAt('/admin');
+
+      // 확인
+      const confirmed = await screen.findByRole('button', { name: /^관현악 A 10:00~12:00 박서연/ });
+      expect(within(confirmed).getByText('네이버')).toBeInTheDocument();
+      expect(within(confirmed).queryByText(/10:00~12:00/)).not.toBeInTheDocument();
     });
 
     it('그날 예약 수, 입금 대기 수와 가장 급한 남은 시간, 지금 넣을 수 있는 방 수가 한 줄로 보인다', async () => {
