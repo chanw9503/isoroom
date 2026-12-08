@@ -8,6 +8,7 @@ import { adminBookings } from './routes/admin-bookings';
 import { adminInquiries } from './routes/admin-inquiries';
 import { adminRoomPhotos } from './routes/admin-room-photos';
 import { adminSession } from './routes/admin-session';
+import { devMails } from './routes/dev-mails';
 import { publicAvailability } from './routes/public-availability';
 import { publicBookings } from './routes/public-bookings';
 import { publicInquiries } from './routes/public-inquiries';
@@ -33,6 +34,8 @@ export const app = createBaseApp()
   .route('/', publicBookings)
   .route('/', publicInquiries)
   .route('/', publicTelemetry)
+  // 로컬 개발 전용 (MAIL_CHANNEL=local + localhost가 아니면 404)
+  .route('/', devMails)
   // 사장님 API: 인증을 먼저 통과해야 한다 (기본은 거부)
   .use('/admin/*', adminAuth)
   .route('/', adminSession)

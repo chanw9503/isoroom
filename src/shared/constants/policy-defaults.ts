@@ -21,4 +21,6 @@ export const POLICY = {
   hallCleanupHours: 1,
   /** 아트홀 승인 마감: 시작 1시간 전부터 승인 불가 (ADR 0027). 입금할 시간이 30분 이상 남는다 */
   hallApprovalCutoffMinutes: 60,
+  /** 이메일 로그인 코드: 5분 동안만, 한 번만 쓸 수 있다 (ADR 38) */
+  loginCodeMinutes: 5,
 } as const;

@@ -25,6 +25,8 @@ export const ERROR_DEFINITIONS = {
   PHOTO_LIMIT: { status: 422 },
   /** 요청 과다 */
   RATE_LIMITED: { status: 429 },
+  /** 메일 보내기 실패. 로그에만 쓰고 손님 응답으로는 보내지 않는다 (메일 실패가 요청을 실패시키지 않음) */
+  MAIL_FAILED: { status: 502 },
   /** 예상 못 한 에러 전부 */
   INTERNAL: { status: 500 },
 } as const satisfies Record<string, { status: number }>;

@@ -4,17 +4,13 @@ import { verifyWithJwks } from 'hono/jwt';
 
 import type { AppEnv } from '../env';
 import { AppError } from '../errors/app-error';
+import { isLocalRequest } from '../lib/local-request';
 
 /** 로컬 개발에서 인증을 건너뛸 때 쓰는 사장님 이메일 (장부 기록에 남는다) */
 const LOCAL_OWNER_EMAIL = 'local-owner@localhost';
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** 공개 키 목록을 Cloudflare 가장자리에 잠깐 보관해 요청마다 받지 않게 한다 (초) */
 const JWKS_CACHE_SECONDS = 300;
-
-function isLocalRequest(url: string): boolean {
-  return LOCAL_HOSTS.has(new URL(url).hostname);
-}
 
 /** 플랫폼이 넘겨 준 Access 신원 창구. 실행 맥락이 없는 호출(테스트의 app.request 등)에서는 없다 */
 function accessContextOf(c: Context<AppEnv>): CloudflareAccessContext | undefined {

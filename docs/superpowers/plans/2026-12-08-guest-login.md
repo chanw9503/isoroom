@@ -38,10 +38,10 @@ Node에서 Better Auth 1.7.30 이메일 코드 흐름을 300번 재 봤다 (ADR 
 
 ## 메일 (PR 1)
 
-- `src/worker/notifier/`: `sendMail({ to, template, data })` 하나. 채널은 설정값으로 고른다.
+- `src/worker/notify/` (서버 규칙의 notifier → email-channel): `sendMail({ to, template, data })` 하나. 채널은 설정값으로 고른다.
   - `resend`: Resend API를 `fetch`로 부른다 (SDK 없이. 묶음 크기를 아끼고 테스트에서 fetch를 가로챈다).
   - `local`: 보내지 않고 이 isolate 메모리에 마지막 메일 몇 개를 둔다.
-- 문구 템플릿은 `src/worker/notifier/templates/`. 첫 템플릿은 `login-code`(제목 "[아이소룸] 로그인 코드 123456", 본문에 코드·5분 안내·"요청하지 않았다면 무시").
+- 문구 템플릿은 `src/worker/notify/templates/`. 첫 템플릿은 `login-code`(제목 "[아이소룸] 로그인 코드 123456", 본문에 코드·5분 안내·"요청하지 않았다면 무시").
 - 로컬 메일함: `GET /api/dev/mails` (`MAIL_CHANNEL=local` + localhost 요청일 때만, 아니면 404). 사장님 화면 로컬 우회(`ADMIN_AUTH_BYPASS`)와 같은 검사.
 - 실패하면 로그에 에러 코드 `MAIL_FAILED`(새 코드)와 템플릿 이름만. 받는 주소·코드·Resend 응답 본문은 남기지 않는다.
 
