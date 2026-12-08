@@ -322,7 +322,7 @@ export function InquiryApproveForm({
         >
           {block ? block.summary : depositPreview}
         </p>
-        <div className="flex items-center gap-2.5 lg:flex-row-reverse lg:justify-end">
+        <div className="flex flex-row-reverse items-center gap-2.5 lg:flex-row">
           <Button
             className="h-cta flex-1 lg:h-control lg:flex-none lg:px-6"
             disabled={!canApprove}
