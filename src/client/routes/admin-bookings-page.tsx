@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, CirclePlus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 
 import { toast } from 'sonner';
 
@@ -10,6 +10,7 @@ import { addDays, isValidKstDate, todayOf, type KstDate } from '@shared/time/kst
 import { roomQueries } from '../api/queries/room-queries';
 import { Button, buttonVariants } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
+import { AddBookingFab } from '../features/admin/components/add-booking-fab';
 import { AdminDayBoard } from '../features/admin/components/admin-day-board';
 import { AdminWeekBoard } from '../features/admin/components/admin-week-board';
 import { BoardViewToggle } from '../features/admin/components/board-view-toggle';
@@ -91,7 +92,7 @@ export function AdminBookingsPage() {
 
   return (
     <>
-      <main className="flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 pb-6 lg:px-6 lg:pt-5">
+      <main className="flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 pb-24 lg:px-6 lg:pt-5 lg:pb-6">
         <div className="flex flex-wrap items-center gap-1.5 lg:gap-2.5">
           <h1 className="sr-only text-page-title font-bold lg:not-sr-only lg:mr-2 lg:text-section">
             예약
@@ -132,14 +133,12 @@ export function AdminBookingsPage() {
             </Button>
           )}
           <BoardViewToggle isWeek={isWeek} onChange={setView} />
-          <Button
-            size="sm"
-            className="ml-auto hidden lg:inline-flex lg:h-9"
-            onClick={() => openQuick()}
-          >
-            <CirclePlus aria-hidden className="size-4.5" />
-            빠른 입력
-          </Button>
+          {isDesktop && (
+            <Button size="sm" className="ml-auto h-9" onClick={() => openQuick()}>
+              <Plus aria-hidden className="size-4.5" />
+              예약 넣기
+            </Button>
+          )}
         </div>
         {!isWeek && rows && (
           <BoardSummary
@@ -197,6 +196,7 @@ export function AdminBookingsPage() {
         ) : (
           <p className="py-10 text-center text-sub text-ink-muted">불러오는 중…</p>
         )}
+        {!isDesktop && <AddBookingFab onClick={() => openQuick()} />}
       </main>
       {isDesktop && selectedId && (
         <aside className="sticky top-0 flex h-dvh w-90 shrink-0 flex-col overflow-y-auto border-l border-rule">

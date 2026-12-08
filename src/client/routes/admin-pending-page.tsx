@@ -6,10 +6,13 @@ import type { AdminBooking } from '@shared/schemas/admin';
 
 import { Button } from '../shared/ui/button';
 import { adminQueries } from '../features/admin/api/admin-queries';
+import { AddBookingFab } from '../features/admin/components/add-booking-fab';
 import { BookingActionDialog } from '../features/admin/components/booking-action-dialog';
 import { PendingList } from '../features/admin/components/pending-list';
+import { useQuickBookingStore } from '../features/admin/stores/quick-booking-store';
 import { filterPending, livePending } from '../features/admin/utils/pending';
 import { useClock } from '../shared/hooks/use-clock';
+import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 import { useNow } from '../shared/hooks/use-now';
 
 const SEARCH_LABEL = '이름 또는 연락처 끝 4자리';
@@ -19,8 +22,10 @@ const SEARCH_LABEL = '이름 또는 연락처 끝 4자리';
  * 남은 시간은 1분마다 줄고, 기한이 지난 건은 서버에 다시 묻기 전에도 목록에서 뺀다.
  */
 export function AdminPendingPage() {
+  const isDesktop = useIsDesktop();
   const clock = useClock();
   const now = useNow();
+  const openQuick = useQuickBookingStore((s) => s.open);
   const list = useQuery(adminQueries.pending());
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<AdminBooking | null>(null);
@@ -29,7 +34,7 @@ export function AdminPendingPage() {
   const shown = filterPending(live, query);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col lg:px-6">
+    <main className="flex min-w-0 flex-1 flex-col pb-24 lg:px-6 lg:pb-0">
       <header className="flex flex-col gap-3 px-5 pt-8 pb-4 lg:flex-row lg:items-center lg:px-2 lg:pt-5.5">
         <div className="lg:flex lg:flex-1 lg:items-baseline lg:gap-3">
           <h1 className="text-page-title font-bold">입금 대기</h1>
@@ -70,6 +75,7 @@ export function AdminPendingPage() {
       )}
 
       <BookingActionDialog booking={target} kind="confirm" onClose={() => setTarget(null)} />
+      {!isDesktop && <AddBookingFab onClick={() => openQuick()} />}
     </main>
   );
 }
