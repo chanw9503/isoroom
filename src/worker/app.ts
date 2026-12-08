@@ -6,10 +6,12 @@ import { adminAuth } from './middleware/admin-auth';
 import { requestId } from './middleware/request-id';
 import { adminBookings } from './routes/admin-bookings';
 import { adminInquiries } from './routes/admin-inquiries';
+import { adminRoomPhotos } from './routes/admin-room-photos';
 import { adminSession } from './routes/admin-session';
 import { publicAvailability } from './routes/public-availability';
 import { publicBookings } from './routes/public-bookings';
 import { publicInquiries } from './routes/public-inquiries';
+import { publicMedia } from './routes/public-media';
 import { publicRooms } from './routes/public-rooms';
 import { publicTelemetry } from './routes/public-telemetry';
 
@@ -35,6 +37,10 @@ export const app = createBaseApp()
   .use('/admin/*', adminAuth)
   .route('/', adminSession)
   .route('/', adminBookings)
-  .route('/', adminInquiries);
+  .route('/', adminInquiries)
+  .route('/', adminRoomPhotos);
 
 export type AppType = typeof app;
+
+/** 방 사진 파일 (/media/*). API와 주소가 달라 따로 둔다 (index.ts가 경로로 나눔) */
+export const mediaApp = createBaseApp().route('/', publicMedia);

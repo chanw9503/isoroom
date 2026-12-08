@@ -21,6 +21,8 @@ export const ERROR_DEFINITIONS = {
   IDEMPOTENCY_MISMATCH: { status: 409 },
   /** 형식은 맞지만 정책 위반 (마감 지남 등) */
   BOOKING_CLOSED: { status: 422 },
+  /** 방 사진이 이미 최대 장수 (MAX_PHOTOS_PER_ROOM) */
+  PHOTO_LIMIT: { status: 422 },
   /** 요청 과다 */
   RATE_LIMITED: { status: 429 },
   /** 예상 못 한 에러 전부 */
