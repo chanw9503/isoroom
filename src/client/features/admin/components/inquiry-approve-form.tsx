@@ -268,7 +268,7 @@ export function InquiryApproveForm({
         </p>
       </div>
 
-      <div className="sticky bottom-[calc(74px+env(safe-area-inset-bottom))] mt-auto flex flex-col gap-3 border-t border-rule bg-card px-5 pt-3 pb-4 lg:static lg:border-0 lg:px-0 lg:pt-2">
+      <div className="sticky bottom-[calc(var(--spacing-admin-tab)+env(safe-area-inset-bottom))] mt-auto flex flex-col gap-3 border-t border-rule bg-card px-5 pt-3 pb-4 lg:static lg:border-0 lg:px-0 lg:pt-2">
         <div className="text-small text-ink-sub">
           <b aria-live="polite" className="block text-body text-ink">
             {inquiry.roomName} · {dateLabel(date)}{' '}

@@ -17,7 +17,7 @@ export function AddBookingFab({ onClick }: AddBookingFabProps) {
       type="button"
       aria-label="예약 넣기"
       onClick={onClick}
-      className="fixed right-4 bottom-[calc(74px+16px+env(safe-area-inset-bottom))] z-(--z-bar) flex size-14 items-center justify-center rounded-full bg-ink text-on-ink shadow-lg transition-transform duration-(--duration-press) ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="fixed right-4 bottom-[calc(var(--spacing-admin-tab)+16px+env(safe-area-inset-bottom))] z-(--z-bar) flex size-14 items-center justify-center rounded-full bg-ink text-on-ink shadow-lg transition-transform duration-(--duration-press) ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       <Plus aria-hidden className="size-6" strokeWidth={2.5} />
     </button>

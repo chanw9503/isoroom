@@ -86,6 +86,7 @@
   --spacing-control-dense: 40px;
   --spacing-time-row: 46px; /* 하루 시간표 한 시간 */
   --spacing-day: 40px; /* 주간 날짜 동그라미 */
+  --spacing-admin-tab: 74px; /* 관리자 폰 아래 메뉴 (안전 영역 제외) */
 
   /* 모서리: 역할마다 다르다 */
   --radius-sm: 8px; /* 작은 배지 */

@@ -17,12 +17,12 @@ const TAB_CLASS =
 export function AdminShellMobile({ counts, children }: AdminShellMobileProps) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="flex flex-1 flex-col pb-[calc(74px+env(safe-area-inset-bottom))]">
+      <div className="flex flex-1 flex-col pb-[calc(var(--spacing-admin-tab)+env(safe-area-inset-bottom))]">
         {children}
       </div>
       <nav
         aria-label="사장님 메뉴"
-        className="fixed inset-x-0 bottom-0 z-(--z-bar) flex h-[calc(74px+env(safe-area-inset-bottom))] border-t border-rule bg-card pb-[calc(12px+env(safe-area-inset-bottom))]"
+        className="fixed inset-x-0 bottom-0 z-(--z-bar) flex h-[calc(var(--spacing-admin-tab)+env(safe-area-inset-bottom))] border-t border-rule bg-card pb-[calc(12px+env(safe-area-inset-bottom))]"
       >
         {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
           <Link
