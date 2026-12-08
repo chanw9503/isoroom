@@ -19,7 +19,7 @@ export const ERROR_MESSAGES = {
   IDEMPOTENCY_MISMATCH: '이미 처리된 신청이에요. 새로 고침해 주세요.',
   BOOKING_CLOSED: '지금은 예약할 수 없는 시간이에요.',
   PHOTO_LIMIT: `사진은 방마다 ${MAX_PHOTOS_PER_ROOM}장까지예요. 지운 뒤 올려 주세요.`,
-  LOGIN_CODE_INVALID: '코드가 맞지 않아요. 메일의 6자리를 다시 확인해 주세요.',
+  LOGIN_CODE_INVALID: '코드가 맞지 않아요. 계속 안 되면 코드를 다시 받아 주세요.',
   LOGIN_CODE_EXPIRED: '코드를 다시 받아 주세요.',
   RATE_LIMITED: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
   MAIL_FAILED: '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',

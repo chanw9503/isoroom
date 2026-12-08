@@ -29,7 +29,7 @@ export async function findBookingsOf(db: Db, studioId: string, customerId: strin
   return db
     .select({ booking: bookings, roomName: rooms.name })
     .from(bookings)
-    .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+    .innerJoin(rooms, and(eq(rooms.id, bookings.roomId), eq(rooms.studioId, studioId)))
     .where(and(eq(bookings.studioId, studioId), eq(bookings.customerId, customerId)))
     .orderBy(desc(bookings.date), desc(bookings.startHour));
 }

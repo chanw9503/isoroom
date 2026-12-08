@@ -22,7 +22,8 @@ export type AuthOptions = {
 /**
  * 손님 로그인 (Better Auth, 이메일 6자리 코드, ADR 38). 요청마다 env로 만든다.
  * - 비밀번호 로그인은 켜지 않는다. 처음 온 이메일은 코드를 맞게 적을 때 계정이 생긴다.
- * - 코드는 해시로 저장하고, 5분·한 번·3번까지. 코드 받기는 같은 곳(IP)에서 1분에 3번, 적기는 9번 (D1에 셈).
+ * - 코드는 해시로 저장하고, 5분·한 번·3번까지. 같은 곳(IP)에서 1분에 코드 받기 10번, 적기 9번 (D1에 셈).
+ *   같은 이메일로 받기 1분 3번은 routes/auth.ts가 따로 센다.
  * - Better Auth 로그는 끈다 (절대 규칙 7). 세션에 IP·브라우저 정보를 남기지 않는다.
  */
 export function createAuth(env: AppEnv['Bindings'], { origin, requestId, waitUntil }: AuthOptions) {
@@ -63,7 +64,7 @@ export function createAuth(env: AppEnv['Bindings'], { origin, requestId, waitUnt
         expiresIn: POLICY.loginCodeMinutes * 60,
         allowedAttempts: POLICY.loginCodeAttempts,
         storeOTP: 'hashed',
-        rateLimit: { window: 60, max: POLICY.loginCodeRequestsPerMinute },
+        rateLimit: { window: 60, max: POLICY.loginCodeRequestsPerIpPerMinute },
         async sendVerificationOTP({ email, otp }) {
           const sending = sendMail(env, loginCodeMail(email, otp), { requestId });
           if (waitUntil) waitUntil(sending);

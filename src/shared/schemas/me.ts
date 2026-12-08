@@ -10,9 +10,9 @@ export const meSchema = z.object({
 
 export type Me = z.infer<typeof meSchema>;
 
-/** 내 예약 목록 (GET /api/me/bookings). 날짜가 늦은 것부터 */
+/** 내 예약 목록 (GET /api/me/bookings). 날짜가 늦은 것부터. token은 확인 링크(/b/<code>#t=<token>)용 */
 export const myBookingsSchema = z.object({
-  bookings: z.array(bookingPublicSchema.extend({ roomName: z.string() })),
+  bookings: z.array(bookingPublicSchema.extend({ roomName: z.string(), token: z.string() })),
 });
 
 export type MyBookings = z.infer<typeof myBookingsSchema>;
