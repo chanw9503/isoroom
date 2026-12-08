@@ -27,11 +27,11 @@ export function AdminShellDesktop({ studioName, email, counts, children }: Admin
           <div className="text-section font-bold">{studioName}</div>
           <div className="text-caption text-ink-muted">사장님 화면</div>
         </div>
-        {ADMIN_NAV.map(({ to, longLabel, icon: Icon }) => (
+        {ADMIN_NAV.map(({ to, longLabel, icon: Icon, matchesChildren }) => (
           <Link
             key={to}
             to={to}
-            activeOptions={{ exact: true, includeSearch: false }}
+            activeOptions={{ exact: !matchesChildren, includeSearch: false }}
             className={`${ITEM_CLASS} data-[status=active]:bg-surface data-[status=active]:font-bold`}
           >
             <Icon aria-hidden className="size-5" />

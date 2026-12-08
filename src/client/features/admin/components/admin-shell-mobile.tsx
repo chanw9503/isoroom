@@ -13,7 +13,7 @@ export type AdminShellMobileProps = {
 const TAB_CLASS =
   'flex flex-1 flex-col items-center justify-center gap-0.5 text-caption font-medium text-ink-muted';
 
-/** 폰 사장님 틀: 내용 + 아래 탭 3개. 배치만 한다. */
+/** 폰 사장님 틀: 내용 + 아래 탭 4개. 배치만 한다. */
 export function AdminShellMobile({ counts, children }: AdminShellMobileProps) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -24,11 +24,11 @@ export function AdminShellMobile({ counts, children }: AdminShellMobileProps) {
         aria-label="사장님 메뉴"
         className="fixed inset-x-0 bottom-0 z-(--z-bar) flex h-[calc(var(--spacing-admin-tab)+env(safe-area-inset-bottom))] border-t border-rule bg-card pb-[calc(12px+env(safe-area-inset-bottom))]"
       >
-        {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
+        {ADMIN_NAV.map(({ to, label, icon: Icon, matchesChildren }) => (
           <Link
             key={to}
             to={to}
-            activeOptions={{ exact: true, includeSearch: false }}
+            activeOptions={{ exact: !matchesChildren, includeSearch: false }}
             className={`${TAB_CLASS} data-[status=active]:font-bold data-[status=active]:text-ink`}
           >
             <span className="relative">
