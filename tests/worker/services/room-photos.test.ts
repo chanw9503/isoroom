@@ -127,6 +127,60 @@ describe('방 사진', () => {
       );
     });
 
+    it('같은 id가 동시에 두 번 와도 장부 한 줄과 파일 세 벌이 남는다', async () => {
+      // 준비
+      const s = await setup();
+      const id = crypto.randomUUID();
+
+      // 실행
+      const [a, b] = await Promise.all([upload(s, { id }), upload(s, { id })]);
+
+      // 확인
+      expect(a).toEqual(b);
+      expect(await listRoomPhotos(s.db, { studioId: s.studio.id, roomId: s.room.id })).toHaveLength(
+        1,
+      );
+      expect(await storedKeys(s.room.id)).toHaveLength(3);
+    });
+
+    it('8장째가 같은 id로 동시에 두 번 와도 PHOTO_LIMIT 없이 그 사진을 돌려주고 파일이 남는다', async () => {
+      // 준비
+      const s = await setup();
+      for (let i = 0; i < MAX_PHOTOS_PER_ROOM - 1; i += 1) await upload(s);
+      const id = crypto.randomUUID();
+
+      // 실행
+      const [a, b] = await Promise.all([upload(s, { id }), upload(s, { id })]);
+
+      // 확인
+      expect(a).toEqual(b);
+      expect((await storedKeys(s.room.id)).filter((k) => k.includes(id))).toHaveLength(3);
+    });
+
+    it('다른 방에 이미 쓴 id면 VALIDATION', async () => {
+      // 준비
+      const s = await setup();
+      const photo = await upload(s);
+      const otherRoom = await insertRoom(s.db, { studioId: s.studio.id });
+
+      // 실행·확인
+      await expect(upload({ ...s, room: otherRoom }, { id: photo.id })).rejects.toMatchObject({
+        code: 'VALIDATION',
+        fields: { id: 'VALIDATION' },
+      });
+      expect(await storedKeys(otherRoom.id)).toEqual([]);
+    });
+
+    it('장부 쓰기 실패 뒤 파일 지우기까지 실패해도 원래 이유(INTERNAL)를 알린다', async () => {
+      // 준비
+      const s = await setup();
+      vi.spyOn(s.db, 'run').mockRejectedValue(new Error('D1_ERROR: storage unavailable'));
+      vi.spyOn(env.MEDIA, 'delete').mockRejectedValue(new Error('R2 unavailable'));
+
+      // 실행·확인
+      await expect(upload(s)).rejects.toMatchObject({ name: 'AppError', code: 'INTERNAL' });
+    });
+
     it('형식이 WebP·JPEG가 아니면 VALIDATION이고 아무것도 저장하지 않는다', async () => {
       // 준비
       const s = await setup();
