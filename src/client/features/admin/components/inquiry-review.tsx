@@ -23,15 +23,13 @@ export type InquiryReviewProps = {
   onRejected: () => void;
 };
 
-/** 상태 표시는 눌리는 버튼처럼 보이지 않게 테두리 없는 알약으로 */
-const STATUS_CLASS: Record<Exclude<AdminInquiry['status'], 'open'>, string> = {
-  approved: 'bg-surface text-status-open-ink',
-  rejected: 'bg-status-busy-bg text-status-busy-ink',
-};
-
-const STATUS_LABEL: Record<Exclude<AdminInquiry['status'], 'open'>, string> = {
-  approved: '승인함',
-  rejected: '거절함',
+/** 결정한 문의의 상태 알약. 눌리는 버튼처럼 보이지 않게 테두리 없이 */
+const DECIDED_PILL: Record<
+  Exclude<AdminInquiry['status'], 'open'>,
+  { label: string; className: string }
+> = {
+  approved: { label: '승인함', className: 'bg-surface text-status-open-ink' },
+  rejected: { label: '거절함', className: 'bg-status-busy-bg text-status-busy-ink' },
 };
 
 /**
@@ -89,10 +87,10 @@ export function InquiryReview({
           <span
             className={cn(
               'inline-flex items-center rounded-full px-2.5 py-1 text-small font-semibold',
-              STATUS_CLASS[inquiry.status],
+              DECIDED_PILL[inquiry.status].className,
             )}
           >
-            {STATUS_LABEL[inquiry.status]}
+            {DECIDED_PILL[inquiry.status].label}
           </span>
         )}
         {inquiry.phone && (
