@@ -38,7 +38,7 @@ export function BookingAgreements({ agreements, privacySummary }: BookingAgreeme
   return (
     <fieldset ref={groupRef} className="m-0 flex flex-col border-0 p-0">
       <legend className="sr-only">예약 전 확인</legend>
-      <CheckRow id={`${baseId}-all`} isChecked={isComplete} onChange={toggleAll} isStrong>
+      <CheckRow id={`${baseId}-all`} isChecked={isComplete} onChange={toggleAll} variant="all">
         전체 동의
       </CheckRow>
       <hr className="m-0 my-1 border-rule" />
@@ -51,7 +51,7 @@ export function BookingAgreements({ agreements, privacySummary }: BookingAgreeme
               id={`${baseId}-${key}`}
               isChecked={checked.has(key)}
               onChange={() => toggle(key)}
-              isItem
+              variant="item"
               errorId={isMissing ? errorId : undefined}
             >
               <span className="mr-1.5 text-caption font-semibold text-ink-sub">필수</span>
@@ -89,16 +89,15 @@ function CheckRow({
   id,
   isChecked,
   onChange,
-  isStrong = false,
-  isItem = false,
+  variant,
   errorId,
   children,
 }: {
   id: string;
   isChecked: boolean;
   onChange: () => void;
-  isStrong?: boolean;
-  isItem?: boolean;
+  /** all: 전체 동의(굵게), item: 필수 항목 하나(빈 칸 포커스 대상) */
+  variant: 'all' | 'item';
   /** 빠진 항목이면 오류 문구 id */
   errorId?: string;
   children: ReactNode;
@@ -108,7 +107,7 @@ function CheckRow({
       htmlFor={id}
       className={cn(
         'flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 text-sub',
-        isStrong && 'font-bold',
+        variant === 'all' && 'font-bold',
       )}
     >
       <input
@@ -116,7 +115,7 @@ function CheckRow({
         type="checkbox"
         checked={isChecked}
         onChange={onChange}
-        data-item={isItem ? '' : undefined}
+        data-item={variant === 'item' ? '' : undefined}
         aria-invalid={errorId ? true : undefined}
         aria-describedby={errorId}
         className="size-5.5 shrink-0 accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"

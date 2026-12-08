@@ -5,6 +5,7 @@ import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
 import { Button } from '@client/shared/ui/button';
+import { RETENTION_PERIOD } from '@client/shared/lib/business-info';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
 import { useAgreements } from '../hooks/use-agreements';
@@ -42,7 +43,6 @@ const EMPTY: InquiryFields = {
 const INQUIRY_AGREEMENTS = ['age', 'privacy'] as const;
 
 /** 아트홀 문의 (시안 3-1): 고른 시간 요약 → 목적·인원·장비 → 이름·연락처·이메일 → 보내기 */
-
 export function InquiryForm({
   room,
   date,
@@ -65,12 +65,7 @@ export function InquiryForm({
   }
 
   // 입력칸 검사와 동의 확인을 함께 한다. 둘 다 통과해야 보낸다
-  const submit = form.handleSubmit(
-    async (values) => {
-      if (agreements.confirm()) await send(values);
-    },
-    () => agreements.showError(),
-  );
+  const submit = form.handleSubmit(agreements.guard(send), agreements.showError);
 
   const handleRetry = () => void submit();
   const hasFieldErrors = Object.keys(request.error?.fields ?? {}).some(isInquiryField);
@@ -162,7 +157,7 @@ export function InquiryForm({
           <>
             <p>받는 것: 이용 목적, 인원, 필요한 장비, 이름, 연락처, 이메일</p>
             <p>쓰는 곳: 대관 가능 여부 안내와 예약 진행</p>
-            <p>보관: 이용일로부터 1년 뒤 지워요</p>
+            <p>보관: 이용일로부터 {RETENTION_PERIOD} 뒤 지워요</p>
           </>
         }
       />

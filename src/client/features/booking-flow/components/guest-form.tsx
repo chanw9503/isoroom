@@ -6,6 +6,7 @@ import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
 import { Button } from '@client/shared/ui/button';
+import { RETENTION_PERIOD } from '@client/shared/lib/business-info';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
@@ -64,12 +65,7 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
   }
 
   // 입력칸 검사와 동의 확인을 함께 한다. 둘 다 통과해야 보낸다
-  const submit = form.handleSubmit(
-    async (values) => {
-      if (agreements.confirm()) await send(values);
-    },
-    () => agreements.showError(),
-  );
+  const submit = form.handleSubmit(agreements.guard(send), agreements.showError);
 
   // 다시 시도: 지금 입력 그대로 다시 보낸다. 내용이 같으면 같은 중복 방지 키가 쓰인다
   const handleRetry = () => void submit();
@@ -146,7 +142,7 @@ export function GuestForm({ room, date, range, headingLevel: Heading }: GuestFor
           <>
             <p>받는 것: 입금자명, 연락처, 이메일, 인원</p>
             <p>쓰는 곳: 예약 확인, 입금 안내, 출입 안내</p>
-            <p>보관: 이용일로부터 1년 뒤 지워요</p>
+            <p>보관: 이용일로부터 {RETENTION_PERIOD} 뒤 지워요</p>
           </>
         }
       />

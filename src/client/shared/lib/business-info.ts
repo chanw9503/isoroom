@@ -21,5 +21,8 @@ export const REFUND_RULES = [
   { when: '이용 전날·당일', refund: '[환불 없음]' },
 ] as const;
 
+/** 손님 정보는 이용일로부터 이 기간이 지나면 지운다 (예약 동의 요약과 처리방침이 같이 쓴다) */
+export const RETENTION_PERIOD = '1년';
+
 /** 환불은 손님이 알려 준 계좌로 이 기간 안에 보낸다 */
 export const REFUND_PERIOD = '[3영업일]';

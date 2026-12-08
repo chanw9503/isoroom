@@ -70,12 +70,17 @@ function captureInquiries(respond?: (count: number) => Response | Promise<Respon
   return requests;
 }
 
-async function fillInquiry(user: ReturnType<typeof userEvent.setup>) {
+/** 입력칸만 채운다 (동의는 하지 않음) */
+async function fillInquiryFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('이용 목적'), '피아노 독주회 리허설');
   await user.type(screen.getByLabelText('인원'), '25');
   await user.type(screen.getByLabelText('이름'), '김하늘');
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
+}
+
+async function fillInquiry(user: ReturnType<typeof userEvent.setup>) {
+  await fillInquiryFields(user);
   await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
 }
 
@@ -132,8 +137,7 @@ describe('아트홀 문의', () => {
     const user = userEvent.setup();
     const requests = captureInquiries();
     renderAt(INQUIRY_URL);
-    await fillInquiry(user);
-    await user.click(screen.getByRole('checkbox', { name: '전체 동의' }));
+    await fillInquiryFields(user);
     // 실행
     await user.click(sendButton());
     // 확인
