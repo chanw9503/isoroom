@@ -87,7 +87,7 @@ function BoardLegend() {
   return (
     <ul
       aria-label="표시 설명"
-      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-sub lg:ml-auto lg:w-auto lg:gap-x-3.5"
+      className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-ink-sub lg:ml-auto lg:w-auto lg:gap-x-3.5"
     >
       {items.map(([label, swatch]) => (
         <li key={label} className="flex items-center gap-1.5">

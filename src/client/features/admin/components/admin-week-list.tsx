@@ -44,7 +44,7 @@ export function AdminWeekList({
     <div>
       {/* 날짜 줄이 기간을 알리므로 "이번 주" 없이 (보는 날부터 7일이라 다음 주로 넘기면 틀린 말이 된다) */}
       <p className={cn('pb-2 text-small', isStale ? 'text-ink-muted' : 'text-ink-sub')}>
-        <b className="font-bold text-ink">{total}</b>건
+        예약 <b className="font-bold text-ink">{total}</b>건
         {pending > 0 && (
           <>
             {' · '}입금 대기 <b className="font-bold text-status-held-ink">{pending}</b>
