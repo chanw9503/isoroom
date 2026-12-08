@@ -18,10 +18,11 @@ import { STUDIO_NAME } from '../features/floor-view/constants';
 import { useClock } from '../shared/hooks/use-clock';
 import { useIsDesktop } from '../shared/hooks/use-is-desktop';
 
-const EMPTY_TEXT: Record<InquiryStatus, string> = {
-  open: '접수된 문의가 없어요',
-  approved: '승인한 문의가 없어요',
-  rejected: '거절한 문의가 없어요',
+/** 빈 목록 안내. 설명이 있는 것(접수)만 할 일이 끝났다는 체크가 붙는다 */
+const EMPTY: Record<InquiryStatus, { title: string; description?: string }> = {
+  open: { title: '접수된 문의가 없어요', description: '손님이 문의하면 여기에 보여요' },
+  approved: { title: '승인한 문의가 없어요' },
+  rejected: { title: '거절한 문의가 없어요' },
 };
 
 /** 방금 승인한 문의. 목록에서 빠져도 안내 문장을 계속 보여 준다 */
@@ -156,12 +157,7 @@ export function AdminInquiriesPage() {
       ) : list.isError ? (
         <LoadError onRetry={() => void list.refetch()} />
       ) : list.data.inquiries.length === 0 ? (
-        <AdminEmptyState
-          title={EMPTY_TEXT[status]}
-          // 할 일이 끝났다는 체크와 설명은 접수에만 (승인·거절이 빈 것은 끝난 일이 아니다)
-          hasCheck={status === 'open'}
-          description={status === 'open' ? '손님이 문의하면 여기에 보여요' : undefined}
-        />
+        <AdminEmptyState {...EMPTY[status]} />
       ) : (
         <>
           <InquiryList

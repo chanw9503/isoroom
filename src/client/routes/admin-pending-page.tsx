@@ -58,7 +58,7 @@ export function AdminPendingPage() {
           <p className="mt-0.5 text-small text-ink-muted">기한이 가까운 순</p>
         </div>
         {/* 찾을 것이 없으면 검색칸도 없다 (시안 R5b) */}
-        {!isEmpty && (
+        {live.length > 0 && (
           <label className="flex h-control items-center gap-2.5 rounded-lg bg-surface px-4 lg:w-96">
             <Search aria-hidden className="size-5 text-ink-muted" />
             <input
@@ -92,7 +92,6 @@ export function AdminPendingPage() {
       ) : isEmpty ? (
         <AdminEmptyState
           title="입금 기다리는 예약이 없어요"
-          hasCheck
           description="손님이 신청하면 여기에 기한이 가까운 순으로 보여요"
           action={
             <Link to="/admin" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
