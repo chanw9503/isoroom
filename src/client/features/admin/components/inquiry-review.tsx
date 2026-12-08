@@ -52,7 +52,7 @@ export function InquiryReview({
   const about = (
     <section
       aria-label="문의"
-      className="border-t-8 border-surface px-5 py-4 lg:rounded-2xl lg:border-0 lg:bg-surface"
+      className="border-t-8 border-surface px-5 pt-3 pb-4 lg:rounded-2xl lg:border-0 lg:bg-surface lg:pt-4"
     >
       <p className="text-small text-ink-muted lg:sr-only">문의</p>
       <p className="mt-1 text-sub lg:mt-0">
@@ -62,7 +62,12 @@ export function InquiryReview({
       <p className="mt-1 text-small text-ink-muted">
         희망 {dateLabel(inquiry.desiredDate)}{' '}
         {hourRangeLabel(inquiry.desiredStartHour, inquiry.desiredEndHour)}
-        {inquiry.phone && ` · ${phoneLabel(inquiry.phone)}`}
+        {inquiry.phone && (
+          <>
+            {' · '}
+            <span className="whitespace-nowrap">{phoneLabel(inquiry.phone)}</span>
+          </>
+        )}
       </p>
     </section>
   );
@@ -94,7 +99,7 @@ export function InquiryReview({
           <a
             href={`tel:${inquiry.phone}`}
             aria-label={`${name} 님에게 전화`}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             <Phone aria-hidden className="size-4.5" />
           </a>

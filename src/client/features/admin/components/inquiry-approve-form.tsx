@@ -82,6 +82,7 @@ export function InquiryApproveForm({
   const [notice, setNotice] = useState<ServerNotice | null>(null);
   const isSubmitting = useRef(false);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const dateRowRef = useRef<HTMLButtonElement>(null);
 
   // 서버 안내가 뜨면 포커스를 옮긴다 (승인 버튼이 막혀 포커스가 사라지지 않게)
   useEffect(() => {
@@ -162,7 +163,7 @@ export function InquiryApproveForm({
     range.to === inquiry.desiredEndHour;
   const heroDetail = [
     range && `${hours}시간`,
-    amount !== null && formatWon(amount),
+    range && amount !== null && formatWon(amount),
     cleanup && `정리 ${hourRangeLabel(cleanup.from, cleanup.to)}`,
   ]
     .filter(Boolean)
@@ -172,20 +173,17 @@ export function InquiryApproveForm({
     `승인하면 입금 기한 ${deadlineLabel(clock, depositDeadlinePreview(clock, date, range.from))}`;
 
   return (
-    <section aria-label="승인" className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col">
       {/* 무엇을 승인하는지 맨 위에 크게 (시안 L7) */}
-      <section aria-label="승인할 내용" className="px-5 pt-2 pb-5 lg:px-0">
+      <section aria-label="승인할 내용" className="px-5 pt-2 pb-4 lg:px-0">
         <p className="text-small text-ink-muted">{inquiry.roomName} · 승인할 내용</p>
-        <p className="mt-2 text-[26px] leading-[1.35] font-bold tracking-[-0.4px]">
-          {dateLabel(date)}
-        </p>{' '}
-        <p
-          aria-live="polite"
-          className="text-[26px] leading-[1.35] font-bold tracking-[-0.4px] tabular-nums"
-        >
-          {range ? hourRangeLabel(range.from, range.to) : '시간을 골라 주세요'}
-        </p>{' '}
-        {heroDetail && <p className="mt-2 text-sub text-ink-sub">{heroDetail}</p>}
+        <p className="mt-2 text-page-title font-bold tabular-nums">
+          <span className="block">{dateLabel(date)}</span>{' '}
+          <span className="block">
+            {range ? hourRangeLabel(range.from, range.to) : '시간을 골라 주세요'}
+          </span>
+        </p>
+        {heroDetail && <p className="mt-1.5 text-sub text-ink-sub">{heroDetail}</p>}
       </section>
 
       {about}
@@ -202,8 +200,9 @@ export function InquiryApproveForm({
         </div>
       )}
 
-      <div className="mt-4 border-t border-rule lg:-mx-4">
+      <div className="border-t border-rule lg:-mx-4 lg:mt-4">
         <QuickFieldRow
+          ref={dateRowRef}
           label="날짜"
           value={dateLabel(date)}
           isOpen={isCalendarOpen}
@@ -220,6 +219,7 @@ export function InquiryApproveForm({
                 setIsCalendarOpen(false);
                 setShownTaken(null);
                 setNotice(null);
+                dateRowRef.current?.focus();
               }}
             />
           </div>
@@ -243,7 +243,7 @@ export function InquiryApproveForm({
           controls={`${id}-time`}
           onToggle={() => setIsTimeOpen((open) => !open)}
         />
-        {isTimeOpen && (
+        {(isTimeOpen || day.isError) && (
           <div id={`${id}-time`} className="flex flex-col gap-2.5 border-b border-rule px-4 py-3">
             {day.isError && !day.data ? (
               <div role="alert" className="flex items-center gap-3 text-sub text-ink-sub">
@@ -255,7 +255,12 @@ export function InquiryApproveForm({
             ) : !day.data ? (
               <p className="py-6 text-center text-sub text-ink-muted">불러오는 중…</p>
             ) : (
-              <ApprovalHourGrid cells={cells} isStale={day.isPlaceholderData} onTap={handleTap} />
+              <ApprovalHourGrid
+                cells={cells}
+                isStale={day.isPlaceholderData}
+                describedBy={`${id}-time-hint`}
+                onTap={handleTap}
+              />
             )}
             {block?.kind === 'overlap' && block.detail ? (
               <p className="flex items-start gap-2 text-sub font-semibold text-danger">
@@ -277,7 +282,7 @@ export function InquiryApproveForm({
                 {takenLabel(shownTaken)}
               </output>
             )}
-            <p className="text-caption text-ink-muted">
+            <p id={`${id}-time-hint`} className="text-caption text-ink-muted">
               시작 칸, 끝 칸 순서로 눌러요. 2시간 이상, 끝난 뒤 1시간
               {cleanup && `(${hourRangeLabel(cleanup.from, cleanup.to)})`}은 정리 시간으로 함께
               잡혀요
@@ -285,7 +290,7 @@ export function InquiryApproveForm({
           </div>
         )}
 
-        <label className="flex min-h-14 items-center gap-3 border-b border-rule px-4 focus-within:shadow-[inset_0_-2px_0_var(--color-ink)]">
+        <label className="flex min-h-14 items-center gap-3 border-b border-field-border px-4 focus-within:shadow-[inset_0_-2px_0_var(--color-ink)]">
           <span className="w-16 shrink-0 text-sub text-ink-muted">
             금액 <span className="sr-only">(사장님이 정해요)</span>
           </span>
@@ -294,13 +299,15 @@ export function InquiryApproveForm({
             enterKeyHint="done"
             value={amount === null ? '' : formatWon(amount).replace('원', '')}
             onChange={(event) => handleAmount(event.target.value)}
-            className="h-14 min-w-0 flex-1 bg-transparent text-body font-bold text-ink tabular-nums outline-none"
+            aria-describedby={`${id}-amount-hint`}
+            className="h-14 min-w-0 flex-1 bg-transparent text-field font-bold text-ink tabular-nums outline-none"
           />
           <span aria-hidden className="text-body font-semibold">
             원
           </span>
         </label>
         <p
+          id={`${id}-amount-hint`}
           className={cn(
             'px-4 pt-2 pb-3 text-small',
             hasHoursChangedAfterEdit ? 'font-semibold text-status-held-ink' : 'text-ink-muted',
@@ -310,7 +317,9 @@ export function InquiryApproveForm({
             ? '시간이 바뀌었어요. 금액을 확인해 주세요'
             : isAmountEdited
               ? '고친 금액으로 승인해요.'
-              : `시간당 ${formatWon(hourlyRate)} × ${hours}시간으로 채웠어요. 고치면 그 금액으로 승인해요.`}
+              : range
+                ? `시간당 ${formatWon(hourlyRate)} × ${hours}시간으로 채웠어요. 고치면 그 금액으로 승인해요.`
+                : '시간을 고르면 시간당 요금으로 채워요.'}
         </p>
       </div>
 
@@ -322,7 +331,15 @@ export function InquiryApproveForm({
         >
           {block ? block.summary : depositPreview}
         </p>
-        <div className="flex flex-row-reverse items-center gap-2.5 lg:flex-row">
+        {/* 폰은 거절이 왼쪽 (시안 L7), PC는 승인이 먼저 (시안 L11). 보이는 순서와 탭 순서가 폰에서 같게 DOM은 거절 먼저 */}
+        <div className="flex items-center gap-2.5 lg:flex-row-reverse lg:justify-end">
+          <Button
+            variant="ghost"
+            className="h-cta px-5 font-bold text-danger lg:h-control"
+            onClick={onReject}
+          >
+            거절
+          </Button>
           <Button
             className="h-cta flex-1 lg:h-control lg:flex-none lg:px-6"
             disabled={!canApprove}
@@ -332,16 +349,9 @@ export function InquiryApproveForm({
             {approve.isPending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {block || amount === null ? '승인' : `승인 · ${formatWon(amount)}`}
           </Button>
-          <Button
-            variant="ghost"
-            className="h-cta px-5 font-bold text-danger lg:h-control"
-            onClick={onReject}
-          >
-            거절
-          </Button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
