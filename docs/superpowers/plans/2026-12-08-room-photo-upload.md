@@ -119,7 +119,7 @@ flowchart LR
 - 순서 바꾸기는 방의 사진 전부를 한 번에 바꾸고, 빠지거나 남의 사진이 섞이면 `VALIDATION`
 - 지우면 장부 줄과 파일 세 벌이 없어진다
 - 사장님 인증 없음 → 401 (기존 미들웨어)
-- 손님 Worker에는 사장님 사진 API가 없다 (`ADMIN_ENABLED` 없음 → 404)
+- 손님 Worker에는 사장님 사진 API가 없다 (`ADMIN_ENABLED` 없음 → 401, ADR 31)
 
 `public-media` (통합)
 - `/media/<키>`는 R2 파일을 형식에 맞는 Content-Type과 1년 보관 머리말로 보낸다
