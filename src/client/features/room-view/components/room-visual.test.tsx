@@ -24,6 +24,7 @@ const ROOM: RoomDetail = {
     walls: [],
     items: [{ kind: 'upright', x: 1.45, z: 0.36 }],
   },
+  photos: [],
 };
 
 const PHOTOS: RoomPhoto[] = [

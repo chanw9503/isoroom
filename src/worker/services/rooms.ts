@@ -10,6 +10,7 @@ import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
 import { findActiveRoom, findActiveRooms } from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
+import { guestRoomPhotos } from './room-photos';
 
 type RoomRow = Awaited<ReturnType<typeof findActiveRooms>>[number];
 
@@ -57,5 +58,10 @@ function toScene3d(value: unknown): RoomScene | null {
 export async function getRoom(db: Db, studioId: string, roomId: string): Promise<RoomDetail> {
   const room = await findActiveRoom(db, studioId, roomId);
   if (!room) throw new AppError('NOT_FOUND');
-  return { ...toSummary(room), gltfUrl: room.gltfUrl, scene3d: toScene3d(room.scene3d) };
+  return {
+    ...toSummary(room),
+    gltfUrl: room.gltfUrl,
+    scene3d: toScene3d(room.scene3d),
+    photos: await guestRoomPhotos(db, room),
+  };
 }

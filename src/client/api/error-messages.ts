@@ -16,6 +16,7 @@ export const ERROR_MESSAGES = {
   INVALID_STATE: '예약 상태가 바뀌었어요. 새로 고침해 주세요.',
   IDEMPOTENCY_MISMATCH: '이미 처리된 신청이에요. 새로 고침해 주세요.',
   BOOKING_CLOSED: '지금은 예약할 수 없는 시간이에요.',
+  PHOTO_LIMIT: '사진은 방마다 8장까지예요. 지운 뒤 올려 주세요.',
   RATE_LIMITED: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
   INTERNAL: '잠시 후 다시 시도해 주세요.',
   NETWORK: '인터넷 연결을 확인해 주세요.',
