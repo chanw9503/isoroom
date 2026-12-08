@@ -115,6 +115,89 @@ export const roomMedia = sqliteTable(
   ],
 );
 
+/*
+ * 손님 로그인 표 (Better Auth, ADR 38). 칸은 Better Auth가 정한 것이고 이름만 우리 규칙(복수형, snake_case)으로 맞춘다.
+ * - 손님 계정은 업체에 묶지 않는다 (한 이메일이 한 계정, ADR 38). 그래서 studio_id가 없다.
+ * - 시각은 `*_at` UTC 밀리초 정수. Better Auth와는 Date로 주고받으므로 timestamp_ms를 쓴다. DB 기본값은 두지 않는다.
+ * - IP·브라우저 정보는 저장하지 않는다 (세션을 만들 때 비움, auth/create-auth.ts).
+ */
+const msTime = () => integer({ mode: 'timestamp_ms' });
+
+/** 손님 계정 (Better Auth user). 이메일은 소문자로 저장된다 */
+export const users = sqliteTable('users', {
+  id: text().primaryKey(),
+  /** Better Auth 필수 칸. 이름은 예약 때 받으므로 빈 값 */
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: integer({ mode: 'boolean' }).notNull(),
+  image: text(),
+  createdAt: msTime().notNull(),
+  updatedAt: msTime().notNull(),
+});
+
+/** 로그인 상태 (Better Auth session). 로그아웃·탈퇴하면 줄이 지워진다 */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: text().primaryKey(),
+    expiresAt: msTime().notNull(),
+    token: text().notNull().unique(),
+    createdAt: msTime().notNull(),
+    updatedAt: msTime().notNull(),
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index('sessions_user').on(t.userId)],
+);
+
+/** 로그인 방법 (Better Auth account). 이메일 코드는 쓰지 않고, 카카오 등을 붙일 때 쓴다 */
+export const accounts = sqliteTable(
+  'accounts',
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: msTime(),
+    refreshTokenExpiresAt: msTime(),
+    scope: text(),
+    password: text(),
+    createdAt: msTime().notNull(),
+    updatedAt: msTime().notNull(),
+  },
+  (t) => [index('accounts_user').on(t.userId)],
+);
+
+/** 로그인 코드 (Better Auth verification). value는 코드의 해시와 틀린 횟수 */
+export const verifications = sqliteTable(
+  'verifications',
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: msTime().notNull(),
+    createdAt: msTime().notNull(),
+    updatedAt: msTime().notNull(),
+  },
+  (t) => [index('verifications_identifier').on(t.identifier)],
+);
+
+/** 요청 횟수 제한 (Better Auth rateLimit). isolate마다 따로인 메모리 대신 D1에 둔다 */
+export const rateLimits = sqliteTable('rate_limits', {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: integer().notNull(),
+});
+
 export const inquiries = sqliteTable(
   'inquiries',
   {
@@ -142,9 +225,12 @@ export const inquiries = sqliteTable(
     createdAt: integer().notNull(),
     /** 손님 화면이 문의 한 번마다 만드는 중복 방지 키 (두 번 눌러도 문의 하나). 0001에서 추가 */
     idempotencyKey: text(),
+    /** 문의한 손님 계정 (ADR 38). 탈퇴하면 비운다. 0003에서 추가 */
+    customerId: text().references(() => users.id),
   },
   (t) => [
     uniqueIndex('inquiries_idempotency_key').on(t.idempotencyKey),
+    index('inquiries_customer').on(t.customerId),
     check('inquiries_status', sql`${t.status} IN (${inList(INQUIRY_STATUSES)})`),
     check('inquiries_desired_date', sql`${t.desiredDate} GLOB ${DATE_GLOB}`),
     check(
@@ -191,6 +277,8 @@ export const bookings = sqliteTable(
     piiDeletedAt: integer(),
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),
+    /** 예약한 손님 계정 (ADR 38). 사장님 빠른 입력·이전 예약·탈퇴한 손님은 비어 있다. 0003에서 추가 */
+    customerId: text().references(() => users.id),
   },
   (t) => [
     uniqueIndex('bookings_code').on(t.code),
@@ -201,6 +289,7 @@ export const bookings = sqliteTable(
       .on(t.studioId, t.phoneNormalized)
       .where(sql`${t.status} = 'pending_payment'`),
     index('bookings_studio_date').on(t.studioId, t.date),
+    index('bookings_customer').on(t.customerId),
     index('bookings_pending_deadline')
       .on(t.depositDeadlineAt)
       .where(sql`${t.status} = 'pending_payment'`),
