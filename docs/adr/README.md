@@ -44,3 +44,4 @@
 | [038](0038-login-before-booking.md) | 예약·문의 전에 이메일 코드로 로그인한다 (Better Auth, 024 대체) | 채택 |
 | [039](0039-home-photo-list-and-map.md) | 손님 첫 화면은 사진 목록과 배치 두 보기, 시작은 사진 목록 | 채택 |
 | [040](0040-landing-as-home.md) | 첫 주소(`/`)는 랜딩, 예약 목록은 `/rooms`로 옮긴다 | 채택 |
+| [041](0041-seo-head-from-worker.md) | 검색용 제목·설명·미리보기는 Worker가 페이지에 끼워 넣는다 (SSR은 하지 않는다) | 채택 |
