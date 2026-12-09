@@ -192,7 +192,7 @@ describe('홈 (층 지도)', () => {
     it('방 사진과 이름을 누르면 고른 날짜·시간으로 방 보기 주소로 간다', async () => {
       renderHome();
       const item = await photoItem('관현악 A');
-      expect(item.getByRole('link', { name: '관현악 A 방 보기' })).toHaveAttribute(
+      expect(item.getByRole('link', { name: '관현악 A, 15시 비어 있음, 방 보기' })).toHaveAttribute(
         'href',
         '/rooms/a?date=2026-12-06&hour=15',
       );
@@ -216,6 +216,34 @@ describe('홈 (층 지도)', () => {
         'href',
         '/rooms/a/time?date=2026-12-06',
       );
+    });
+
+    it('방 보기 링크 이름에 상태 글자가 있다 (화면 낭독기도 찬 이유를 읽음)', async () => {
+      renderHome('/?date=2026-12-06&hour=17');
+      const item = await photoItem('관현악 A');
+      expect(item.getByRole('link', { name: '관현악 A, 예약됨, 방 보기' })).toBeVisible();
+    });
+
+    it('바로 예약할 수 있는 방이 먼저, 문의로 받는 방은 맨 뒤에 나온다', async () => {
+      renderHome();
+      const list = await screen.findByRole('list', { name: '방 목록' });
+      const names = (await within(list).findAllByRole('heading')).map((h) => h.textContent);
+      expect(names).toEqual(['관현악 A', '피아노 1', '아트홀']);
+    });
+
+    it('문의로 받는 방에는 사장님 확인 안내 한 줄이 있다', async () => {
+      renderHome();
+      const item = await photoItem('아트홀');
+      expect(item.getByText('날짜·인원을 남기면 사장님이 확인해 드려요')).toBeVisible();
+    });
+
+    it('불러오는 중에도 사진·배치 바꾸기가 보인다', async () => {
+      serveAvailability(async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      });
+      renderHome();
+      expect(await screen.findByRole('button', { name: '배치', pressed: false })).toBeVisible();
     });
 
     it('입금을 기다리는 시간은 "예약 중"이다', async () => {
@@ -581,6 +609,16 @@ describe('홈 (층 지도)', () => {
       renderHome('/?date=2026-12-08&hour=19', '2026-12-06 21:30');
       await screen.findByRole('button', { name: '12월 8일 (화) · 19:00, 날짜와 시간 바꾸기' });
       expect(screen.queryByText(CLOSED_NOTE)).not.toBeInTheDocument();
+    });
+
+    it('밤에 날짜 없이 들어와 배치 보기에서 방을 골라도 안내가 그대로 있다', async () => {
+      // 준비
+      renderHome(MAP, '2026-12-06 21:30');
+      // 실행
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      // 확인
+      expect(screen.getByRole('button', { name: /^관현악 A/, pressed: true })).toBeVisible();
+      expect(screen.getByText(CLOSED_NOTE)).toBeVisible();
     });
 
     it('낮에 들어오면 안내가 보이지 않는다', async () => {
