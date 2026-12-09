@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Clock3, Mail, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
-import { STATUS_LABEL } from '@client/shared/components/status-badge';
+import { STATUS_LABEL, StatusMark } from '@client/shared/components/status-badge';
 import { cn } from '@client/shared/lib/cn';
 import { hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
-import { PHOTO_SIZE, photoSrcSet, roomPhotos } from '@client/shared/lib/room-photos';
+import { coverPhotoOf, PHOTO_SIZE, photoSrcSet } from '@client/shared/lib/room-photos';
 import { buttonVariants } from '@client/shared/ui/button';
 
 import type { FloorDay, FloorRoom, RoomStatus, When } from '../types';
@@ -15,13 +15,6 @@ import { roomStatusAt } from '../utils/room-status';
 
 /** 사진 폭: 폰은 본문 폭(최대 448px), PC는 3열 중 한 칸 */
 const LIST_PHOTO_SIZES = '(min-width: 1024px) 360px, min(100vw, 448px)';
-
-/** 상태 글자 앞 아이콘 (배치 보기 범례와 같게). 빈 방은 초록 점 */
-const STATUS_ICON: Record<Exclude<RoomStatus, 'free'>, LucideIcon> = {
-  held: Clock3,
-  booked: X,
-  inquiry: Mail,
-};
 
 const STATUS_INK: Record<RoomStatus, string> = {
   free: 'text-status-open-ink',
@@ -83,7 +76,7 @@ function RoomPhotoItem({
   isStale: boolean;
   isFirst: boolean;
 }) {
-  const photo = room.coverPhoto ?? roomPhotos(room.id)[0] ?? null;
+  const photo = coverPhotoOf(room);
   const run = status === 'free' ? freeRunFrom(day, room.id, when.hour) : null;
   const isBlocked = status === 'held' || status === 'booked';
   const statusText = status === 'free' ? `${when.hour}시 비어 있음` : STATUS_LABEL[status];
@@ -92,7 +85,6 @@ function RoomPhotoItem({
     .map((item) => item.replaceAll(' ', '\u00a0'))
     .join(' · ');
   const action = bookingAction(status, run, when.hour);
-  const StatusIcon = status === 'free' ? null : STATUS_ICON[status];
 
   return (
     <li className="flex flex-col gap-3 border-t border-rule py-5 first:border-t-0 first:pt-0 lg:border-t-0 lg:py-0">
@@ -131,15 +123,11 @@ function RoomPhotoItem({
           <h3 className={cn('text-section font-bold', isBlocked && 'text-ink-sub')}>{room.name}</h3>
           <span
             className={cn(
-              'flex shrink-0 items-center gap-1.5 text-small font-bold',
+              'flex shrink-0 items-center gap-1.5 text-small font-bold [&_svg]:size-3.5',
               STATUS_INK[status],
             )}
           >
-            {StatusIcon ? (
-              <StatusIcon aria-hidden className="size-3.5" />
-            ) : (
-              <span aria-hidden className="size-2 rounded-full bg-status-open-ink" />
-            )}
+            <StatusMark status={status} dotClassName="size-2 bg-status-open-ink" />
             {statusText}
           </span>
         </div>

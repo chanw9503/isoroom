@@ -1,13 +1,11 @@
 import { Link } from '@tanstack/react-router';
 
-import { hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 import { Button, buttonVariants } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 
-import { BLOCKED_NOTE } from '../constants';
 import type { FloorDay, FloorRoom, RoomStatus, When } from '../types';
-import { bookingAction } from '../utils/booking-action';
+import { bookingAction, roomNote } from '../utils/booking-action';
 import { freeRunFrom } from '../utils/free-run';
 
 export type RoomBookingBarProps = {
@@ -57,11 +55,7 @@ function ChosenRoom({
   const run = status === 'free' ? freeRunFrom(day, room.id, when.hour) : null;
   const price =
     room.bookingMode === 'inquiry' ? '문의 후 예약' : `1시간 ${formatWon(room.hourlyRate)}`;
-  const note = run
-    ? `${hourLabel(run.from)}~${hourLabel(run.to)} 비어 있어요`
-    : status === 'free'
-      ? '이 시간은 예약할 수 없어요'
-      : BLOCKED_NOTE[status];
+  const note = roomNote(status, run);
   const primary = bookingAction(status, run, when.hour);
 
   return (

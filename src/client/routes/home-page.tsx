@@ -27,15 +27,14 @@ export function HomePage() {
   const when = parseWhenSearch(search, clock);
   // 주소에 날짜 없이 들어왔는데 오늘 칸이 다 지나서 내일로 넘어간 경우만 알린다
   const showClosedNote = search.date === undefined && isTodayOver(clock);
-  const view: FloorViewMode = search.view === 'map' ? 'map' : 'photo';
-  const viewSearch = search.view;
+  const view: FloorViewMode = search.view ?? 'photo';
 
   // 방을 누르면 3D가 바로 뜨게, 층 지도가 다 뜬 뒤 쉬는 틈에 3D 코드를 받아 둔다
   useEffect(() => preloadSceneWhenIdle(), []);
 
   // 날짜·시간을 바꾸면 고른 방은 풀린다 (그 시간엔 비어 있지 않을 수 있어서). 보기 방식은 그대로
   function handleWhenChange(next: When) {
-    void navigate({ to: '/', search: { date: next.date, hour: next.hour, view: viewSearch } });
+    void navigate({ to: '/', search: { date: next.date, hour: next.hour, view: search.view } });
   }
 
   // 보기 방식은 주소에 남긴다 (새로고침해도 그대로). 날짜·시간과 고른 방은 그대로 둔다

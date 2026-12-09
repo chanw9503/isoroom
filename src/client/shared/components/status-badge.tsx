@@ -46,8 +46,16 @@ export function StatusBadge({ status, size = 'sm', className }: StatusBadgeProps
   );
 }
 
-function StatusMark({ status }: { status: BookingStatus }) {
-  if (status === 'free') return <span aria-hidden className="size-1.5 rounded-full bg-on-ink" />;
+/** 상태 글자 앞 표시: 빈 방은 점, 나머지는 아이콘. 아이콘 크기는 감싼 쪽이 정한다 */
+export function StatusMark({
+  status,
+  dotClassName = 'size-1.5 bg-on-ink',
+}: {
+  status: BookingStatus;
+  /** 빈 방 점의 크기·색 (바탕에 따라 다름) */
+  dotClassName?: string;
+}) {
+  if (status === 'free') return <span aria-hidden className={cn('rounded-full', dotClassName)} />;
   if (status === 'held') return <Clock3 aria-hidden />;
   if (status === 'booked') return <X aria-hidden />;
   return <Mail aria-hidden />;

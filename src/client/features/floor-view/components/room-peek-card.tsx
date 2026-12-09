@@ -1,7 +1,6 @@
-import { hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
-import { BLOCKED_NOTE } from '../constants';
+import { roomNote } from '../utils/booking-action';
 import type { FloorDay, FloorRoom, RoomStatus } from '../types';
 import { freeRunFrom } from '../utils/free-run';
 import type { MapRect } from '../utils/map-rects';
@@ -48,11 +47,7 @@ export function RoomPeekCard({ id, room, rect, day, hour, status }: RoomPeekCard
           run ? 'text-small font-semibold text-status-open-ink' : 'text-small text-ink-sub'
         }
       >
-        {run
-          ? `${hourLabel(run.from)}~${hourLabel(run.to)} 비어 있어요`
-          : status === 'free'
-            ? '이 시간은 예약할 수 없어요'
-            : BLOCKED_NOTE[status]}
+        {roomNote(status, run)}
       </span>
       <span className="text-caption text-ink-muted">누르면 방을 보고 예약해요</span>
     </div>

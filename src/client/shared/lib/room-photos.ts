@@ -45,6 +45,14 @@ export function displayPhotos(
   return room.photos.length > 0 ? room.photos : roomPhotos(room.id, catalog);
 }
 
+/** 목록에 쓸 대표 사진 한 장: 사장님이 올린 첫 장이 있으면 그것, 없으면 임시 그림 첫 장, 둘 다 없으면 null */
+export function coverPhotoOf(
+  room: { id: string; coverPhoto: RoomPhoto | null },
+  catalog: RoomPhotoCatalog = ROOM_PHOTOS,
+): RoomPhoto | null {
+  return room.coverPhoto ?? roomPhotos(room.id, catalog)[0] ?? null;
+}
+
 /** 1280 주소로 세 벌의 srcset을 만든다 ('…-640.webp 640w, …'). WebP·JPEG 모두 */
 export function photoSrcSet(src: string) {
   return PHOTO_WIDTHS.map((width) => `${photoVariantOf(src, width)} ${width}w`).join(', ');
