@@ -4,7 +4,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Availability, SlotState } from '@shared/schemas/availability';
 import { fixedClock, type KstDate } from '@shared/time/kst';
@@ -69,6 +69,21 @@ function renderHome(url = '/', now = '2026-12-06 13:20') {
   return { router };
 }
 
+/** PC 화면 폭(1024px 이상)으로 본다 */
+function useDesktopWidth() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 1024px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+/** 폰 화면 아래에 늘 떠 있는 예약 바 */
+function bookingBar() {
+  return screen.findByRole('region', { name: '고른 방 예약' });
+}
+
 async function openWhenSheet() {
   await userEvent.click(await screen.findByRole('button', { name: /날짜와 시간 바꾸기/ }));
   return screen.findByRole('dialog', { name: '언제 연습할까요?' });
@@ -91,16 +106,23 @@ describe('홈 (층 지도)', () => {
 
     it('지도의 방 버튼 이름에 상태 글자가 있다 (색 없이도 읽힘)', async () => {
       renderHome();
-      expect(await screen.findByRole('link', { name: /^관현악 A, 예약 가능/ })).toBeVisible();
-      expect(screen.getByRole('link', { name: /^아트홀, 문의 후 예약/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: /^관현악 A, 예약 가능/ })).toBeVisible();
+      expect(screen.getByRole('button', { name: /^아트홀, 문의 후 예약/ })).toBeVisible();
     });
 
-    it('방 버튼은 악기와 인원을 글자로 읽힌다', async () => {
+    it('방 버튼은 악기와 인원, 1시간 가격을 글자로 읽힌다', async () => {
       renderHome();
       expect(
-        await screen.findByRole('link', {
-          name: '관현악 A, 예약 가능, 업라이트 피아노, 보면대 6개, 최대 6명',
+        await screen.findByRole('button', {
+          name: '관현악 A, 예약 가능, 업라이트 피아노, 보면대 6개, 최대 6명, 1시간 12,000원',
         }),
+      ).toBeVisible();
+    });
+
+    it('층 지도 위에 "어느 방에서 연습할까요?" 제목이 보인다', async () => {
+      renderHome();
+      expect(
+        await screen.findByRole('heading', { level: 2, name: '어느 방에서 연습할까요?' }),
       ).toBeVisible();
     });
 
@@ -121,7 +143,7 @@ describe('홈 (층 지도)', () => {
       expect(
         await screen.findByRole('button', { name: '12월 6일 (일) · 16:00, 날짜와 시간 바꾸기' }),
       ).toBeVisible();
-      expect(await screen.findByRole('link', { name: /^관현악 A, 예약 중/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: /^관현악 A, 예약 중/ })).toBeVisible();
     });
   });
 
@@ -176,7 +198,7 @@ describe('홈 (층 지도)', () => {
       // 확인
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(router.state.location.search).toEqual({ date: '2026-12-06', hour: 16 });
-      expect(await screen.findByRole('link', { name: /^관현악 A, 예약 중/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: /^관현악 A, 예약 중/ })).toBeVisible();
     });
 
     it('"달력으로 보기"에서 날짜를 누르면 날짜 줄로 돌아와 그 날짜가 골라져 있다', async () => {
@@ -195,17 +217,102 @@ describe('홈 (층 지도)', () => {
     });
   });
 
-  describe('방을 누르면', () => {
-    it('방 보기 주소로 가고, 고른 날짜·시간이 주소에 그대로 있다', async () => {
+  describe('폰에서 방을 누르면', () => {
+    it('아무 방도 고르지 않았을 때 예약 바에 "방을 골라 주세요"가 보이고 예약 버튼은 누를 수 없다', async () => {
+      // 실행
       renderHome();
-      const room = await screen.findByRole('link', { name: /^관현악 A/ });
-      expect(room).toHaveAttribute('href', '/rooms/a?date=2026-12-06&hour=15');
+      // 확인
+      const bar = await bookingBar();
+      expect(within(bar).getByText('방을 골라 주세요')).toBeVisible();
+      expect(within(bar).getByRole('button', { name: '예약하기' })).toBeDisabled();
+    });
+
+    it('누른 방이 골라지고 다른 화면으로 넘어가지 않는다', async () => {
+      // 준비
+      const { router } = renderHome();
+      // 실행
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      // 확인
+      expect(screen.getByRole('button', { name: /^관현악 A/, pressed: true })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/');
+    });
+
+    it('예약 바에 고른 방 이름, 인원·가격, 이어서 빈 시간이 보인다', async () => {
+      // 준비
+      renderHome();
+      // 실행
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      // 확인: 12/6 관현악 A는 16시부터 차므로 15:00~16:00만 비어 있다
+      const bar = await bookingBar();
+      expect(within(bar).getByText('관현악 A')).toBeVisible();
+      expect(within(bar).getByText('최대 6명 · 1시간 12,000원')).toBeVisible();
+      expect(within(bar).getByText('15:00~16:00 비어 있어요')).toBeVisible();
+    });
+
+    it('예약 바의 예약하기는 고른 날짜·시간으로 그 방 시간 고르기 주소로 간다', async () => {
+      renderHome();
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      const bar = await bookingBar();
+      expect(within(bar).getByRole('link', { name: '15:00부터 예약하기' })).toHaveAttribute(
+        'href',
+        '/rooms/a/time?date=2026-12-06&from=15',
+      );
+    });
+
+    it('예약 바의 방 보기는 고른 날짜·시간으로 방 보기 주소로 간다', async () => {
+      renderHome();
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      const bar = await bookingBar();
+      expect(within(bar).getByRole('link', { name: '방 보기' })).toHaveAttribute(
+        'href',
+        '/rooms/a?date=2026-12-06&hour=15',
+      );
+    });
+
+    it('문의로 받는 방을 고르면 예약 바에 "대관 문의하기"가 보인다', async () => {
+      renderHome();
+      await userEvent.click(await screen.findByRole('button', { name: /^아트홀/ }));
+      const bar = await bookingBar();
+      expect(within(bar).getByText('사장님께 문의한 뒤 예약해요')).toBeVisible();
+      expect(within(bar).getByRole('link', { name: '대관 문의하기' })).toHaveAttribute(
+        'href',
+        '/rooms/hall/time?date=2026-12-06&from=15',
+      );
+    });
+
+    it('고른 시간이 찬 방을 고르면 그 이유와 "다른 시간 고르기"가 보인다', async () => {
+      // 준비: 12/6 17시는 관현악 A가 예약됨
+      renderHome('/?date=2026-12-06&hour=17');
+      // 실행
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A, 예약됨/ }));
+      // 확인
+      const bar = await bookingBar();
+      expect(within(bar).getByText('이 시간은 예약됐어요')).toBeVisible();
+      expect(within(bar).getByRole('link', { name: '다른 시간 고르기' })).toHaveAttribute(
+        'href',
+        '/rooms/a/time?date=2026-12-06',
+      );
+    });
+
+    it('날짜·시간을 바꾸면 고른 방이 풀린다', async () => {
+      // 준비
+      const { router } = renderHome();
+      await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
+      // 실행
+      await router.navigate({ to: '/', search: { date: '2026-12-07', hour: 15 } });
+      // 확인
+      const bar = await bookingBar();
+      expect(await within(bar).findByText('방을 골라 주세요')).toBeVisible();
+      expect(screen.getByRole('button', { name: /^관현악 A/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
     });
 
     it('새 날짜를 불러오는 동안 이전 상태로 방을 누를 수 없다', async () => {
       // 준비: 12/8은 아직 응답이 오지 않는다
       const { router } = renderHome();
-      await screen.findByRole('link', { name: /^관현악 A/ });
+      await screen.findByRole('button', { name: /^관현악 A/ });
       serveAvailability(async (date) => {
         if (date === '2026-12-08') await delay('infinite');
         return HttpResponse.json(dayOf(date));
@@ -217,7 +324,23 @@ describe('홈 (층 지도)', () => {
         'aria-disabled',
         'true',
       );
-      expect(screen.queryByRole('link', { name: /^관현악 A/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('PC에서 방을 누르면', () => {
+    beforeEach(() => useDesktopWidth());
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('방 보기 주소로 가고, 고른 날짜·시간이 주소에 그대로 있다', async () => {
+      renderHome();
+      const room = await screen.findByRole('link', { name: /^관현악 A/ });
+      expect(room).toHaveAttribute('href', '/rooms/a?date=2026-12-06&hour=15');
+    });
+
+    it('아래 예약 바는 없다 (방을 누르면 바로 넘어가므로)', async () => {
+      renderHome();
+      await screen.findByRole('link', { name: /^관현악 A/ });
+      expect(screen.queryByRole('region', { name: '고른 방 예약' })).not.toBeInTheDocument();
     });
   });
 
@@ -238,7 +361,7 @@ describe('홈 (층 지도)', () => {
       // 실행
       await userEvent.click(await screen.findByRole('button', { name: '다시 시도' }));
       // 확인
-      expect(await screen.findByRole('link', { name: /^관현악 A/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: /^관현악 A/ })).toBeVisible();
     });
   });
 

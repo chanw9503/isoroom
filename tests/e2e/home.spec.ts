@@ -12,15 +12,17 @@ test.describe('첫 화면', () => {
     expect(await res.json()).toEqual({ status: 'ok' });
   });
 
-  test('층 지도에서 날짜·시간을 바꾸고 방을 누르면 그 날짜·시간으로 방 보기 주소로 간다', async ({
+  test('층 지도에서 날짜·시간을 바꾸고 방을 고르면 그 날짜·시간으로 방 보기 주소로 간다', async ({
     page,
+    isMobile,
   }) => {
     // 준비
     await page.goto('/');
     await page.getByRole('button', { name: /날짜와 시간 바꾸기/ }).click();
     const sheet = page.getByRole('dialog', { name: '언제 연습할까요?' });
 
-    // 실행: 내일(날짜 줄 두 번째)의 처음 누를 수 있는 시간을 고르고, 아트홀을 누른다
+    // 실행: 내일(날짜 줄 두 번째)의 처음 누를 수 있는 시간을 고르고, 아트홀을 누른다.
+    // 폰은 방이 골라지기만 하므로 아래 예약 바의 "방 보기"를 한 번 더 누른다.
     await sheet.getByRole('button', { name: /요일$/ }).nth(1).click();
     await sheet
       .getByRole('group', { name: '시작 시간' })
@@ -28,7 +30,13 @@ test.describe('첫 화면', () => {
       .first()
       .click();
     await expect(sheet).toBeHidden();
-    await page.getByRole('link', { name: /^아트홀, 문의 후 예약/ }).click();
+    await page.getByLabel(/^아트홀, 문의 후 예약/).click();
+    if (isMobile) {
+      await page
+        .getByRole('region', { name: '고른 방 예약' })
+        .getByRole('link', { name: '방 보기' })
+        .click();
+    }
 
     // 확인: 폰은 방 보기, PC는 방 보기와 시간 고르기가 한 화면인 주소로 간다
     await expect(page).toHaveURL(
@@ -47,7 +55,7 @@ test.describe('첫 화면', () => {
     const parts = [
       page.getByRole('heading', { level: 1, name: '리앙 스튜디오' }),
       page.getByRole('button', { name: /날짜와 시간 바꾸기/ }),
-      page.getByRole('link', { name: /^아트홀/ }),
+      page.getByLabel(/^아트홀/),
       page.getByRole('heading', { name: '이렇게 예약해요' }),
     ];
     const tops: number[] = [];
