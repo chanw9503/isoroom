@@ -348,4 +348,30 @@ describe('방 정보를 불러오는 동안', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '방 보기로' })).toBeInTheDocument();
   });
+
+  it('폰 예약자 정보는 시간 고르기로 돌아가는 버튼을 먼저 보여준다', async () => {
+    // 준비
+    useSlowRoom();
+
+    // 실행
+    renderAt('/rooms/p1/info?date=2026-12-07&from=19&to=21');
+
+    // 확인
+    expect(
+      await screen.findByRole('status', { name: '방 정보를 불러오는 중' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '시간 고르기로' })).toBeInTheDocument();
+  });
+
+  it('방 정보를 못 불러오면 다시 시도와 함께 층 지도로 돌아가는 버튼을 보여준다', async () => {
+    // 준비
+    server.use(http.get('/api/rooms/:roomId', () => problem(429, 'RATE_LIMITED')));
+
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=19');
+
+    // 확인: 인앱 브라우저에서도 막다른 화면이 되지 않는다
+    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '층 지도로' })).toBeInTheDocument();
+  });
 });
