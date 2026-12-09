@@ -33,7 +33,7 @@ describe('랜딩 미리 그리기 (빌드 때)', () => {
     const root = document.createElement('div');
     root.innerHTML = await renderLandingHtml();
     document.body.append(root);
-    const onRecoverableError = vi.fn();
+    const onRecoverableError = vi.fn<(error: unknown) => void>();
     await router.load();
 
     // 실행
