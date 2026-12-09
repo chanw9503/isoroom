@@ -132,7 +132,8 @@ function RoomPhotoItem({
           </span>
         </div>
       </Link>
-      <div className="-mt-2 flex flex-col gap-0.5 text-small text-ink-sub">
+      {/* PC 3열에서 같은 줄 카드의 가격·버튼이 맨 아래에 맞게, 설명 묶음이 남는 높이를 채운다 */}
+      <div className="-mt-2 flex flex-col gap-0.5 text-small text-ink-sub lg:flex-1">
         <p>{details}</p>
         {run && <p>{hourLabel(run.to)}까지 비어 있어요</p>}
         {status === 'inquiry' && <p>날짜·인원을 남기면 사장님이 확인해 드려요</p>}
