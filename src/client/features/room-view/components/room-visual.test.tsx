@@ -29,9 +29,9 @@ const ROOM: RoomDetail = {
 };
 
 const PHOTOS: RoomPhoto[] = [
-  { src: '/images/rooms/piano-1/temp-1-1280.webp', alt: '피아노 1 전체 모습', isSample: true },
-  { src: '/images/rooms/piano-1/temp-2-1280.webp', alt: '피아노 1 악기 가까이', isSample: true },
-  { src: '/images/rooms/piano-1/temp-3-1280.webp', alt: '피아노 1 정면', isSample: true },
+  { src: '/images/rooms/piano-1/sample-1-1280.webp', alt: '피아노 1 전체 모습', isSample: true },
+  { src: '/images/rooms/piano-1/sample-2-1280.webp', alt: '피아노 1 악기 가까이', isSample: true },
+  { src: '/images/rooms/piano-1/sample-3-1280.webp', alt: '피아노 1 정면', isSample: true },
 ];
 
 /** WebGL2가 되는 기기처럼 꾸민다 (jsdom에는 없다) */
