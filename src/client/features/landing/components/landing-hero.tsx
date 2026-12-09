@@ -25,7 +25,7 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           />
           <div aria-hidden className="landing-shade absolute inset-0" />
 
-          <header className="landing-fade-in-early absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
+          <header className="landing-fade-in landing-fade-in-early absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
             <span className="w-11" aria-hidden />
             <p className="text-center">
               <span className="landing-display block text-[19px] leading-none font-semibold tracking-[3px]">
@@ -44,15 +44,15 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           </header>
 
           <div className="landing-lift absolute inset-x-5 bottom-[calc(var(--landing-bar-h)+56px)] lg:inset-x-10">
-            <div className="landing-fade-in mx-auto max-w-5xl">
-              <p className="landing-latin text-[18px] text-stage-glow italic lg:text-[24px]">
+            <div className="mx-auto max-w-5xl">
+              <p className="landing-fade-in landing-latin text-[18px] text-stage-glow italic [--landing-delay:0.95s] lg:text-[24px]">
                 Rehearse like it’s the stage
               </p>
-              <h1 className="landing-display mt-2.5 text-[48px] leading-[1.2] font-semibold tracking-[-1.6px] lg:text-[80px]">
+              <h1 className="landing-fade-in landing-display mt-2.5 text-[48px] leading-[1.2] font-semibold tracking-[-1.6px] [--landing-delay:1.07s] lg:text-[80px]">
                 연습도 <br />
                 무대처럼
               </h1>
-              <p className="mt-4.5 flex items-center gap-2 text-caption opacity-85">
+              <p className="landing-fade-in mt-4.5 flex items-center gap-2 text-caption opacity-85 [--landing-delay:1.3s]">
                 <ArrowDown aria-hidden className="size-3.5" />
                 스크롤하면 홀이 보여요
               </p>
