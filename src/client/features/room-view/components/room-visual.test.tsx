@@ -18,6 +18,7 @@ const ROOM: RoomDetail = {
   hourlyRate: 8000,
   equipment: ['업라이트 피아노'],
   layout3d: { x: 10, z: 4, width: 3, depth: 3 },
+  coverPhoto: null,
   gltfUrl: null,
   scene3d: {
     floor: 'oak',

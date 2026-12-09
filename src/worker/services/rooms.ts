@@ -1,3 +1,4 @@
+import type { RoomPhoto } from '@shared/schemas/room-photo';
 import { roomSceneSchema, type RoomScene } from '@shared/schemas/room-scene';
 import {
   floorLayoutSchema,
@@ -8,14 +9,14 @@ import {
 
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
-import { findRoomPhotos } from '../repositories/room-media';
+import { findRoomPhotos, findStudioPhotos } from '../repositories/room-media';
 import { findActiveRoom, findActiveRooms } from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
 import { toGuestPhotos } from './room-photos';
 
 type RoomRow = Awaited<ReturnType<typeof findActiveRooms>>[number];
 
-function toSummary(room: RoomRow): RoomSummary {
+function toSummary(room: RoomRow, photos: readonly RoomPhoto[]): RoomSummary {
   return {
     id: room.id,
     name: room.name,
@@ -25,11 +26,20 @@ function toSummary(room: RoomRow): RoomSummary {
     hourlyRate: room.hourlyRate,
     equipment: room.equipment,
     layout3d: room.layout3d,
+    coverPhoto: photos[0] ?? null,
   };
 }
 
+/** 손님 방 목록. 방마다 첫 사진 한 장을 대표 사진으로 붙인다 */
 export async function listRooms(db: Db, studioId: string): Promise<RoomSummary[]> {
-  return (await findActiveRooms(db, studioId)).map(toSummary);
+  const [rooms, photoRows] = await Promise.all([
+    findActiveRooms(db, studioId),
+    findStudioPhotos(db, studioId),
+  ]);
+  const byRoom = Map.groupBy(photoRows, (row) => row.roomId);
+  return rooms.map((room) =>
+    toSummary(room, toGuestPhotos((byRoom.get(room.id) ?? []).slice(0, 1), room.name)),
+  );
 }
 
 /**
@@ -62,10 +72,11 @@ export async function getRoom(db: Db, studioId: string, roomId: string): Promise
     findRoomPhotos(db, studioId, roomId),
   ]);
   if (!room) throw new AppError('NOT_FOUND');
+  const photos = toGuestPhotos(photoRows, room.name);
   return {
-    ...toSummary(room),
+    ...toSummary(room, photos),
     gltfUrl: room.gltfUrl,
     scene3d: toScene3d(room.scene3d),
-    photos: toGuestPhotos(photoRows, room.name),
+    photos,
   };
 }

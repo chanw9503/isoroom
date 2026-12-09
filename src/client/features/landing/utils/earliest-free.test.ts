@@ -16,6 +16,7 @@ function room(id: string, bookingMode: RoomSummary['bookingMode'] = 'instant'): 
     hourlyRate: 8000,
     equipment: [],
     layout3d: { x: 0, z: 0, width: 1, depth: 1 },
+    coverPhoto: null,
   };
 }
 

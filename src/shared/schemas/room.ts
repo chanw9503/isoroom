@@ -41,6 +41,8 @@ export const roomSummarySchema = z.object({
   hourlyRate: z.number().int(),
   equipment: z.array(z.string()),
   layout3d: layout3dSchema,
+  /** 대표 사진 (사장님이 올린 첫 장). 없으면 null이고 화면은 예시 그림을 쓴다 (ADR 39) */
+  coverPhoto: roomPhotoSchema.nullable(),
 });
 
 export const roomListSchema = z.object({
