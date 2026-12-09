@@ -1,14 +1,18 @@
 import { addDays, systemClock, todayOf } from '@shared/time/kst';
 import { app } from '@worker/app';
 import { getDb } from '@worker/db/client';
-import { inquiries } from '@worker/db/schema';
+import { inquiries, users } from '@worker/db/schema';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { newEmail, ORIGIN, signIn } from '../../support/auth';
 import { insertRoom, insertStudio } from '../../support/builders';
 
 const HALL = `${env.STUDIO_ID}_hall-route`;
+/** 로그인한 손님의 쿠키 (문의는 로그인 필수, ADR 38) */
+let cookie = '';
+let customerEmail = '';
 
 function body(over: Record<string, unknown> = {}) {
   return {
@@ -30,7 +34,7 @@ function post(payload: unknown, headers: Record<string, string> = {}) {
     '/api/inquiries',
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Cookie: cookie, ...headers },
       body: typeof payload === 'string' ? payload : JSON.stringify(payload),
     },
     env,
@@ -47,10 +51,41 @@ describe('POST /api/inquiries', () => {
       kind: 'hall',
       bookingMode: 'inquiry',
     });
+    customerEmail = newEmail('asker');
+    cookie = await signIn(customerEmail);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('로그인 쿠키 없이 아트홀 문의를 보내면 401 UNAUTHENTICATED', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ success: true }));
+
+    // 실행
+    const res = await post(body(), { 'Idempotency-Key': crypto.randomUUID(), Cookie: '' });
+
+    // 확인
+    expect(res.status).toBe(401);
+    expect(((await res.json()) as { code: string }).code).toBe('UNAUTHENTICATED');
+  });
+
+  it('로그인한 손님의 문의는 customer_id가 그 손님으로 저장된다', async () => {
+    // 준비
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ success: true }));
+    const [customer] = await getDb(env).select().from(users).where(eq(users.email, customerEmail));
+
+    // 실행
+    const res = await post(body({ phone: '010-3333-9911' }), {
+      'Idempotency-Key': crypto.randomUUID(),
+    });
+
+    // 확인
+    expect(res.status).toBe(201);
+    const { inquiryId } = (await res.json()) as { inquiryId: string };
+    const [saved] = await getDb(env).select().from(inquiries).where(eq(inquiries.id, inquiryId));
+    expect(saved?.customerId).toBe(customer?.id);
   });
 
   it('처음 보내면 201, 같은 키로 다시 보내면 200과 같은 문의 번호다', async () => {

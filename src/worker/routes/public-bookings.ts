@@ -8,6 +8,7 @@ import { getDb } from '../db/client';
 import type { AppEnv } from '../env';
 import { AppError } from '../errors/app-error';
 import { parseInput } from '../lib/parse-input';
+import { customerOf, requireCustomer } from '../middleware/customer-auth';
 import { assertHuman } from '../middleware/turnstile';
 import { createBooking, getBookingForGuest } from '../services/booking';
 
@@ -30,7 +31,7 @@ export const publicBookings = new Hono<AppEnv>()
     });
     return c.json(view);
   })
-  .post('/bookings', async (c) => {
+  .post('/bookings', requireCustomer, async (c) => {
     const { idempotencyKey } = parseInput(idempotencyHeaderSchema, {
       idempotencyKey: c.req.header('Idempotency-Key'),
     });
@@ -49,6 +50,7 @@ export const publicBookings = new Hono<AppEnv>()
       studioId: c.env.STUDIO_ID,
       idempotencyKey,
       tokenSecret: c.env.BOOKING_TOKEN_SECRET,
+      customerId: customerOf(c).id,
     });
     return c.json({ booking, token }, replayed ? 200 : 201);
   });

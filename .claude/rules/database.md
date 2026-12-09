@@ -36,6 +36,7 @@ paths:
 ## 데이터 형식
 
 - 모든 테이블에 `studio_id` (slots, booking_events, messages 포함). 조회는 항상 `studio_id` 조건을 포함한다.
+  - 예외: 손님 로그인 표(users, sessions, accounts, verifications, rate_limits)와 회원 탈퇴의 연결 비우기. 계정은 업체에 묶이지 않는다 (ADR 38).
 - 칼럼 snake_case, 코드 camelCase (Drizzle `casing: "snake_case"`).
 - 칸은 문자열·정수, 순간은 UTC 밀리초 정수 `*_at`. **`CURRENT_TIMESTAMP`, `sql\`now\`` 같은 DB 기본값을 쓰지 않는다.** 시각은 `kst.ts`의 `now()`로 넣는다.
 - 금액은 원 단위 정수.

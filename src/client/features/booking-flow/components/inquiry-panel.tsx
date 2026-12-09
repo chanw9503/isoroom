@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+
+import type { Me } from '@shared/schemas/me';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
@@ -11,10 +14,12 @@ export type InquiryPanelProps = {
   date: KstDate;
   range: HourRange;
   headingLevel: 'h1' | 'h2';
+  me: Me;
+  account: ReactNode;
 };
 
 /** 아트홀 문의: 보내기 전에는 폼, 보낸 뒤에는 접수 화면 */
-export function InquiryPanel({ room, date, range, headingLevel }: InquiryPanelProps) {
+export function InquiryPanel({ room, date, range, headingLevel, me, account }: InquiryPanelProps) {
   const request = useInquiryRequest({ room, date, range });
   if (request.sent) {
     return (
@@ -34,6 +39,8 @@ export function InquiryPanel({ room, date, range, headingLevel }: InquiryPanelPr
       range={range}
       request={request}
       headingLevel={headingLevel}
+      me={me}
+      account={account}
     />
   );
 }

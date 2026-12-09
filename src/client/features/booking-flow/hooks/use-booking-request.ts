@@ -5,8 +5,9 @@ import { useRef, useState } from 'react';
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { ApiError, type ClientErrorCode } from '@client/api/api-client';
+import { ApiError, toApiError, type ClientErrorCode } from '@client/api/api-client';
 import { availabilityQueries } from '@client/api/queries/availability-queries';
+import { markSignedOut } from '@client/api/queries/me-queries';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 import { saveRecentBooking } from '@client/shared/lib/recent-bookings';
 
@@ -34,6 +35,7 @@ type Target = { room: RoomSummary; date: KstDate; range: HourRange };
 /**
  * 예약 신청: 봇 검사 → 신청 → 결과 처리.
  * 성공하면 내 예약 확인으로 가고(뒤로 가기로 폼에 돌아오지 않게), 자리를 뺏기면 시간 고르기로 돌아간다.
+ * 로그인이 풀렸으면(401) 로그인으로 돌아간다.
  * 그 밖의 실패는 error로 돌려주고, 같은 내용으로 다시 보내면 같은 중복 방지 키를 쓴다.
  */
 export function useBookingRequest({ room, date, range }: Target) {
@@ -85,14 +87,16 @@ export function useBookingRequest({ room, date, range }: Target) {
       });
       return null;
     } catch (caught) {
-      const failure =
-        caught instanceof ApiError
-          ? caught
-          : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
+      const failure = toApiError(caught);
       if (failure.code === 'SLOT_TAKEN') {
         markTaken({ roomId: room.id, date, ...range });
         void queryClient.invalidateQueries({ queryKey: availabilityQueries.all() });
         void navigate({ to: '/rooms/$roomId/time', params: { roomId: room.id }, search: { date } });
+        return failure;
+      }
+      if (failure.code === 'UNAUTHENTICATED') {
+        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다 (안내는 중앙 토스트). 입력은 draft에 남아 있다
+        markSignedOut(queryClient);
         return failure;
       }
       setError(failure);

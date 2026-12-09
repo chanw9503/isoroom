@@ -10,6 +10,7 @@ import type {
   ApprovedInquiry,
 } from '@shared/schemas/admin';
 import type { BookingPublic, BookingView } from '@shared/schemas/booking';
+import type { Me } from '@shared/schemas/me';
 import type { AdminPhotoRoom, AdminRoomPhoto } from '@shared/schemas/room-photo';
 import { slotStartAt } from '@shared/time/kst';
 import type { FloorLayout, RoomSummary } from '@shared/schemas/room';
@@ -273,6 +274,9 @@ export function problem(status: number, code: ErrorCode): HttpResponse<ProblemDe
   );
 }
 
+/** 로그인한 손님 (지난 예약 없음) */
+export const TEST_ME: Me = { email: 'guest@example.com', lastGuest: null };
+
 export const handlers = [
   // 3D 성능 기록은 보내고 잊는다 (ADR 30)
   http.post('/api/telemetry/3d', () => new HttpResponse(null, { status: 204 })),
@@ -294,6 +298,9 @@ export const handlers = [
     ),
   ),
   http.post('/api/inquiries', () => HttpResponse.json({ inquiryId: 'inq-1' }, { status: 201 })),
+  // 손님은 기본으로 로그인한 상태 (로그인 전 화면은 그 테스트에서 401로 바꾼다)
+  http.get('/api/me', () => HttpResponse.json(TEST_ME)),
+  http.post('/api/auth/sign-out', () => HttpResponse.json({ success: true })),
   http.get('/api/admin/me', () => HttpResponse.json({ email: 'owner@example.com' })),
   http.get('/api/admin/room-photos', () => HttpResponse.json({ rooms: TEST_ADMIN_PHOTO_ROOMS })),
   http.get('/api/admin/rooms/:roomId/photos', ({ params }) =>

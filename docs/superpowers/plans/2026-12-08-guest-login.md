@@ -51,16 +51,17 @@ Node에서 Better Auth 1.7.30 이메일 코드 흐름을 300번 재 봤다 (ADR 
 - `src/worker/auth/auth.ts`: 요청마다 `env`로 Better Auth를 만든다.
   - `database: drizzleAdapter(db, { provider: 'sqlite', schema })`
   - `emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3, storeOTP: 'hashed', sendVerificationOTP })` → `waitUntil(sendMail(...))`
-  - `captcha({ provider: 'cloudflare-turnstile', endpoints: ['/email-otp/send-verification-otp'] })`
   - `session: { expiresIn: 7일, updateAge: 1일 }` (정책 상수 `SESSION_DAYS = 7`)
-  - `rateLimit: { storage: 'database' }` (isolate마다 따로인 메모리 대신 D1), 코드 받기 1분 3번.
-  - `logger: { disabled: true }`, `advanced.cookiePrefix: 'isoroom'`, `trustedOrigins`는 우리 주소만.
+  - `rateLimit: { storage: 'database' }` (isolate마다 따로인 메모리 대신 D1). 같은 IP에서 코드 받기 1분 10번, 적기 9번. 같은 이메일로 받기 1분 3번은 우리 라우트가 해시 키로 센다.
+  - 봇 검사는 우리 `assertHuman`을 코드 받기 앞에서 (`X-Turnstile-Token` 헤더).
+  - `logger: { disabled: true }`, `advanced.cookiePrefix: 'isoroom'`, `trustedOrigins`는 우리 주소만. 세션 IP·브라우저 정보는 만들 때 비운다.
+  - 여는 주소는 코드 받기·적기·로그아웃 셋. 로그인 성공 본문에서 세션 토큰을 뺀다.
   - 이메일·비밀번호 로그인은 켜지 않는다.
 - `app.ts`: `/api/auth/*` → `auth.handler`.
 - `middleware/customer-auth.ts`: `auth.api.getSession` → `c.set('customerId')`, 없으면 `UNAUTHENTICATED`.
 - 예약 신청·문의 라우트에 붙이고 서비스에 `customerId` 전달. 예약 판정 로직은 그대로.
 - `GET /api/me` → `{ email, lastGuest? }` 또는 401. `lastGuest`는 가장 최근 예약의 이름·연락처·이메일.
-- `GET /api/me/bookings` → 이 손님의 예약 목록 (PR 4에서 화면).
+- `GET /api/me/bookings` → 이 손님의 예약 목록과 확인 링크 토큰, 기한 지난 입금 대기는 expired (PR 4에서 화면).
 - `DELETE /api/me` → 손님·세션·로그인 방법 줄 지우고 예약·문의의 `customer_id` 비우기 (batch).
 - 시각: Better Auth와 주고받는 시각은 `kst.ts`를 거친다.
 
@@ -72,7 +73,7 @@ Node에서 Better Auth 1.7.30 이메일 코드 흐름을 300번 재 봤다 (ADR 
 - `verification`: `id`, `identifier`, `value`(코드 해시), `expires_at`, `created_at`, `updated_at`. 인덱스 (`identifier`).
 - `rate_limit`: `key`, `count`, `last_request`.
 - 시각은 모두 `*_at` 밀리초 정수 (Drizzle `timestamp_ms`). 이름은 snake_case, Drizzle에서 camelCase로 바꿔 Better Auth에 넘긴다.
-- IP·브라우저 정보는 저장하지 않는다 (`advanced.ipAddress.disableIpTracking`, user agent 비움).
+- 세션에 IP·브라우저 정보는 저장하지 않는다 (세션 만들 때 비움). IP는 횟수 제한 키에만 남는다.
 - `bookings.customer_id`, `inquiries.customer_id`: TEXT NULL → `user.id`. 인덱스 (`customer_id`).
 - `npx auth@latest generate`로 Better Auth가 원하는 칸을 확인하고, 우리 이름으로 Drizzle 스키마를 쓴다 → `drizzle-kit generate` → SQL 확인 → `🗃️ db` 커밋 (db-migration 순서).
 - `docs/architecture/data-model.md` 갱신.

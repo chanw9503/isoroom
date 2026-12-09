@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { cn } from '@client/shared/lib/cn';
 
 import type { AgreementKey, Agreements } from '../hooks/use-agreements';
+import { InlineAlert } from './inline-alert';
 
 type PolicyPath = '/policy/privacy' | '/policy/refund';
 
@@ -17,27 +18,40 @@ const AGREEMENT_ITEMS: Record<
     label: '개인정보 수집·이용에 동의해요',
     policy: { to: '/policy/privacy', name: '개인정보 수집·이용 보기' },
   },
+  memberPrivacy: {
+    label: '회원 개인정보 수집·이용에 동의해요',
+    policy: { to: '/policy/privacy', name: '회원 개인정보 수집·이용 보기' },
+  },
   refund: {
     label: '취소·환불 규정을 확인했어요',
     policy: { to: '/policy/refund', name: '취소·환불 규정 보기' },
   },
 };
 
-export type BookingAgreementsProps = {
+export type RequiredAgreementsProps = {
   agreements: Agreements;
   /** 개인정보 동의 바로 아래에 보여 줄 요약: 받는 항목, 목적, 보관 기간 (개인정보보호법 15조 2항) */
   privacySummary: ReactNode;
+  /** 동의하지 않으면 못 하는 일. 예: "예약" → "동의하지 않으면 예약할 수 없어요." */
+  action: '예약' | '문의' | '로그인';
 };
 
-/** 보내기 직전 필수 동의: 전체 동의 + 항목별 체크와 정책 "보기" (계획: 2026-12-08-legal-notice) */
-export function BookingAgreements({ agreements, privacySummary }: BookingAgreementsProps) {
+/**
+ * 보내기 직전 필수 동의: 전체 동의 + 항목별 체크와 정책 "보기" (계획: 2026-12-08-legal-notice).
+ * 예약·문의 폼과 로그인(ADR 38)이 같이 쓴다.
+ */
+export function RequiredAgreements({
+  agreements,
+  privacySummary,
+  action,
+}: RequiredAgreementsProps) {
   const baseId = useId();
   const errorId = `${baseId}-error`;
   const { keys, checked, isComplete, isErrorShown, groupRef, toggle, toggleAll } = agreements;
 
   return (
     <fieldset ref={groupRef} className="m-0 flex flex-col border-0 p-0">
-      <legend className="sr-only">예약 전 확인</legend>
+      <legend className="sr-only">{action} 전 확인</legend>
       <CheckRow id={`${baseId}-all`} isChecked={isComplete} onChange={toggleAll} variant="all">
         전체 동의
       </CheckRow>
@@ -74,12 +88,12 @@ export function BookingAgreements({ agreements, privacySummary }: BookingAgreeme
       })}
       <div className="mt-2 rounded-xl bg-surface px-4 py-3 text-caption text-ink-sub">
         {privacySummary}
-        <p className="mt-1">동의하지 않으면 예약할 수 없어요.</p>
+        <p className="mt-1">동의하지 않으면 {action}할 수 없어요.</p>
       </div>
       {isErrorShown && (
-        <p id={errorId} role="alert" className="mt-2 text-small font-medium text-danger">
+        <InlineAlert id={errorId} className="mt-2">
           필수 항목에 모두 동의해 주세요
-        </p>
+        </InlineAlert>
       )}
     </fieldset>
   );

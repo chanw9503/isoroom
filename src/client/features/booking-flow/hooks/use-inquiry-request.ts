@@ -1,13 +1,15 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import type { RoomSummary } from '@shared/schemas/room';
 import type { KstDate } from '@shared/time/kst';
 
-import { ApiError, type ClientErrorCode } from '@client/api/api-client';
+import { ApiError, toApiError, type ClientErrorCode } from '@client/api/api-client';
+import { markSignedOut } from '@client/api/queries/me-queries';
 import { useTurnstile } from '@client/shared/hooks/use-turnstile';
 
 import { createInquiry, type CreateInquiryBody } from '../api/inquiry-mutations';
+import { useBookingFlowStore } from '../stores/booking-flow-store';
 import type { HourRange } from '../types';
 import { inquiryBodyOf, type InquiryFields } from '../utils/inquiry-schema';
 import { useIdempotencyKey } from './use-idempotency-key';
@@ -33,7 +35,9 @@ export type SentInquiry = ReturnType<typeof inquiryBodyOf>;
  * 같은 내용으로 다시 보내면 같은 중복 방지 키를 쓴다.
  */
 export function useInquiryRequest({ room, date, range }: Target) {
+  const queryClient = useQueryClient();
   const keyFor = useIdempotencyKey();
+  const saveInquiryDraft = useBookingFlowStore((state) => state.saveInquiryDraft);
   const { containerRef, getToken } = useTurnstile();
   const inFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -60,12 +64,15 @@ export function useInquiryRequest({ room, date, range }: Target) {
       });
       await mutation.mutateAsync({ body: { ...content, turnstileToken }, key });
       setSent(inquiryBodyOf(fields));
+      saveInquiryDraft(null);
       return null;
     } catch (caught) {
-      const failure =
-        caught instanceof ApiError
-          ? caught
-          : new ApiError({ code: 'INTERNAL', status: 0, requestId: null });
+      const failure = toApiError(caught);
+      if (failure.code === 'UNAUTHENTICATED') {
+        // 로그인이 풀림: 같은 자리가 로그인으로 바뀐다 (안내는 중앙 토스트). 입력은 inquiryDraft에 남는다
+        markSignedOut(queryClient);
+        return failure;
+      }
       setError(failure);
       return failure;
     } finally {

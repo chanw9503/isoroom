@@ -23,4 +23,12 @@ export const POLICY = {
   hallApprovalCutoffMinutes: 60,
   /** 이메일 로그인 코드: 5분 동안만, 한 번만 쓸 수 있다 (ADR 38) */
   loginCodeMinutes: 5,
+  /** 한 코드에 틀릴 수 있는 횟수. 넘으면 새 코드를 받아야 한다 (ADR 38) */
+  loginCodeAttempts: 3,
+  /** 같은 이메일로 1분에 코드 받기 횟수 (ADR 38) */
+  loginCodeRequestsPerMinute: 3,
+  /** 같은 곳(IP)에서 1분에 코드 받기 횟수. 통신사 공유 IP를 생각해 이메일보다 넉넉히 (ADR 38) */
+  loginCodeRequestsPerIpPerMinute: 10,
+  /** 로그인 유지: 7일, 쓰면 하루에 한 번 7일로 다시 늘린다 (ADR 38) */
+  sessionDays: 7,
 } as const;

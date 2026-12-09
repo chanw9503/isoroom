@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@shared/time/kst';
 
 import { createQueryClient } from '../api/query-client';
+import { resetBookingFlow } from '../features/booking-flow/stores/booking-flow-store';
 import { ClockContext } from '../shared/hooks/use-clock';
 import type { TurnstileApi } from '../shared/hooks/use-turnstile';
 import { saveRecentBooking } from '../shared/lib/recent-bookings';
@@ -76,6 +77,8 @@ async function fillInquiryFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('인원'), '25');
   await user.type(screen.getByLabelText('이름'), '김하늘');
   await user.type(screen.getByLabelText('연락처'), '010-1234-5678');
+  // 이메일은 로그인한 계정 주소로 미리 채워져 있다
+  await user.clear(screen.getByLabelText('이메일'));
   await user.type(screen.getByLabelText('이메일'), 'sky@example.com');
 }
 
@@ -98,6 +101,8 @@ function useDesktopWidth() {
 
 beforeEach(() => {
   installFakeTurnstile();
+  // 문의 입력은 이 탭 메모리에 남으므로 테스트마다 비운다
+  resetBookingFlow();
 });
 
 afterEach(() => {

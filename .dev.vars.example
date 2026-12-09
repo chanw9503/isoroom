@@ -13,3 +13,11 @@ BOOKING_TOKEN_SECRET=local-only-change-me
 # 운영·미리보기에는 넣지 않는다. 운영 사장님 화면은 따로 배포한 isoroom-admin Worker를 Cloudflare Access로 잠근다 (ADR 31).
 # 개발 서버(pnpm dev)가 이 이름의 빈 자리를 둬야 읽힌다 (scripts/local-dev-worker.ts, secrets.required 때문).
 ADMIN_AUTH_BYPASS=local
+
+# 손님 로그인 세션 서명 비밀값 (ADR 38). 로컬은 아무 긴 문자열이나 쓴다 (32자 이상).
+BETTER_AUTH_SECRET=local-only-change-me-0123456789abcdef
+
+# 로그인 코드 메일. 로컬 개발 서버는 MAIL_CHANNEL=local이라 메일을 밖으로 보내지 않고
+# http://localhost:5173/api/dev/mails 에 둔다. 아래 둘은 빈 값이어도 된다.
+RESEND_API_KEY=
+MAIL_FROM=

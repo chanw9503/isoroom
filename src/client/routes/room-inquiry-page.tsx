@@ -4,6 +4,9 @@ import { useEffect } from 'react';
 
 import { SiteHeader } from '../shared/components/site-header';
 import { buttonVariants } from '../shared/ui/button';
+import { CustomerGate } from '../features/auth/components/customer-gate';
+import { ChosenTime } from '../features/booking-flow/components/chosen-time';
+import { useBookingFlowStore } from '../features/booking-flow/stores/booking-flow-store';
 import { InquiryPanel } from '../features/booking-flow/components/inquiry-panel';
 import { meetsMinHours, parseRangeSearch } from '../features/booking-flow/utils/range';
 import { STUDIO_NAME } from '../features/floor-view/constants';
@@ -29,6 +32,7 @@ export function RoomInquiryPage() {
   const clock = useClock();
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
+  const clearDrafts = useBookingFlowStore((state) => state.clearDrafts);
   const date = parseWhenSearch({ date: search.date, hour: search.from ?? 10 }, clock).date;
   const range = search.date === date ? parseRangeSearch(search, clock) : null;
   const { room, isMissing, isError, refetch } = useRoom(roomId);
@@ -71,8 +75,26 @@ export function RoomInquiryPage() {
     </Link>
   );
 
+  const headingLevel = isDesktop ? 'h2' : 'h1';
+  // 문의도 로그인한 손님만 (ADR 38)
   const form = (
-    <InquiryPanel room={room} date={date} range={range} headingLevel={isDesktop ? 'h2' : 'h1'} />
+    <CustomerGate
+      purpose="문의"
+      headingLevel={headingLevel}
+      onSignedOut={clearDrafts}
+      summary={<ChosenTime room={room} date={date} range={range} kind="inquiry" />}
+    >
+      {({ me, account }) => (
+        <InquiryPanel
+          room={room}
+          date={date}
+          range={range}
+          headingLevel={headingLevel}
+          me={me}
+          account={account}
+        />
+      )}
+    </CustomerGate>
   );
 
   if (isDesktop) {

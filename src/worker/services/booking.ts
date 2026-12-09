@@ -76,8 +76,14 @@ export function toBookingPublic(row: PublicFields): BookingPublic {
 }
 
 /** 같은 키의 원래 신청과 내용이 같은지 (방·시간·연락처·인원) */
-function sameRequest(row: BookingRow, input: CreateBookingInput, phone: string): boolean {
+function sameRequest(
+  row: BookingRow,
+  input: CreateBookingInput,
+  phone: string,
+  customerId: string | null,
+): boolean {
   return (
+    row.customerId === customerId &&
     row.roomId === input.roomId &&
     row.date === input.date &&
     row.startHour === input.hours[0] &&
@@ -99,8 +105,10 @@ async function replay(
   phone: string,
   tokenSecret: string,
   now: number,
+  customerId: string | null,
 ): Promise<CreateBookingResult> {
-  if (!sameRequest(row, input, phone)) throw new AppError('IDEMPOTENCY_MISMATCH');
+  // 같은 키라도 다른 계정이 보내면 남의 예약(토큰)을 돌려주지 않는다 (ADR 38)
+  if (!sameRequest(row, input, phone, customerId)) throw new AppError('IDEMPOTENCY_MISMATCH');
   return {
     booking: toBookingPublic({ ...row, status: displayStatus(row, now) }),
     token: await bookingToken(tokenSecret, row.id),
@@ -120,15 +128,17 @@ export async function createBooking(
     studioId,
     idempotencyKey,
     tokenSecret,
-  }: { studioId: string; idempotencyKey: string; tokenSecret: string },
+    customerId,
+  }: { studioId: string; idempotencyKey: string; tokenSecret: string; customerId?: string },
 ): Promise<CreateBookingResult> {
   // 비밀값이 없으면 설정 실수다. 무작위 토큰으로 대신하지 않는다 (재요청에 같은 링크를 못 줌)
   if (!tokenSecret) throw new AppError('INTERNAL');
+  const owner = customerId ?? null;
   const phone = normalizePhone(input.phone);
   if (!phone) throw new AppError('VALIDATION', { phone: 'VALIDATION' });
 
   const existing = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-  if (existing) return replay(existing, input, phone, tokenSecret, clock.now());
+  if (existing) return replay(existing, input, phone, tokenSecret, clock.now(), owner);
 
   const room = await findActiveRoom(db, studioId, input.roomId);
   if (!room) throw new AppError('NOT_FOUND');
@@ -158,6 +168,7 @@ export async function createBooking(
     amount: priceOf(room.hourlyRate, input.hours.length),
     depositDeadlineAt: paymentDeadlineAt(now, slotStartAt(input.date, startHour)),
     idempotencyKey,
+    customerId: owner,
     createdAt: now,
     updatedAt: now,
   };
@@ -191,7 +202,7 @@ export async function createBooking(
         // 같은 키의 신청이 거의 동시에 먼저 저장됐을 수 있다. 그때는 SQLite가 키 UNIQUE보다
         // 번호·칸 제약 위반을 먼저 알릴 수 있으므로, 실패 이유와 상관없이 같은 키의 예약부터 찾는다.
         const first = await findBookingByIdempotencyKey(db, studioId, idempotencyKey);
-        if (first) return replay(first, input, phone, tokenSecret, clock.now());
+        if (first) return replay(first, input, phone, tokenSecret, clock.now(), owner);
         throw mapped instanceof AppError ? mapped : new AppError('INTERNAL');
       }
       // booking-code-taken: 새 번호로 다시
