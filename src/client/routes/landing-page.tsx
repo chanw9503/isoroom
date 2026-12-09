@@ -28,8 +28,7 @@ export function LandingPage() {
         <LandingHero studioName={STUDIO_NAME} />
         <PracticeStory />
         <OpenRooms
-          date={openRooms.date}
-          dayWord={openRooms.dayWord}
+          day={openRooms.day}
           rows={openRooms.rows}
           freeCount={openRooms.freeCount}
           isError={openRooms.isError}
@@ -41,7 +40,7 @@ export function LandingPage() {
       </main>
       <LandingFooter studioName={STUDIO_NAME} wayFromStation={STUDIO_INFO.wayFromStation} />
       <SiteFooter studioName={STUDIO_NAME} tone="stage" />
-      <TodayBar date={openRooms.date} dayWord={openRooms.dayWord} freeCount={openRooms.freeCount} />
+      <TodayBar day={openRooms.day} freeCount={openRooms.freeCount} />
     </div>
   );
 }

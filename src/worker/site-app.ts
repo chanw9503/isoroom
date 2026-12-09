@@ -40,6 +40,20 @@ async function roomNameFor(
   }
 }
 
+/** 빌드 때 미리 그린 랜딩 (ADR 42, scripts/prerender-landing.ts가 dist/client/prerendered/home.html로 만든다) */
+const PRERENDERED_HOME_PATH = '/prerendered/home';
+
+/** 빌드된 페이지. 첫 주소는 미리 그린 랜딩이 있으면 그것을, 없으면(개발 서버) 보통 페이지를 쓴다 */
+async function fetchPage(assets: Fetcher, request: Request, pathname: string): Promise<Response> {
+  if (pathname === '/') {
+    const prerendered = await assets.fetch(
+      new Request(new URL(PRERENDERED_HOME_PATH, request.url), request),
+    );
+    if (prerendered.ok) return prerendered;
+  }
+  return assets.fetch(request);
+}
+
 /** 검색에서 뺄 페이지는 헤더로도 알린다. 예약 확인(/b/)은 주소가 다른 곳으로 새지 않게 리퍼러도 막는다 */
 function withPageHeaders(res: Response, pathname: string, indexable: boolean): Response {
   if (indexable) return res;
@@ -75,7 +89,7 @@ export const siteApp = createBaseApp()
     const admin = isAdminWorker(c.env);
     // 페이지 파일과 방 이름(장부)은 서로 기다릴 필요가 없어 함께 받는다
     const [page, roomName] = await Promise.all([
-      c.env.ASSETS.fetch(c.req.raw),
+      fetchPage(c.env.ASSETS, c.req.raw, pathname),
       admin ? undefined : roomNameFor(c.env, pathname, c.get('requestId')),
     ]);
     if (!page.headers.get('content-type')?.includes('text/html')) return page;
