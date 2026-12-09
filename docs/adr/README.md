@@ -38,8 +38,9 @@
 | [032](0032-control-border-contrast.md) | 테두리로 구분하는 버튼은 흰 바탕과 3:1 이상 | 채택 |
 | [033](0033-owner-room-time-board.md) | 사장님 예약 화면은 방 × 시간 예약판, 빠른 입력은 판에서 바로 | 채택 |
 | [034](0034-client-shared-folder.md) | 화면 공용 코드는 src/client/shared, 사진은 public | 채택 |
-| [035](0035-landing-stage-palette.md) | 홍보용 랜딩 페이지 한 장만 "불이 켜지는 무대" 색과 움직임을 쓴다 (023 예외) | 제안 |
+| [035](0035-landing-stage-palette.md) | 홍보용 랜딩 페이지 한 장만 "불이 켜지는 무대" 색과 움직임을 쓴다 (023 예외) | 제안 (주소 → 040) |
 | [036](0036-mobile-3d-touch-and-quality.md) | 폰 3D는 한 손가락으로 돌리고, 중간 등급도 선명하게 그린다 | 채택 |
 | [037](0037-room-photos-first.md) | 방 보기는 사진을 먼저 보여 주고, 3D는 "배치 보기"로 둔다 | 채택 |
 | [038](0038-login-before-booking.md) | 예약·문의 전에 이메일 코드로 로그인한다 (Better Auth, 024 대체) | 채택 |
 | [039](0039-home-photo-list-and-map.md) | 손님 첫 화면은 사진 목록과 배치 두 보기, 시작은 사진 목록 | 채택 |
+| [040](0040-landing-as-home.md) | 첫 주소(`/`)는 랜딩, 예약 목록은 `/rooms`로 옮긴다 | 채택 |
