@@ -43,13 +43,17 @@ async function roomNameFor(
 /** 빌드 때 미리 그린 랜딩 (ADR 42, scripts/prerender-landing.ts가 dist/client/prerendered/home.html로 만든다) */
 const PRERENDERED_HOME_PATH = '/prerendered/home';
 
-/** 빌드된 페이지. 첫 주소는 미리 그린 랜딩이 있으면 그것을, 없으면(개발 서버) 보통 페이지를 쓴다 */
+/**
+ * 빌드된 페이지. 첫 주소는 미리 그린 랜딩을 쓴다. 다시 온 손님이 같은 판을 갖고 있으면 그 304를 그대로 준다.
+ * 파일이 없을 때(개발 서버)는 정적 파일 설정(SPA)이 보통 페이지를 200으로 주므로 그대로 쓰면 된다.
+ * 404 같은 다른 실패만 보통 페이지로 대신한다.
+ */
 async function fetchPage(assets: Fetcher, request: Request, pathname: string): Promise<Response> {
   if (pathname === '/') {
     const prerendered = await assets.fetch(
       new Request(new URL(PRERENDERED_HOME_PATH, request.url), request),
     );
-    if (prerendered.ok) return prerendered;
+    if (prerendered.ok || prerendered.status === 304) return prerendered;
   }
   return assets.fetch(request);
 }
@@ -84,6 +88,8 @@ export const siteApp = createBaseApp()
       'cache-control': 'public, max-age=3600',
     });
   })
+  // 미리 그린 파일은 첫 주소로만 내준다. 바로 열면 JS가 다른 페이지로 바꿔 버리는 랜딩 복사본이 된다
+  .get(`${PRERENDERED_HOME_PATH}*`, (c) => c.notFound())
   .get('*', async (c) => {
     const pathname = normalizePath(c.req.path);
     const admin = isAdminWorker(c.env);
