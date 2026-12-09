@@ -1,9 +1,8 @@
-/**
- * 주소마다 검색 결과·링크 미리보기에 보일 제목과 설명 (ADR 41). 서버(Worker)가 HTML에 끼워 넣는다.
- * 업체 이름은 여기 한 곳에 두고 화면(floor-view의 STUDIO_NAME)도 이 값을 쓴다.
- */
-export const SITE_NAME = '리앙 스튜디오';
+import { SITE_NAME } from './site-name';
 
+export { SITE_NAME };
+
+/** 주소마다 검색 결과·링크 미리보기에 보일 제목과 설명 (ADR 41). 서버(Worker)가 HTML에 끼워 넣는다. */
 export type PageMeta = {
   title: string;
   description: string;
