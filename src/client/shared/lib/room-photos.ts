@@ -22,10 +22,11 @@ export const PHOTO_SIZE = {
 
 /**
  * 화면에 보이는 사진 폭 (img sizes). 폰은 화면 폭 전체, PC는 왼쪽 열이다
- * (오른쪽 예약 패널 480px + 왼쪽 열 안쪽 여백 88px을 빼고, 틀이 1440px에서 멈추므로 최대 872px).
+ * (틀 좌우 여백 80px + 오른쪽 예약 패널 420px + 왼쪽 열 오른쪽 여백 40px을 빼고,
+ * 틀이 1152px에서 멈추므로 최대 612px). RoomViewDesktop의 폭을 바꾸면 같이 고친다.
  */
 export const PHOTO_SIZES =
-  '(min-width: 1440px) 872px, (min-width: 1024px) calc(100vw - 568px), 100vw';
+  '(min-width: 1152px) 612px, (min-width: 1024px) calc(100vw - 540px), 100vw';
 
 const NO_PHOTOS: readonly RoomPhoto[] = [];
 

@@ -16,7 +16,7 @@ export function SiteHeader({ studioName }: SiteHeaderProps) {
         </Link>
         <Link
           to="/my"
-          className="ml-auto inline-flex h-control-dense items-center gap-1.5 rounded-full border border-control-border px-4 text-small font-semibold hover:bg-surface"
+          className="ml-auto inline-flex h-touch-min items-center gap-1.5 rounded-full border border-control-border px-4 text-small font-semibold hover:bg-surface"
         >
           <ReceiptText aria-hidden className="size-4" />내 예약
         </Link>
