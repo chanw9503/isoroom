@@ -47,6 +47,28 @@
   );
 }
 
+.landing-curtain {
+  width: 60%;
+  background: linear-gradient(
+    var(--landing-curtain-dir),
+    var(--color-stage-night) 83%,
+    transparent
+  );
+  transform: translateX(var(--landing-curtain-out));
+}
+
+.landing-curtain-left {
+  left: 0;
+  --landing-curtain-dir: 90deg;
+  --landing-curtain-out: -100%;
+}
+
+.landing-curtain-right {
+  right: 0;
+  --landing-curtain-dir: 270deg;
+  --landing-curtain-out: 100%;
+}
+
 /* 첫 장면 아래: 연출이 없으면 홀 사진과 안내가 차례로 이어진다 */
 .landing-hero-photo {
   position: relative;
@@ -103,13 +125,19 @@
   }
 
   .landing-open {
-    -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) center / 170%
-      100% no-repeat;
-    mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) center / 170% 100%
-      no-repeat;
-    animation:
-      landing-open 1.4s 0.55s cubic-bezier(0.05, 0.7, 0.1, 1) both,
-      landing-settle 2.2s 0.55s cubic-bezier(0.2, 0, 0, 1) both;
+    animation: landing-settle 2.2s 0.55s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .landing-dim {
+    animation: landing-dim 2.2s 0.55s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .landing-curtain {
+    animation: landing-curtain 1.4s 0.55s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  }
+
+  :where(.landing-fade-in):focus-within {
+    animation: none;
   }
 
   .landing-fade-in {
@@ -245,17 +273,21 @@
   }
 }
 
-@keyframes landing-open {
+@keyframes landing-settle {
   from {
-    -webkit-mask-size: 0% 100%;
-    mask-size: 0% 100%;
+    transform: scale(1.08);
   }
 }
 
-@keyframes landing-settle {
+@keyframes landing-dim {
   from {
-    filter: brightness(0.55);
-    transform: scale(1.08);
+    opacity: 0.45;
+  }
+}
+
+@keyframes landing-curtain {
+  from {
+    transform: none;
   }
 }
 

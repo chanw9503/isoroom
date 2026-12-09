@@ -18,6 +18,9 @@ export function LandingHero({ studioName }: LandingHeroProps) {
               fetchPriority="high"
               className="landing-open size-full object-cover"
             />
+            <div className="landing-dim absolute inset-0 bg-stage-night opacity-0" />
+            <div className="landing-curtain landing-curtain-left absolute inset-y-0" />
+            <div className="landing-curtain landing-curtain-right absolute inset-y-0" />
           </div>
           <div
             aria-hidden
