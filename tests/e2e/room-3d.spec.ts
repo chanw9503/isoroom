@@ -84,9 +84,10 @@ test.describe('WebGL이 없는 브라우저', () => {
     const roomName = ROOM_BY_PROJECT[testInfo.project.name] ?? '피아노 1';
     await page.goto('/');
     await page.getByRole('link', { name: new RegExp(`^${roomName},`) }).click();
-    const firstPhoto = page.getByRole('img', {
-      name: new RegExp(`^${roomName} 예시 그림: 방 전체`),
-    });
+    // 사장님 사진이 없으면 예시 사진(sample-room-photos.ts)이 나온다. 첫 장이 대표
+    const firstPhoto = page
+      .getByRole('img', { name: new RegExp(`^${roomName} 예시 사진: `) })
+      .first();
     await expect(firstPhoto).toBeVisible();
     // 3D를 못 쓰는 기기에서 "3D 배치"를 눌러도 사진 준비 중이 아니라 첫 사진이 남는다
     await page.getByRole('button', { name: '3D 배치' }).click();
