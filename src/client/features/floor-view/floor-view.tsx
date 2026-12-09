@@ -61,28 +61,22 @@ export function FloorView({
   const heading = (
     <div className="flex flex-col gap-0.5">
       <h2 className="text-figure font-bold lg:text-page-title">어느 방에서 연습할까요?</h2>
-      <p className="text-small text-ink-sub">빈 방을 누르면 바로 예약할 수 있어요</p>
+      <p className="text-small text-ink-sub">빈 방을 골라 바로 예약할 수 있어요</p>
     </div>
   );
 
   const isMap = view === 'map';
-  let summary = null;
+  let freeCount = null;
   let map;
   let bookingBar = null;
   if (floor.data) {
     const { rooms, day, floor: layout } = floor.data;
     const instantCount = rooms.filter((r) => r.bookingMode === 'instant').length;
-    summary = (
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sub">
-            <strong className="font-bold">빈 방 {countFreeRooms(rooms, day, when.hour)}개</strong>
-            <span className="font-medium text-ink-sub"> / {instantCount}개</span>
-          </p>
-          <ViewSwitch view={view} onChange={onViewChange} />
-        </div>
-        {isMap && <MapLegend />}
-      </div>
+    freeCount = (
+      <p className="text-sub">
+        <strong className="font-bold">빈 방 {countFreeRooms(rooms, day, when.hour)}개</strong>
+        <span className="font-medium text-ink-sub"> / {instantCount}개</span>
+      </p>
     );
     if (!isMap) {
       map = <RoomPhotoList rooms={rooms} day={day} when={when} isStale={floor.isPlaceholderData} />;
@@ -118,6 +112,17 @@ export function FloorView({
   } else {
     map = <RoomListSkeleton />;
   }
+
+  // 바꾸기 탭은 데이터와 상관없이 늘 보인다 (불러오는 중·실패해도 다른 보기로 갈 수 있게)
+  const summary = (
+    <div className="flex flex-col gap-2">
+      <div className="flex min-h-touch-min items-center justify-between gap-2">
+        {freeCount ?? <span />}
+        <ViewSwitch view={view} onChange={onViewChange} />
+      </div>
+      {isMap && floor.data && <MapLegend />}
+    </div>
+  );
 
   if (isDesktop) {
     return (

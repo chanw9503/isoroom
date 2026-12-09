@@ -2,11 +2,12 @@ import { Link } from '@tanstack/react-router';
 
 import { hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
-import { buttonVariants } from '@client/shared/ui/button';
+import { Button, buttonVariants } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 
 import { BLOCKED_NOTE } from '../constants';
 import type { FloorDay, FloorRoom, RoomStatus, When } from '../types';
+import { bookingAction } from '../utils/booking-action';
 import { freeRunFrom } from '../utils/free-run';
 
 export type RoomBookingBarProps = {
@@ -33,9 +34,9 @@ export function RoomBookingBar({ room, status, day, when }: RoomBookingBarProps)
       ) : (
         <div className="flex items-center gap-3">
           <p className="flex-1 text-sub text-ink-sub">방을 골라 주세요</p>
-          <button type="button" disabled className={cn(buttonVariants(), 'h-12 flex-1')}>
+          <Button disabled className="h-12 flex-1">
             예약하기
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -61,12 +62,7 @@ function ChosenRoom({
     : status === 'free'
       ? '이 시간은 예약할 수 없어요'
       : BLOCKED_NOTE[status];
-  const primary =
-    status === 'inquiry'
-      ? { label: '대관 문의하기', from: when.hour as number | undefined }
-      : run
-        ? { label: `${hourLabel(when.hour)}부터 예약하기`, from: when.hour as number | undefined }
-        : { label: '다른 시간 고르기', from: undefined };
+  const primary = bookingAction(status, run, when.hour);
 
   return (
     <div className="flex flex-col gap-2.5">

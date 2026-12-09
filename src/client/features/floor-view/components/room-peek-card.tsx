@@ -54,7 +54,7 @@ export function RoomPeekCard({ id, room, rect, day, hour, status }: RoomPeekCard
             ? '이 시간은 예약할 수 없어요'
             : BLOCKED_NOTE[status]}
       </span>
-      <span className="text-caption text-ink-muted">누르면 시간 고르고 예약해요</span>
+      <span className="text-caption text-ink-muted">누르면 방을 보고 예약해요</span>
     </div>
   );
 }

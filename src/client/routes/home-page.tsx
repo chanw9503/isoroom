@@ -41,8 +41,9 @@ export function HomePage() {
   // 보기 방식은 주소에 남긴다 (새로고침해도 그대로). 날짜·시간과 고른 방은 그대로 둔다
   function handleViewChange(next: FloorViewMode) {
     void navigate({
+      from: '/',
       to: '/',
-      search: { ...search, view: next === 'map' ? 'map' : undefined },
+      search: (prev) => ({ ...prev, view: next === 'map' ? 'map' : undefined }),
       replace: true,
       resetScroll: false,
     });
@@ -51,8 +52,10 @@ export function HomePage() {
   // 폰에서 방을 고르면 주소에만 남기고(새로고침해도 그대로) 화면은 넘어가지 않는다
   function handleSelectRoom(roomId: string) {
     void navigate({
+      from: '/',
       to: '/',
-      search: { date: when.date, hour: when.hour, room: roomId, view: viewSearch },
+      // 이전 주소 값에 고른 방만 더한다 (날짜 없이 들어온 밤의 "내일 기준" 안내가 남게)
+      search: (prev) => ({ ...prev, room: roomId }),
       replace: true,
       resetScroll: false,
     });
