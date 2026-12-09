@@ -8,7 +8,7 @@ test.describe('방 보기와 시간 고르기', () => {
     isMobile,
   }) => {
     // 준비: 층 지도에서 내일의 처음 누를 수 있는 시간을 고른다
-    await page.goto('/');
+    await page.goto('/rooms');
     await page.getByRole('button', { name: /날짜와 시간 바꾸기/ }).click();
     const sheet = page.getByRole('dialog', { name: '언제 연습할까요?' });
     await sheet.getByRole('button', { name: /요일$/ }).nth(1).click();

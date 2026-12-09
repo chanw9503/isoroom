@@ -17,7 +17,7 @@ test.describe('첫 화면', () => {
     isMobile,
   }) => {
     // 준비: 처음 보기는 사진 목록이라 배치(층 지도) 보기로 연다 (ADR 39)
-    await page.goto('/?view=map');
+    await page.goto('/rooms?view=map');
     await page.getByRole('button', { name: /날짜와 시간 바꾸기/ }).click();
     const sheet = page.getByRole('dialog', { name: '언제 연습할까요?' });
 
@@ -49,7 +49,7 @@ test.describe('첫 화면', () => {
     page,
   }) => {
     // 실행
-    await page.goto('/');
+    await page.goto('/rooms');
 
     // 확인
     const parts = [
@@ -68,7 +68,7 @@ test.describe('첫 화면', () => {
 
   test('사진 목록에서 빈 방의 예약 버튼을 누르면 그 방 시간 고르기로 간다', async ({ page }) => {
     // 준비
-    await page.goto('/');
+    await page.goto('/rooms');
     const list = page.getByRole('list', { name: '방 목록' });
 
     // 실행
@@ -79,6 +79,28 @@ test.describe('첫 화면', () => {
 
     // 확인
     await expect(page).toHaveURL(/\/rooms\/[^/?]+\/time\?date=\d{4}-\d{2}-\d{2}&from=\d+/);
+  });
+
+  test('첫 주소는 랜딩이고, "빈 시간 보기"를 누르면 예약 목록으로 간다', async ({ page }) => {
+    // 준비
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: '연습도 무대처럼' })).toBeVisible();
+
+    // 실행
+    await page.getByRole('link', { name: '빈 시간 보기' }).click();
+
+    // 확인
+    await expect(page).toHaveURL(/\/rooms$/);
+    await expect(page.getByRole('list', { name: '방 목록' })).toBeVisible();
+  });
+
+  test('예전 예약 목록 링크(/?view=map)는 같은 조건으로 /rooms로 넘어간다', async ({ page }) => {
+    // 실행
+    await page.goto('/?view=map');
+
+    // 확인
+    await expect(page).toHaveURL(/\/rooms\?view=map$/);
+    await expect(page.getByRole('button', { name: '배치', pressed: true })).toBeVisible();
   });
 
   test('없는 화면 주소를 직접 열면 앱이 뜨고 "페이지를 찾을 수 없어요"를 보여준다', async ({
