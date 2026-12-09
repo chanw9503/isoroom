@@ -23,35 +23,25 @@ export function useOpenRooms() {
   const clock = useClock();
   const { date, isToday } = landingDate(clock);
   const rooms = useQuery(roomQueries.list());
-  const day = useQuery(availabilityQueries.byDate(date));
+  const availability = useQuery(availabilityQueries.byDate(date));
 
   function refetch() {
     if (rooms.isError) void rooms.refetch();
-    if (day.isError) void day.refetch();
-  }
-
-  if (!hydrated) {
-    return {
-      day: undefined,
-      rows: undefined,
-      freeCount: undefined,
-      hallId: undefined,
-      isError: false,
-      refetch,
-    };
+    if (availability.isError) void availability.refetch();
   }
 
   const rows =
-    rooms.data && day.data ? earliestFreeByRoom(rooms.data.rooms, day.data, clock) : undefined;
-  const hallId = hallIdOf(rooms.data?.rooms, rooms.isError);
+    hydrated && rooms.data && availability.data
+      ? earliestFreeByRoom(rooms.data.rooms, availability.data, clock)
+      : undefined;
 
   return {
-    day: { date, dayWord: isToday ? '오늘' : '내일' } satisfies LandingDay,
+    day: hydrated ? ({ date, dayWord: isToday ? '오늘' : '내일' } satisfies LandingDay) : undefined,
     rows,
     freeCount: rows?.filter((row) => row.hour !== null).length,
-    hallId,
+    hallId: hydrated ? hallIdOf(rooms.data?.rooms, rooms.isError) : undefined,
     // 받아 둔 목록이 있으면 1분 새로 고침이 실패해도 목록을 그대로 둔다
-    isError: rows === undefined && (rooms.isError || day.isError),
+    isError: hydrated && rows === undefined && (rooms.isError || availability.isError),
     refetch,
   };
 }

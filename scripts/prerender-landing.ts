@@ -7,10 +7,9 @@
  */
 import react from '@vitejs/plugin-react';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-const fromRoot = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+import { fromRoot, pathAliases } from './path-aliases.ts';
 
 const TEMPLATE = fromRoot('dist/client/index.html');
 const OUT_DIR = fromRoot('dist/client/prerendered');
@@ -29,13 +28,7 @@ const vite = await createServer({
   // 라우터를 브라우저용으로 불러와 브라우저 첫 그리기와 같은 나무(Suspense 자리 포함)로 그린다.
   // 서버용으로 그리면 Suspense 경계가 달라 이어받기가 실패한다 (hydration mismatch)
   ssr: { noExternal: [/^@tanstack\//], resolve: { conditions: ['browser'] } },
-  resolve: {
-    alias: {
-      '@shared': fromRoot('src/shared'),
-      '@worker': fromRoot('src/worker'),
-      '@client': fromRoot('src/client'),
-    },
-  },
+  resolve: { alias: pathAliases },
 });
 
 try {

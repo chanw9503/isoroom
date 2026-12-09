@@ -1,7 +1,5 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider } from '@tanstack/react-router';
-
 import { createQueryClient } from './api/query-client';
+import { AppShell } from './app-shell';
 import { createAppRouter } from './router';
 
 const queryClient = createQueryClient();
@@ -9,9 +7,5 @@ const queryClient = createQueryClient();
 export const router = createAppRouter(queryClient);
 
 export function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  );
+  return <AppShell queryClient={queryClient} router={router} />;
 }

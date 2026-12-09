@@ -17,12 +17,15 @@ export function injectPrerendered(template: string, appHtml: string): string {
   );
 }
 
+/** #root에 빌드 때 미리 그린 랜딩이 들어 있는지 */
+export function isPrerendered(root: HTMLElement): boolean {
+  return root.dataset.prerendered === PRERENDERED_LANDING;
+}
+
 /**
  * 미리 그린 랜딩을 이어받을지(hydrate), 비우고 새로 그릴지(render).
  * 옛 주소(`/?date=…`)처럼 라우터가 다른 페이지로 옮겨 갔으면 미리 그린 화면과 맞지 않으니 새로 그린다.
  */
 export function startModeFor(root: HTMLElement, pathname: string): 'hydrate' | 'render' {
-  return root.dataset.prerendered === PRERENDERED_LANDING && pathname === '/'
-    ? 'hydrate'
-    : 'render';
+  return isPrerendered(root) && pathname === '/' ? 'hydrate' : 'render';
 }

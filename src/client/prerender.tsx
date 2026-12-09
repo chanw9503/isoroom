@@ -1,9 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { createQueryClient } from './api/query-client';
+import { AppShell } from './app-shell';
 import { createAppRouter } from './router';
 
 /**
@@ -20,9 +20,7 @@ export async function renderLandingHtml(): Promise<string> {
   await router.load();
   const html = renderToString(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <AppShell queryClient={queryClient} router={router} />
     </StrictMode>,
   );
   // 쿼리의 정리 타이머가 빌드 과정을 붙잡지 않게 비운다
