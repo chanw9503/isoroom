@@ -31,7 +31,7 @@ export function BookingClosedView({ booking }: BookingClosedViewProps) {
         >
           같은 방 다시 예약하기
         </Link>
-        <Link to="/" className={buttonVariants({ variant: 'ghost' })}>
+        <Link to="/rooms" className={buttonVariants({ variant: 'ghost' })}>
           층 지도로 가기
         </Link>
       </div>

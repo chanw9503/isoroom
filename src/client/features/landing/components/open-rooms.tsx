@@ -84,7 +84,7 @@ function OpenRoomsBody({ date, dayWord, rows, freeCount, isError, onRetry }: Ope
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
         <p className="text-body font-medium">{dayWord}은 빈 방이 없어요</p>
         <Link
-          to="/"
+          to="/rooms"
           className="text-small font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-ink"
         >
           다른 날 보기

@@ -5,7 +5,7 @@ import { StudioMark } from './studio-mark';
 
 export type SiteHeaderProps = { studioName: string };
 
-/** 손님 화면 맨 위 줄: 업체 로고와 이름 (누르면 층 지도) */
+/** 손님 화면 맨 위 줄: 업체 로고와 이름 (누르면 첫 화면) */
 export function SiteHeader({ studioName }: SiteHeaderProps) {
   return (
     <header className="border-b border-rule">

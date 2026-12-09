@@ -59,7 +59,7 @@ describe('사업자정보', () => {
     );
   });
 
-  it.each(['/', '/my', '/landing'])('%s 맨 아래에 사업자정보가 있다', async (url) => {
+  it.each(['/', '/rooms', '/my'])('%s 맨 아래에 사업자정보가 있다', async (url) => {
     // 실행
     renderAt(url);
     // 확인

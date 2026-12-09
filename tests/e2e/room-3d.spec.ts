@@ -34,7 +34,7 @@ test.describe('3D 방 보기', () => {
     isMobile,
   }) => {
     // 준비: 층 지도에서 피아노 1을 열고, 사진 위 "3D 배치"로 3D를 연다 (ADR 37: 사진이 먼저)
-    await page.goto('/');
+    await page.goto('/rooms');
     await page.getByRole('link', { name: /^피아노 1,/ }).click();
     await page.getByRole('button', { name: '3D 배치' }).click();
     const canvas = page.locator('canvas');
@@ -59,7 +59,7 @@ test.describe('3D 방 보기', () => {
 
   test('층 지도(첫 화면)는 3D 캔버스를 만들지 않는다', async ({ page }) => {
     // 실행
-    await page.goto('/');
+    await page.goto('/rooms');
     await expect(page.getByRole('link', { name: /^피아노 1,/ })).toBeVisible();
 
     // 확인
@@ -82,7 +82,7 @@ test.describe('WebGL이 없는 브라우저', () => {
   }, testInfo) => {
     // 준비: 다른 흐름 테스트와 겹치지 않게 기기마다 다른 방
     const roomName = ROOM_BY_PROJECT[testInfo.project.name] ?? '피아노 1';
-    await page.goto('/');
+    await page.goto('/rooms');
     await page.getByRole('link', { name: new RegExp(`^${roomName},`) }).click();
     // 사장님 사진이 없으면 예시 사진(sample-room-photos.ts)이 나온다. 첫 장이 대표
     const firstPhoto = page

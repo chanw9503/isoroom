@@ -402,7 +402,7 @@ describe('예약 신청', () => {
     // 확인
     expect(await screen.findByText('방금 다른 분이 이 시간을 예약했어요')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/rooms/p1/time');
-    const near = screen.getByRole('group', { name: '피아노 1, 비슷한 시간' });
+    const near = await screen.findByRole('group', { name: '피아노 1, 비슷한 시간' });
     expect(
       within(near)
         .getAllByRole('button')

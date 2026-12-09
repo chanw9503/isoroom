@@ -4,7 +4,7 @@ import { ROOM_SHOWCASE } from '../constants';
 export function RoomShowcase() {
   return (
     <section aria-labelledby="room-showcase-title" className="landing-track-section mt-18 lg:mt-24">
-      <div className="landing-track-pin">
+      <div className="landing-track-pin mx-auto w-full max-w-[1592px]">
         <div className="flex items-end justify-between px-5 pb-6 lg:px-10">
           <h2
             id="room-showcase-title"

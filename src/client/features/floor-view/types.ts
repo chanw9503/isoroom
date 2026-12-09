@@ -22,5 +22,5 @@ export type When = { date: KstDate; hour: number };
 /** 층 지도 한 번 그리는 데 필요한 것: 방 목록, 층 배치, 그날 빈 시간표 */
 export type FloorView = { rooms: FloorRoom[]; day: FloorDay; floor: FloorLayout };
 
-/** 첫 화면 보기 방식: 사진 목록(처음) 또는 배치(층 지도). 주소에는 배치일 때만 `view=map` */
+/** 예약 목록 보기 방식: 사진 목록(처음) 또는 배치(층 지도). 주소에는 배치일 때만 `view=map` */
 export type FloorViewMode = 'photo' | 'map';

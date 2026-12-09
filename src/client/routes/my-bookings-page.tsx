@@ -35,7 +35,7 @@ export function MyBookingsPage() {
       ) : (
         <div className="flex h-13 items-center pl-1">
           <Link
-            to="/"
+            to="/rooms"
             aria-label="층 지도로"
             className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-ink' })}
           >
@@ -86,7 +86,7 @@ function AccountBookings() {
     return (
       <div className="flex flex-col items-start gap-4">
         <p className="text-body text-ink-sub">이 계정으로 신청한 예약이 없어요</p>
-        <Link to="/" className={buttonVariants({ size: 'cta' })}>
+        <Link to="/rooms" className={buttonVariants({ size: 'cta' })}>
           방 고르러 가기
         </Link>
       </div>

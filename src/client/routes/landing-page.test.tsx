@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -41,10 +41,10 @@ const DEC_6 = makeDay('2026-12-06', { a: onlyFree(19, 20), p1: onlyFree(15) });
 // 12/7: 피아노 1만 빈다
 const DEC_7 = makeDay('2026-12-07', { a: onlyFree(), p1: onlyFree(10) });
 
-function renderLanding(now = '2026-12-06 13:20') {
+function renderLanding(now = '2026-12-06 13:20', url = '/') {
   const queryClient = createQueryClient();
   const router = createAppRouter(queryClient, {
-    history: createMemoryHistory({ initialEntries: ['/landing'] }),
+    history: createMemoryHistory({ initialEntries: [url] }),
   });
   render(
     <ClockContext value={fixedClock(now)}>
@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe('랜딩 페이지', () => {
-  it('랜딩 주소로 들어오면 제목과 빈 시간 보기 링크가 보인다', async () => {
+  it('첫 주소로 들어오면 제목과 빈 시간 보기 링크가 보인다', async () => {
     // 실행
     renderLanding();
 
@@ -74,7 +74,7 @@ describe('랜딩 페이지', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '연습도 무대처럼' })).toBeVisible();
     const links = screen.getAllByRole('link', { name: '빈 시간 보기' });
     expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link).toHaveAttribute('href', '/');
+    for (const link of links) expect(link).toHaveAttribute('href', '/rooms');
   });
 
   it('아래 바에 오늘 빈 방 수를 보여준다', async () => {
@@ -135,5 +135,45 @@ describe('랜딩 페이지', () => {
       'href',
       '/rooms/hall/inquiry',
     );
+  });
+});
+
+describe('옛 주소', () => {
+  it('예전 랜딩 주소로 들어오면 첫 주소의 랜딩으로 넘어간다', async () => {
+    // 실행
+    const { router } = renderLanding('2026-12-06 13:20', '/landing');
+
+    // 확인
+    expect(await screen.findByRole('heading', { level: 1, name: '연습도 무대처럼' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('날짜·시간이 붙은 예전 예약 목록 링크는 같은 조건으로 방 목록으로 넘어간다', async () => {
+    // 실행
+    const { router } = renderLanding('2026-12-06 13:20', '/?date=2026-12-07&hour=19&view=map');
+
+    // 확인
+    await waitFor(() => expect(router.state.location.pathname).toBe('/rooms'));
+    expect(router.state.location.search).toEqual({ date: '2026-12-07', hour: 19, view: 'map' });
+    expect(router.history.length).toBe(1);
+  });
+
+  it('고른 방만 붙은 예전 링크도 방 목록으로 넘어간다', async () => {
+    // 실행
+    const { router } = renderLanding('2026-12-06 13:20', '/?room=a');
+
+    // 확인
+    await waitFor(() => expect(router.state.location.pathname).toBe('/rooms'));
+    expect(router.state.location.search).toEqual({ room: 'a' });
+  });
+});
+
+describe('없는 주소', () => {
+  it('"처음으로"는 첫 주소의 랜딩으로 간다', async () => {
+    // 실행
+    renderLanding('2026-12-06 13:20', '/no-such-page');
+
+    // 확인
+    expect(await screen.findByRole('link', { name: '처음으로' })).toHaveAttribute('href', '/');
   });
 });

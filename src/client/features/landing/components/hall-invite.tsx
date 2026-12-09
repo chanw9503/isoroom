@@ -29,7 +29,7 @@ export function HallInvite({ hallId }: HallInviteProps) {
         ) : (
           <Link
             {...(hallId === null
-              ? { to: '/' }
+              ? { to: '/rooms' }
               : { to: '/rooms/$roomId/inquiry', params: { roomId: hallId } })}
             className={BUTTON_CLASS}
           >

@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
 
@@ -11,7 +12,7 @@ import { meQueries } from '@client/api/queries/me-queries';
 import { roomQueries } from '@client/api/queries/room-queries';
 import { INQUIRY_STATUSES, type InquiryStatus } from '@shared/constants/booking-status';
 
-import { HomePage } from './routes/home-page';
+import { LandingPage } from './routes/landing-page';
 import { NotFoundPage } from './routes/not-found-page';
 import { RootLayout } from './routes/root-layout';
 import { RouteErrorState } from './routes/route-error-state';
@@ -37,10 +38,10 @@ function validateWhenSearch(search: Record<string, unknown>): WhenSearch {
   };
 }
 
-/** 첫 화면: 날짜·시간 + 폰 층 지도에서 고른 방 (`&room=a`) */
-type HomeSearch = WhenSearch & { room?: string; view?: 'map' };
+/** 예약 목록: 날짜·시간 + 폰 층 지도에서 고른 방 (`&room=a`) */
+type RoomsSearch = WhenSearch & { room?: string; view?: 'map' };
 
-function validateHomeSearch(search: Record<string, unknown>): HomeSearch {
+function validateRoomsSearch(search: Record<string, unknown>): RoomsSearch {
   return {
     ...validateWhenSearch(search),
     room: typeof search.room === 'string' ? search.room : undefined,
@@ -49,29 +50,44 @@ function validateHomeSearch(search: Record<string, unknown>): HomeSearch {
   };
 }
 
-const homeRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/',
-  validateSearch: validateHomeSearch,
-  component: HomePage,
-});
-
-/** 홍보용 랜딩 (ADR 35). 첫 화면과 따로 받는다 */
+/** 첫 화면: 홍보용 랜딩 (ADR 35, 40). 인스타그램 링크로 처음 온 손님이 받는 페이지라 첫 묶음에 넣는다 */
 const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/landing',
-  // 방 목록은 날짜와 상관없어 페이지 코드를 받는 동안 같이 받는다 (빈 시간은 화면이 날짜를 정한 뒤)
+  path: '/',
+  beforeLoad: ({ location }) => {
+    const legacy = validateRoomsSearch(location.search);
+    if (Object.values(legacy).some((value) => value !== undefined)) {
+      throw redirect({ to: '/rooms', search: legacy, replace: true });
+    }
+  },
+  // 방 목록은 날짜와 상관없어 먼저 받는다 (빈 시간은 화면이 날짜를 정한 뒤)
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(roomQueries.list());
   },
-  component: lazyRouteComponent(() => import('./routes/landing-page'), 'LandingPage'),
+  component: LandingPage,
+});
+
+const oldLandingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/landing',
+  beforeLoad: () => {
+    throw redirect({ to: '/', replace: true });
+  },
+});
+
+/** 예약 목록: 사진 목록과 배치(층 지도) 두 보기 (ADR 39). 랜딩과 따로 받는다 */
+const roomsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/rooms',
+  validateSearch: validateRoomsSearch,
+  component: lazyRouteComponent(() => import('./routes/rooms-page'), 'RoomsPage'),
 });
 
 const roomRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
   validateSearch: validateWhenSearch,
-  // 방 보기부터는 첫 화면(층 지도)과 따로 받는다 (첫 화면 JS 크기). 3D 코드도 같이 받기 시작한다
+  // 방 보기부터는 예약 목록과 따로 받는다 (첫 화면 JS 크기). 3D 코드도 같이 받기 시작한다
   loader: preloadScene,
   component: lazyRouteComponent(() => import('./routes/room-page'), 'RoomPage'),
 });
@@ -214,8 +230,9 @@ const adminRoomPhotosRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  homeRoute,
   landingRoute,
+  oldLandingRoute,
+  roomsRoute,
   roomRoute,
   roomTimeRoute,
   roomInfoRoute,
