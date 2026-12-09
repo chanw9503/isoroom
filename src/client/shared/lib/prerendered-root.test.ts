@@ -18,7 +18,7 @@ describe('미리 그린 랜딩 넣기', () => {
   });
 
   it('틀에서 #root를 못 찾으면 멈춘다', () => {
-    expect(() => injectPrerendered('<html><body></body></html>', '<main />')).toThrow();
+    expect(() => injectPrerendered('<html><body></body></html>', '<main />')).toThrow('<div id="root"></div>');
   });
 });
 
