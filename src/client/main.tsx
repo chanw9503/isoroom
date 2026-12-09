@@ -14,11 +14,18 @@ const app = (
   </StrictMode>
 );
 
-// 빌드 때 미리 그린 랜딩이면(ADR 42) 라우터가 갈 곳을 먼저 정한 뒤, 랜딩이면 그 화면을 이어받는다
-if (isPrerendered(root)) await router.load();
-if (startModeFor(root, router.state.location.pathname) === 'hydrate') {
-  hydrateRoot(root, app);
-} else {
-  root.replaceChildren();
-  createRoot(root).render(app);
+/**
+ * 빌드 때 미리 그린 랜딩이면(ADR 42) 라우터가 갈 곳을 먼저 정한 뒤, 랜딩이면 그 화면을 이어받는다.
+ * 맨 위 수준 await를 쓰지 않는다: 쓰면 묶음이 수십 개 파일로 잘게 나뉜다.
+ */
+async function start(container: HTMLElement) {
+  if (isPrerendered(container)) await router.load();
+  if (startModeFor(container, router.state.location.pathname) === 'hydrate') {
+    hydrateRoot(container, app);
+  } else {
+    container.replaceChildren();
+    createRoot(container).render(app);
+  }
 }
+
+void start(root);
