@@ -51,10 +51,8 @@ export function RoomInfoPage() {
   }, [mustGoBack, navigate, roomId, date]);
 
   if (isMissing) return <RoomNotFound />;
-  if (!room || !range || !canBook)
-    return <RoomPageSkeleton isError={isError} onRetry={refetch} variant="step" />;
-
-  const timeSearch = { date, from: range.from, to: range.to };
+  // 불러오는 동안에도 돌아갈 수 있게 먼저 만든다
+  const timeSearch = range ? { date, from: range.from, to: range.to } : { date };
   const back = (
     <Link
       to="/rooms/$roomId/time"
@@ -71,6 +69,8 @@ export function RoomInfoPage() {
       {isDesktop && '시간 고르기'}
     </Link>
   );
+  if (!room || !range || !canBook)
+    return <RoomPageSkeleton isError={isError} onRetry={refetch} variant="step" back={back} />;
 
   const headingLevel = isDesktop ? 'h2' : 'h1';
   // 예약은 로그인한 손님만 (ADR 38). 로그인 전이면 같은 자리에 이메일 코드 로그인
