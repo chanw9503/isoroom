@@ -55,9 +55,9 @@ function serveAvailability(respond: (date: KstDate) => Promise<Response> | Respo
 }
 
 /** 배치(층 지도) 보기로 연다 */
-const MAP = '/?view=map';
+const MAP = '/rooms?view=map';
 
-function renderHome(url = '/', now = '2026-12-06 13:20') {
+function renderHome(url = '/rooms', now = '2026-12-06 13:20') {
   const queryClient = createQueryClient();
   const router = createAppRouter(queryClient, {
     history: createMemoryHistory({ initialEntries: [url] }),
@@ -144,14 +144,14 @@ describe('홈 (층 지도)', () => {
     });
 
     it('주소에 고를 수 없는 날짜·시간이 오면 기본값으로 연다', async () => {
-      renderHome('/?date=2026-12-30&hour=19');
+      renderHome('/rooms?date=2026-12-30&hour=19');
       expect(
         await screen.findByRole('button', { name: '12월 6일 (일) · 15:00, 날짜와 시간 바꾸기' }),
       ).toBeVisible();
     });
 
     it('주소의 날짜·시간을 그대로 연다 (새로고침해도 그대로)', async () => {
-      renderHome('/?date=2026-12-06&hour=16&view=map');
+      renderHome('/rooms?date=2026-12-06&hour=16&view=map');
       expect(
         await screen.findByRole('button', { name: '12월 6일 (일) · 16:00, 날짜와 시간 바꾸기' }),
       ).toBeVisible();
@@ -209,7 +209,7 @@ describe('홈 (층 지도)', () => {
     });
 
     it('고른 시간이 찬 방은 "예약됨"이고 다른 시간 고르기로 간다', async () => {
-      renderHome('/?date=2026-12-06&hour=17');
+      renderHome('/rooms?date=2026-12-06&hour=17');
       const item = await photoItem('관현악 A');
       expect(item.getByText('예약됨')).toBeVisible();
       expect(item.getByRole('link', { name: '관현악 A 다른 시간 고르기' })).toHaveAttribute(
@@ -219,7 +219,7 @@ describe('홈 (층 지도)', () => {
     });
 
     it('방 보기 링크 이름에 상태 글자가 있다 (화면 낭독기도 찬 이유를 읽음)', async () => {
-      renderHome('/?date=2026-12-06&hour=17');
+      renderHome('/rooms?date=2026-12-06&hour=17');
       const item = await photoItem('관현악 A');
       expect(item.getByRole('link', { name: '관현악 A, 예약됨, 방 보기' })).toBeVisible();
     });
@@ -247,7 +247,7 @@ describe('홈 (층 지도)', () => {
     });
 
     it('입금을 기다리는 시간은 "예약 중"이다', async () => {
-      renderHome('/?date=2026-12-06&hour=16');
+      renderHome('/rooms?date=2026-12-06&hour=16');
       const item = await photoItem('관현악 A');
       expect(item.getByText('예약 중')).toBeVisible();
     });
@@ -319,7 +319,7 @@ describe('홈 (층 지도)', () => {
         return HttpResponse.json(dayOf(date));
       });
       // 실행
-      await router.navigate({ to: '/', search: { date: '2026-12-08', hour: 19 } });
+      await router.navigate({ to: '/rooms', search: { date: '2026-12-08', hour: 19 } });
       // 확인
       const item = await photoItem('관현악 A');
       expect(await item.findByRole('link', { name: /^관현악 A .*예약하기$/ })).toHaveAttribute(
@@ -430,7 +430,7 @@ describe('홈 (층 지도)', () => {
       await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
       // 확인
       expect(screen.getByRole('button', { name: /^관현악 A/, pressed: true })).toBeVisible();
-      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.pathname).toBe('/rooms');
     });
 
     it('예약 바에 고른 방 이름, 인원·가격, 이어서 빈 시간이 보인다', async () => {
@@ -478,7 +478,7 @@ describe('홈 (층 지도)', () => {
 
     it('고른 시간이 찬 방을 고르면 그 이유와 "다른 시간 고르기"가 보인다', async () => {
       // 준비: 12/6 17시는 관현악 A가 예약됨
-      renderHome('/?date=2026-12-06&hour=17&view=map');
+      renderHome('/rooms?date=2026-12-06&hour=17&view=map');
       // 실행
       await userEvent.click(await screen.findByRole('button', { name: /^관현악 A, 예약됨/ }));
       // 확인
@@ -495,7 +495,10 @@ describe('홈 (층 지도)', () => {
       const { router } = renderHome(MAP);
       await userEvent.click(await screen.findByRole('button', { name: /^관현악 A/ }));
       // 실행
-      await router.navigate({ to: '/', search: { date: '2026-12-07', hour: 15, view: 'map' } });
+      await router.navigate({
+        to: '/rooms',
+        search: { date: '2026-12-07', hour: 15, view: 'map' },
+      });
       // 확인
       const bar = await bookingBar();
       expect(await within(bar).findByText('방을 골라 주세요')).toBeVisible();
@@ -514,7 +517,10 @@ describe('홈 (층 지도)', () => {
         return HttpResponse.json(dayOf(date));
       });
       // 실행
-      await router.navigate({ to: '/', search: { date: '2026-12-08', hour: 19, view: 'map' } });
+      await router.navigate({
+        to: '/rooms',
+        search: { date: '2026-12-08', hour: 19, view: 'map' },
+      });
       // 확인
       expect(await screen.findByRole('button', { name: /^관현악 A/ })).toHaveAttribute(
         'aria-disabled',
@@ -597,7 +603,7 @@ describe('홈 (층 지도)', () => {
 
     it('밤에 날짜 없이 들어오면 "내일 기준" 안내가 보이고 날짜 버튼은 내일 10:00이다', async () => {
       // 실행
-      renderHome('/', '2026-12-06 21:30');
+      renderHome('/rooms', '2026-12-06 21:30');
       // 확인
       expect(
         await screen.findByRole('button', { name: '12월 7일 (월) · 10:00, 날짜와 시간 바꾸기' }),
@@ -606,7 +612,7 @@ describe('홈 (층 지도)', () => {
     });
 
     it('밤이라도 주소에 날짜가 있으면 안내가 보이지 않는다', async () => {
-      renderHome('/?date=2026-12-08&hour=19', '2026-12-06 21:30');
+      renderHome('/rooms?date=2026-12-08&hour=19', '2026-12-06 21:30');
       await screen.findByRole('button', { name: '12월 8일 (화) · 19:00, 날짜와 시간 바꾸기' });
       expect(screen.queryByText(CLOSED_NOTE)).not.toBeInTheDocument();
     });

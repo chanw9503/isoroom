@@ -149,7 +149,7 @@ describe('내 예약 (계정)', () => {
 
     // 확인
     expect(await screen.findByText('이 계정으로 신청한 예약이 없어요')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '방 고르러 가기' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: '방 고르러 가기' })).toHaveAttribute('href', '/rooms');
   });
 
   it('로그아웃하면 이메일 칸으로 바뀐다', async () => {
