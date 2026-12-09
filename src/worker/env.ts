@@ -12,8 +12,11 @@ export type AdminAuthBindings = {
   ADMIN_AUTH_BYPASS?: string;
 };
 
+/** 검색용 정식 주소 (예: https://lien.example.com). 도메인을 붙이면 wrangler.jsonc vars에 넣는다 (ADR 41) */
+export type SiteBindings = { SITE_ORIGIN?: string };
+
 export type AppEnv = {
-  Bindings: Env & AdminAuthBindings & MailBindings;
+  Bindings: Env & AdminAuthBindings & MailBindings & SiteBindings;
   Variables: {
     requestId: string;
     /** 관리자 인증(admin-auth)을 통과한 사장님 이메일. /api/admin/* 에서만 있다 (ownerEmailOf로 읽는다) */

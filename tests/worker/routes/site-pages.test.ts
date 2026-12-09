@@ -15,18 +15,27 @@ function fakeAssets(body = SHELL, contentType = 'text/html; charset=utf-8') {
 }
 
 function request(path: string, bindings: Partial<Env> & Record<string, unknown> = {}) {
-  return siteApp.request(`https://isoroom.example.workers.dev${path}`, {}, {
-    ...env,
-    ASSETS: fakeAssets(),
-    ...bindings,
-  });
+  return siteApp.request(
+    `https://isoroom.example.workers.dev${path}`,
+    {},
+    {
+      ...env,
+      ASSETS: fakeAssets(),
+      ...bindings,
+    },
+  );
 }
 
 describe('검색 엔진용 페이지 정보', () => {
   beforeAll(async () => {
     const db = getDb(env);
     await insertStudio(db, { id: env.STUDIO_ID });
-    await insertRoom(db, { studioId: env.STUDIO_ID, id: 'piano-1', name: '피아노 1', sortOrder: 1 });
+    await insertRoom(db, {
+      studioId: env.STUDIO_ID,
+      id: 'piano-1',
+      name: '피아노 1',
+      sortOrder: 1,
+    });
     await insertRoom(db, { studioId: env.STUDIO_ID, id: 'hall', name: '아트홀', sortOrder: 2 });
     await insertRoom(db, { studioId: env.STUDIO_ID, id: 'closed', isActive: false });
   });
@@ -83,7 +92,9 @@ describe('검색 엔진용 페이지 정보', () => {
     });
 
     it('정식 주소(SITE_ORIGIN)가 있으면 대표 주소와 미리보기 그림을 그 주소로 쓴다', async () => {
-      const html = await (await request('/rooms', { SITE_ORIGIN: 'https://lien.example.com' })).text();
+      const html = await (
+        await request('/rooms', { SITE_ORIGIN: 'https://lien.example.com' })
+      ).text();
 
       expect(html).toContain('<link rel="canonical" href="https://lien.example.com/rooms"');
       expect(html).toContain('content="https://lien.example.com/images/og/default.jpg"');

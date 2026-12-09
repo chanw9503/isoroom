@@ -80,3 +80,17 @@ export async function getRoom(db: Db, studioId: string, roomId: string): Promise
     photos,
   };
 }
+
+/** 검색용: 예약 받는 방의 이름 (없는 방·쉬는 방이면 undefined) */
+export async function findRoomName(
+  db: Db,
+  studioId: string,
+  roomId: string,
+): Promise<string | undefined> {
+  return (await findActiveRoom(db, studioId, roomId))?.name;
+}
+
+/** 검색용: 예약 받는 방 id 목록 (사이트맵) */
+export async function listRoomIds(db: Db, studioId: string): Promise<string[]> {
+  return (await findActiveRooms(db, studioId)).map((room) => room.id);
+}
