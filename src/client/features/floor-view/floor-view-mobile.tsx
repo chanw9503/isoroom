@@ -1,17 +1,29 @@
 import type { ReactNode } from 'react';
 
-export type FloorViewMobileProps = { whenButton: ReactNode; summary: ReactNode; map: ReactNode };
+export type FloorViewMobileProps = {
+  heading: ReactNode;
+  whenButton: ReactNode;
+  summary: ReactNode;
+  map: ReactNode;
+  /** 층 보기 구역 아래에 붙어 있는 예약 바 */
+  bookingBar: ReactNode;
+};
 
-/** 폰 틀: 날짜·시간 버튼, 빈 방 수, 세로 지도, 안내 한 줄 (배치만) */
-export function FloorViewMobile({ whenButton, summary, map }: FloorViewMobileProps) {
+/** 폰 틀: 제목, 날짜·시간 버튼, 빈 방 수, 세로 지도, 아래 예약 바 (배치만) */
+export function FloorViewMobile({
+  heading,
+  whenButton,
+  summary,
+  map,
+  bookingBar,
+}: FloorViewMobileProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4">
+      {heading}
       {whenButton}
       {summary}
       {map}
-      <p className="text-center text-caption text-ink-muted">
-        방을 누르면 사진과 빈 시간을 볼 수 있어요
-      </p>
-    </div>
+      {bookingBar}
+    </section>
   );
 }

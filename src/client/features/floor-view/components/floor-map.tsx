@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router';
+import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { STATUS_LABEL, StatusBadge } from '@client/shared/components/status-badge';
 import { cn } from '@client/shared/lib/cn';
+import { formatWon } from '@client/shared/lib/money';
 
 import type { FloorDay, FloorLayout, FloorRoom, RoomStatus, When } from '../types';
 import { equipmentIcons } from '../utils/equipment';
@@ -21,10 +23,22 @@ export type FloorMapProps = {
   orientation: MapOrientation;
   /** 새 날짜를 불러오는 중이라 보이는 상태가 이전 날짜 것일 때 */
   isStale: boolean;
+  /** 폰: 방을 누르면 넘어가지 않고 골라진다. 없으면(PC) 누르면 방 보기로 간다. */
+  onSelectRoom?: (roomId: string) => void;
+  selectedRoomId?: string | null;
 };
 
-/** 위에서 본 층 지도. 방을 누르면 방 보기로 간다. */
-export function FloorMap({ rooms, day, layout, when, orientation, isStale }: FloorMapProps) {
+/** 위에서 본 층 지도. PC는 방을 누르면 방 보기로, 폰은 방이 골라진다. */
+export function FloorMap({
+  rooms,
+  day,
+  layout,
+  when,
+  orientation,
+  isStale,
+  onSelectRoom,
+  selectedRoomId = null,
+}: FloorMapProps) {
   const { rects, aspect } = toMapRects(rooms, orientation);
   const doors = toMapDoors(layout.doors, layout, orientation);
   const corridor = corridorSpot(rects);
@@ -66,7 +80,8 @@ export function FloorMap({ rooms, day, layout, when, orientation, isStale }: Flo
           CELL_STYLE[status],
         );
         const label = roomLabel(room, status);
-        const body = <RoomCellBody room={room} status={status} />;
+        const isSelected = room.id === selectedRoomId;
+        const body = <RoomCellBody room={room} status={status} isSelected={isSelected} />;
 
         if (isStale) {
           return (
@@ -76,6 +91,24 @@ export function FloorMap({ rooms, day, layout, when, orientation, isStale }: Flo
               aria-label={label}
               aria-disabled="true"
               className={cn(className, 'opacity-60')}
+              style={style}
+            >
+              {body}
+            </button>
+          );
+        }
+        if (onSelectRoom) {
+          return (
+            <button
+              key={room.id}
+              type="button"
+              aria-label={label}
+              aria-pressed={isSelected}
+              onClick={() => onSelectRoom(room.id)}
+              className={cn(
+                className,
+                'focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink',
+              )}
               style={style}
             >
               {body}
@@ -136,7 +169,15 @@ export function FloorMap({ rooms, day, layout, when, orientation, isStale }: Flo
   );
 }
 
-function RoomCellBody({ room, status }: { room: FloorRoom; status: RoomStatus }) {
+function RoomCellBody({
+  room,
+  status,
+  isSelected,
+}: {
+  room: FloorRoom;
+  status: RoomStatus;
+  isSelected: boolean;
+}) {
   const isBooked = status === 'booked';
   return (
     <>
@@ -168,6 +209,17 @@ function RoomCellBody({ room, status }: { room: FloorRoom; status: RoomStatus })
           aria-hidden
           className="pointer-events-none absolute inset-1.5 border-[1.5px] border-dashed border-field-border"
         />
+      )}
+      {isSelected && (
+        <>
+          <span aria-hidden className="pointer-events-none absolute inset-0 border-3 border-ink" />
+          <span
+            aria-hidden
+            className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-on-ink"
+          >
+            <Check className="size-3.5" strokeWidth={3} />
+          </span>
+        </>
       )}
     </>
   );
@@ -235,8 +287,15 @@ const CELL_STYLE: Record<RoomStatus, string> = {
   inquiry: 'bg-card',
 };
 
-/** 스크린리더가 읽는 이름: "관현악 A, 예약 가능, 업라이트 피아노, 보면대 6개, 최대 6명" */
+/** 스크린리더가 읽는 이름: "관현악 A, 예약 가능, 업라이트 피아노, 보면대 6개, 최대 6명, 1시간 12,000원" */
 function roomLabel(room: FloorRoom, status: RoomStatus): string {
   const instruments = equipmentIcons(room.equipment).map((i) => i.label);
-  return [room.name, STATUS_LABEL[status], ...instruments, `최대 ${room.capacity}명`].join(', ');
+  const price = room.bookingMode === 'instant' ? [`1시간 ${formatWon(room.hourlyRate)}`] : [];
+  return [
+    room.name,
+    STATUS_LABEL[status],
+    ...instruments,
+    `최대 ${room.capacity}명`,
+    ...price,
+  ].join(', ');
 }

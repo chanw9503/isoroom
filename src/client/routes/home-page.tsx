@@ -31,8 +31,19 @@ export function HomePage() {
   // 방을 누르면 3D가 바로 뜨게, 층 지도가 다 뜬 뒤 쉬는 틈에 3D 코드를 받아 둔다
   useEffect(() => preloadSceneWhenIdle(), []);
 
+  // 날짜·시간을 바꾸면 고른 방은 풀린다 (그 시간엔 비어 있지 않을 수 있어서)
   function handleWhenChange(next: When) {
     void navigate({ to: '/', search: { date: next.date, hour: next.hour } });
+  }
+
+  // 폰에서 방을 고르면 주소에만 남기고(새로고침해도 그대로) 화면은 넘어가지 않는다
+  function handleSelectRoom(roomId: string) {
+    void navigate({
+      to: '/',
+      search: { date: when.date, hour: when.hour, room: roomId },
+      replace: true,
+      resetScroll: false,
+    });
   }
 
   return (
@@ -46,7 +57,13 @@ export function HomePage() {
       </header>
       <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-4 pb-10 lg:max-w-6xl lg:gap-8 lg:px-10 lg:pt-8">
         <StudioIntro name={STUDIO_NAME} />
-        <FloorView when={when} onWhenChange={handleWhenChange} showClosedNote={showClosedNote} />
+        <FloorView
+          when={when}
+          onWhenChange={handleWhenChange}
+          selectedRoomId={search.room ?? null}
+          onSelectRoom={handleSelectRoom}
+          showClosedNote={showClosedNote}
+        />
         <div className="-mx-4 flex flex-col gap-8 border-t-8 border-surface px-4 pt-6 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-12 lg:border-t lg:border-rule lg:px-0 lg:pt-8">
           <HowToBook />
           <Directions />

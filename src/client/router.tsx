@@ -37,10 +37,20 @@ function validateWhenSearch(search: Record<string, unknown>): WhenSearch {
   };
 }
 
+/** 첫 화면: 날짜·시간 + 폰 층 지도에서 고른 방 (`&room=a`) */
+type HomeSearch = WhenSearch & { room?: string };
+
+function validateHomeSearch(search: Record<string, unknown>): HomeSearch {
+  return {
+    ...validateWhenSearch(search),
+    room: typeof search.room === 'string' ? search.room : undefined,
+  };
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  validateSearch: validateWhenSearch,
+  validateSearch: validateHomeSearch,
   component: HomePage,
 });
 
