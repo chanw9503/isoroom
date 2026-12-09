@@ -40,7 +40,30 @@ export function RoomTimePage() {
   const notice = useHourNotice(roomId, date, range?.from ?? search.from ?? null);
 
   if (isMissing) return <RoomNotFound />;
-  if (!room) return <RoomPageSkeleton isError={isError} onRetry={refetch} />;
+
+  const backSearch = { date, hour: range?.from ?? search.from };
+  const back = isDesktop ? (
+    <Link
+      to="/"
+      search={backSearch}
+      className="inline-flex h-touch-min items-center gap-1 self-start text-sub font-medium text-ink-sub"
+    >
+      <ChevronLeft aria-hidden className="size-4.5" />층 지도
+    </Link>
+  ) : (
+    <Link
+      to="/rooms/$roomId"
+      params={{ roomId }}
+      search={backSearch}
+      aria-label="방 보기로"
+      className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-ink' })}
+    >
+      <ChevronLeft aria-hidden className="size-5.5" />
+    </Link>
+  );
+  if (!room) {
+    return <RoomPageSkeleton isError={isError} onRetry={refetch} variant="step" back={back} />;
+  }
 
   function select(nextDate: KstDate, next: HourRange | null) {
     void navigate({
@@ -72,21 +95,11 @@ export function RoomTimePage() {
     />
   );
 
-  const backSearch = { date, hour: range?.from ?? search.from };
-
   if (isDesktop) {
     return (
       <RoomViewDesktop
         header={<SiteHeader studioName={STUDIO_NAME} />}
-        back={
-          <Link
-            to="/"
-            search={backSearch}
-            className="inline-flex h-touch-min items-center gap-1 self-start text-sub font-medium text-ink-sub"
-          >
-            <ChevronLeft aria-hidden className="size-4.5" />층 지도
-          </Link>
-        }
+        back={back}
         photo={
           <RoomVisual
             room={room}
@@ -104,15 +117,7 @@ export function RoomTimePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="flex h-13 items-center justify-between pr-4 pl-1">
-        <Link
-          to="/rooms/$roomId"
-          params={{ roomId }}
-          search={backSearch}
-          aria-label="방 보기로"
-          className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-ink' })}
-        >
-          <ChevronLeft aria-hidden className="size-5.5" />
-        </Link>
+        {back}
         <span className="text-sub font-medium text-ink-sub">{room.name}</span>
       </div>
       <main className="flex flex-1 flex-col px-5 pt-2">{picker}</main>

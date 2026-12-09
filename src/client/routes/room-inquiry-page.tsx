@@ -55,7 +55,8 @@ export function RoomInquiryPage() {
   }, [goBackTo, navigate, roomId, date]);
 
   if (isMissing) return <RoomNotFound />;
-  if (!room || !range || !canAsk) return <RoomPageSkeleton isError={isError} onRetry={refetch} />;
+  if (!room || !range || !canAsk)
+    return <RoomPageSkeleton isError={isError} onRetry={refetch} variant="step" />;
 
   const timeSearch = { date, from: range.from, to: range.to };
   const back = (

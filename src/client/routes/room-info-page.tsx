@@ -51,7 +51,8 @@ export function RoomInfoPage() {
   }, [mustGoBack, navigate, roomId, date]);
 
   if (isMissing) return <RoomNotFound />;
-  if (!room || !range || !canBook) return <RoomPageSkeleton isError={isError} onRetry={refetch} />;
+  if (!room || !range || !canBook)
+    return <RoomPageSkeleton isError={isError} onRetry={refetch} variant="step" />;
 
   const timeSearch = { date, from: range.from, to: range.to };
   const back = (
