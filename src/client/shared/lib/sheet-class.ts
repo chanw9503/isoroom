@@ -1,6 +1,6 @@
 import { cn } from '@client/shared/lib/cn';
 
-/** 사진 화면의 창: 폰은 아래에서 올라오고 PC는 가운데에 뜬다 (입금 확인 창과 같은 모양) */
+/** 확인 창: 폰은 아래에서 올라오고 PC는 가운데에 뜬다 (사진·탈퇴 확인 창) */
 export function sheetClass(isDesktop: boolean, className?: string) {
   return cn(
     'fixed z-(--z-sheet) flex flex-col gap-3 bg-card px-5 pt-6 pb-6 outline-none',

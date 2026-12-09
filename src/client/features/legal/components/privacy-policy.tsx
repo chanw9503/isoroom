@@ -63,6 +63,14 @@ export function PrivacyPolicy() {
           예약 확인, 입금 안내와 확인, 출입 안내, 같은 번호로 입금 대기를 한 건만 두는 데에만 써요.
         </p>
         <p>
+          로그인하면 이메일을 받아 회원으로 저장해요. 로그인, 내 예약 보기, 예약 안내에 써요.
+          비밀번호는 받지 않아요.
+        </p>
+        <p>
+          로그인 코드를 너무 자주 받지 못하게 접속 주소(IP)를 짧게 세어 두고, 1분이 지나면 다시
+          세요.
+        </p>
+        <p>
           봇이 아닌지 확인하려고 Cloudflare Turnstile이 접속 정보를 잠깐 봐요. 서버 기록에는
           이름·연락처·이메일을 남기지 않아요.
         </p>
@@ -70,6 +78,7 @@ export function PrivacyPolicy() {
 
       <Section n={2}>
         <p>이용일로부터 {RETENTION_PERIOD}이 지나면 지워요.</p>
+        <p>회원 정보는 탈퇴할 때까지 두고, 탈퇴하면 바로 지워요.</p>
         <p>
           다만 전자상거래법이 정한 기록은 그 기간 동안 따로 보관해요: 계약·취소 기록과 대금 결제
           기록 5년, 소비자 불만·분쟁 처리 기록 3년.
@@ -83,7 +92,7 @@ export function PrivacyPolicy() {
       <Section n={4}>
         <ul className="list-disc pl-5">
           <li>Cloudflare: 사이트 운영, 예약 장부 보관, 봇 확인</li>
-          <li>Resend: 예약 안내 메일 보내기</li>
+          <li>Resend: 로그인 코드와 예약 안내 메일 보내기</li>
         </ul>
       </Section>
 

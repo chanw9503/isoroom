@@ -1,10 +1,10 @@
-import type { BookingStatus } from '@shared/constants/booking-status';
 import type { BookingView } from '@shared/schemas/booking';
 
 import { cn } from '@client/shared/lib/cn';
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 import { formatWon } from '@client/shared/lib/money';
 
+import { BOOKING_STATUS, isEndedStatus } from '../constants';
 import { RoomScene } from './room-scene';
 
 export type BookingCardProps = {
@@ -14,21 +14,13 @@ export type BookingCardProps = {
   >;
 };
 
-/** 상태는 색만으로 나누지 않고 글자를 함께 쓴다 (ADR 23) */
-const STATUS: Record<BookingStatus, { label: string; chip: string }> = {
-  pending_payment: { label: '입금 대기', chip: 'bg-status-held-ink/92' },
-  confirmed: { label: '예약 확정', chip: 'bg-status-open-ink/92' },
-  expired: { label: '취소됨', chip: 'bg-ink/70' },
-  cancelled: { label: '취소됨', chip: 'bg-ink/70' },
-};
-
 /**
  * 예약 카드 (시안 J, ADR 28): 위는 방 그림 위에 상태·방 이름·날짜, 아래는 인원·금액·예약번호.
  * 취소되거나 기한이 지난 예약은 흑백으로 보인다.
  */
 export function BookingCard({ booking }: BookingCardProps) {
-  const isClosed = booking.status === 'expired' || booking.status === 'cancelled';
-  const status = STATUS[booking.status];
+  const isClosed = isEndedStatus(booking.status);
+  const status = BOOKING_STATUS[booking.status];
   return (
     <section
       aria-label="예약 정보"

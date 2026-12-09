@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-/** 필수 동의 항목. privacy는 예약·문의(이름·연락처), memberPrivacy는 로그인(이메일)용 */
-export type AgreementKey = 'age' | 'privacy' | 'memberPrivacy' | 'refund';
+/** 필수 동의 항목. privacy는 예약·문의(이름·연락처), terms·memberPrivacy는 로그인(회원)용 */
+export type AgreementKey = 'age' | 'terms' | 'privacy' | 'memberPrivacy' | 'refund';
 
 /**
  * 예약·문의·로그인 전 필수 동의 상태. 보낼 때 `guard(send)`가 모두 동의했는지 알려 주고,

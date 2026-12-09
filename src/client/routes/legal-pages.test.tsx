@@ -94,3 +94,36 @@ describe('개인정보 처리방침 페이지', () => {
     }
   });
 });
+
+describe('이용약관 페이지', () => {
+  it('회원 가입·탈퇴, 예약, 금지 행위를 보여 주고 사이트 아래에 링크가 있다', async () => {
+    // 실행
+    renderAt('/policy/terms');
+
+    // 확인
+    expect(await screen.findByRole('heading', { name: '이용약관', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /회원 가입과 탈퇴/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /예약과 입금/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /하면 안 되는 일/ })).toBeInTheDocument();
+    const footer = screen.getByRole('navigation', { name: '약관과 정책' });
+    expect(within(footer).getByRole('link', { name: '이용약관' })).toHaveAttribute(
+      'href',
+      '/policy/terms',
+    );
+  });
+});
+
+describe('개인정보 처리방침의 회원 정보', () => {
+  it('로그인 이메일을 받는 이유와 탈퇴할 때까지 보관함을 알린다', async () => {
+    // 실행
+    renderAt('/policy/privacy');
+
+    // 확인
+    expect(
+      await screen.findByText(/로그인하면 이메일을 받아 회원으로 저장해요/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/회원 정보는 탈퇴할 때까지 두고, 탈퇴하면 바로 지워요/),
+    ).toBeInTheDocument();
+  });
+});

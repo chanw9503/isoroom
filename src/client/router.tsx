@@ -116,7 +116,7 @@ const bookingRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/booking-page'), 'BookingPage'),
 });
 
-/** 내 예약 찾기: 이 기기에 남긴 예약 목록 */
+/** 내 예약: 계정 예약, 로그인 전이면 이 기기에 남긴 예약 */
 const myBookingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/my',
@@ -128,6 +128,12 @@ const policyRefundRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/policy/refund',
   component: lazyRouteComponent(() => import('./routes/policy-refund-page'), 'PolicyRefundPage'),
+});
+
+const policyTermsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/policy/terms',
+  component: lazyRouteComponent(() => import('./routes/policy-terms-page'), 'PolicyTermsPage'),
 });
 
 const policyPrivacyRoute = createRoute({
@@ -206,6 +212,7 @@ const routeTree = rootRoute.addChildren([
   myBookingsRoute,
   policyRefundRoute,
   policyPrivacyRoute,
+  policyTermsRoute,
   adminRoute.addChildren([
     adminBookingsRoute,
     adminPendingRoute,

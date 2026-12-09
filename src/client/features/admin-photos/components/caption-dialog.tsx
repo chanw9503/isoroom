@@ -8,7 +8,7 @@ import { useIsDesktop } from '@client/shared/hooks/use-is-desktop';
 import { buttonVariants } from '@client/shared/ui/button';
 
 import { useUpdateCaption } from '../api/photo-mutations';
-import { BACKDROP_CLASS, sheetClass } from '../utils/sheet-class';
+import { BACKDROP_CLASS, sheetClass } from '@client/shared/lib/sheet-class';
 import { CaptionField } from './caption-field';
 
 export type CaptionDialogProps = {

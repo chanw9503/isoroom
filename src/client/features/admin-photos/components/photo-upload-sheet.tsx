@@ -11,7 +11,7 @@ import { useUploadPhoto } from '../api/photo-mutations';
 import type { PickedPhoto } from '../hooks/use-picked-photo';
 import { cropAxisOf, isTooSmall, type CropPosition } from '../utils/photo-crop';
 import { encodePhotoSet, type OpenedPhoto } from '../utils/photo-encode';
-import { BACKDROP_CLASS, sheetClass } from '../utils/sheet-class';
+import { BACKDROP_CLASS, sheetClass } from '@client/shared/lib/sheet-class';
 import { CaptionField } from './caption-field';
 
 export type PhotoUploadSheetProps = {

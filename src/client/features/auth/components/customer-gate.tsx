@@ -14,7 +14,7 @@ export type CustomerGateProps = {
   purpose: LoginPurpose;
   headingLevel: 'h1' | 'h2';
   /** 로그인 화면에도 보여 줄 고른 방·시간 요약 */
-  summary: ReactNode;
+  summary?: ReactNode;
   /** 로그아웃한 뒤 (이 탭에 남은 입력을 지운다) */
   onSignedOut: () => void;
   /** 로그인한 뒤의 폼. account는 폼 위에 둘 "○○ 으로 예약해요 · 로그아웃" */

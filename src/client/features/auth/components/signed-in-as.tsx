@@ -5,7 +5,7 @@ import { markSignedOut } from '@client/api/queries/me-queries';
 import { Button } from '@client/shared/ui/button';
 
 import { signOut } from '../api/auth-mutations';
-import type { LoginPurpose } from '../constants';
+import { LOGIN_COPY, type LoginPurpose } from '../constants';
 
 export type SignedInAsProps = {
   email: string;
@@ -27,7 +27,9 @@ export function SignedInAs({ email, purpose, onSignedOut }: SignedInAsProps) {
   return (
     <div className="flex items-center gap-2 rounded-xl border border-rule py-1 pr-1 pl-3.5">
       <Mail aria-hidden className="size-4 shrink-0 text-ink-muted" />
-      <p className="min-w-0 flex-1 text-small break-all text-ink-sub">{`${email} 으로 ${purpose}해요`}</p>
+      <p className="min-w-0 flex-1 text-small break-all text-ink-sub">
+        {LOGIN_COPY[purpose].signedIn(email)}
+      </p>
       <Button
         type="button"
         variant="link"

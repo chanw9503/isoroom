@@ -12,8 +12,29 @@ export const RESEND_AFTER_MS = 30_000;
 /** 남은 시간이 이만큼이면 화면 읽기 프로그램에 한 번 알린다 */
 export const LAST_MINUTE_MS = minutes(1);
 
-/** 로그인 뒤에 이어 할 일. 문구에 쓴다 ("예약을 이어 가요", "○○ 으로 문의해요") */
-export type LoginPurpose = '예약' | '문의';
+/** 로그인하는 자리. 문구가 달라진다 */
+export type LoginPurpose = '예약' | '문의' | '내 예약';
 
-/** 목적어 조사까지 붙인 말 */
-export const PURPOSE_OBJECT: Record<LoginPurpose, string> = { 예약: '예약을', 문의: '문의를' };
+const NO_PASSWORD = '이메일로 받은 코드만 적으면 돼요. 비밀번호는 없어요.';
+
+/** 자리마다 로그인 제목·설명과 로그인 뒤 한 줄 */
+export const LOGIN_COPY: Record<
+  LoginPurpose,
+  { title: string; description: string; signedIn: (email: string) => string }
+> = {
+  예약: {
+    title: '이메일로 시작하고 예약을 이어 가요',
+    description: NO_PASSWORD,
+    signedIn: (email) => `${email} 으로 예약해요`,
+  },
+  문의: {
+    title: '이메일로 시작하고 문의를 이어 가요',
+    description: NO_PASSWORD,
+    signedIn: (email) => `${email} 으로 문의해요`,
+  },
+  '내 예약': {
+    title: '내 예약',
+    description: '이메일로 로그인하면 이 계정으로 한 예약을 어느 기기에서든 볼 수 있어요.',
+    signedIn: (email) => `${email} 으로 로그인했어요`,
+  },
+};
