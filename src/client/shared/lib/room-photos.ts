@@ -6,7 +6,7 @@ import {
 } from '@shared/constants/room-photos';
 import type { RoomPhoto } from '@shared/schemas/room-photo';
 
-import { ROOM_PHOTOS } from '../constants';
+import { ROOM_PHOTOS } from './sample-room-photos';
 
 /** 방 사진 한 장. src는 가로 1280 파일이고, 640·1920은 같은 이름 규칙으로 찾는다 */
 export type { RoomPhoto };

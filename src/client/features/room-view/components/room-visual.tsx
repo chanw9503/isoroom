@@ -13,7 +13,7 @@ import {
   photoSrcSet,
   displayPhotos,
   type RoomPhoto,
-} from '../utils/room-photos';
+} from '@client/shared/lib/room-photos';
 import { PhotoPlaceholder } from './photo-placeholder';
 import { RoomPhotos } from './room-photos';
 

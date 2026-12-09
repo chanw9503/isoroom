@@ -1,4 +1,4 @@
-import type { RoomPhotoCatalog } from './utils/room-photos';
+import type { RoomPhotoCatalog } from './room-photos';
 
 /**
  * 방별 사진 (첫 장이 대표). 지금은 실사진이 오기 전 임시 그림이다: 방의 3D 배치를 사람 눈높이에서 그렸다.

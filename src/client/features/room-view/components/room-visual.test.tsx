@@ -6,7 +6,7 @@ import type { RoomDetail } from '@shared/schemas/room';
 
 import { resetSceneStore, useSceneStore } from '@client/stores/scene-store';
 
-import type { RoomPhoto } from '../utils/room-photos';
+import type { RoomPhoto } from '@client/shared/lib/room-photos';
 import { RoomVisual } from './room-visual';
 
 const ROOM: RoomDetail = {
