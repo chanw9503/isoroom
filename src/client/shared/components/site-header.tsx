@@ -9,7 +9,7 @@ export type SiteHeaderProps = { studioName: string };
 export function SiteHeader({ studioName }: SiteHeaderProps) {
   return (
     <header className="border-b border-rule">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 pr-8 pl-10">
+      <div className="mx-auto flex h-13 max-w-md items-center gap-2 px-4 lg:max-w-6xl lg:px-10">
         <Link to="/" className="flex min-h-11 items-center gap-2">
           <StudioMark />
           <span className="text-section font-bold">{studioName}</span>
