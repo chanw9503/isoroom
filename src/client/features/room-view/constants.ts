@@ -43,13 +43,13 @@ export const ROOM_PHOTOS: RoomPhotoCatalog = {
   ],
   'lien-musicstudio_orchestra-b': [
     {
-      src: '/images/rooms/orchestra-b/sample-1-1280.webp',
-      alt: '관현악 B 예시 사진: 보면대 위 악보',
+      src: '/images/rooms/orchestra-b/sample-2-1280.webp',
+      alt: '관현악 B 예시 사진: 보면대와 기타가 있는 방',
       isSample: true,
     },
     {
-      src: '/images/rooms/orchestra-b/sample-2-1280.webp',
-      alt: '관현악 B 예시 사진: 보면대와 기타가 있는 방',
+      src: '/images/rooms/orchestra-b/sample-1-1280.webp',
+      alt: '관현악 B 예시 사진: 보면대 위 악보',
       isSample: true,
     },
     {
