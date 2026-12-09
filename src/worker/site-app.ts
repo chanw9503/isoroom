@@ -1,4 +1,4 @@
-import { pageMetaFor, roomIdOf } from '@shared/seo/page-meta';
+import { normalizePath, pageMetaFor, roomIdOf } from '@shared/seo/page-meta';
 import { createBaseApp } from './app';
 import { getDb } from './db/client';
 import type { AppEnv } from './env';
@@ -6,23 +6,21 @@ import { robotsTxt, sitemapXml } from './seo/crawler-files';
 import { escapeHtml } from './seo/escape';
 import { headTags } from './seo/head-tags';
 import { errorNameOf, logFailure } from './lib/logger';
+import { PRIVATE_PAGE_HEADERS } from './lib/private-page';
 import { findRoomName, listRoomIds } from './services/rooms';
 
-type SiteBindings = AppEnv['Bindings'];
+type Bindings = AppEnv['Bindings'];
 
 /** 정식 주소(SITE_ORIGIN)가 있으면 그것, 없으면 지금 들어온 주소 (workers.dev, 미리보기) */
-function originOf(env: SiteBindings, url: string): string {
+function originOf(env: Bindings, url: string): string {
   return env.SITE_ORIGIN?.replace(/\/+$/, '') || new URL(url).origin;
 }
 
 /** 사장님 Worker(ADR 31)는 검색에 올리지 않는다 */
-const isAdminWorker = (env: SiteBindings) => env.ADMIN_ENABLED === '1';
-
-const normalizePath = (pathname: string) =>
-  pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+const isAdminWorker = (env: Bindings) => env.ADMIN_ENABLED === '1';
 
 async function roomNameFor(
-  env: SiteBindings,
+  env: Bindings,
   pathname: string,
   requestId: string,
 ): Promise<string | undefined> {
@@ -46,8 +44,11 @@ async function roomNameFor(
 function withPageHeaders(res: Response, pathname: string, indexable: boolean): Response {
   if (indexable) return res;
   const page = new Response(res.body, res);
-  page.headers.set('X-Robots-Tag', 'noindex');
-  if (pathname.startsWith('/b/')) page.headers.set('Referrer-Policy', 'no-referrer');
+  if (pathname.startsWith('/b/')) {
+    for (const [name, value] of Object.entries(PRIVATE_PAGE_HEADERS)) page.headers.set(name, value);
+  } else {
+    page.headers.set('X-Robots-Tag', PRIVATE_PAGE_HEADERS['X-Robots-Tag']);
+  }
   return page;
 }
 
@@ -65,23 +66,23 @@ export const siteApp = createBaseApp()
     const roomIds = await listRoomIds(getDb(c.env), c.env.STUDIO_ID);
     return c.body(sitemapXml(originOf(c.env, c.req.url), roomIds), 200, {
       'content-type': 'application/xml; charset=utf-8',
+      // 방 목록은 자주 바뀌지 않는다. 로봇이 여러 번 와도 한 시간은 장부를 다시 읽지 않게
+      'cache-control': 'public, max-age=3600',
     });
   })
   .get('*', async (c) => {
-    const page = await c.env.ASSETS.fetch(c.req.raw);
+    const pathname = normalizePath(c.req.path);
+    const admin = isAdminWorker(c.env);
+    // 페이지 파일과 방 이름(장부)은 서로 기다릴 필요가 없어 함께 받는다
+    const [page, roomName] = await Promise.all([
+      c.env.ASSETS.fetch(c.req.raw),
+      admin ? undefined : roomNameFor(c.env, pathname, c.get('requestId')),
+    ]);
     if (!page.headers.get('content-type')?.includes('text/html')) return page;
 
-    const pathname = normalizePath(new URL(c.req.url).pathname);
-    const admin = isAdminWorker(c.env);
-    const roomName = admin ? undefined : await roomNameFor(c.env, pathname, c.get('requestId'));
     const found = pageMetaFor(pathname, { roomName });
     const meta = admin ? { ...found, indexable: false } : found;
-    const tags = headTags({
-      meta,
-      origin: originOf(c.env, c.req.url),
-      pathname,
-      withBusiness: meta.indexable && pathname === '/',
-    });
+    const tags = headTags({ meta, origin: originOf(c.env, c.req.url), pathname });
 
     const html = new HTMLRewriter()
       .on('title', {

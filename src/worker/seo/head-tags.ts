@@ -5,10 +5,10 @@ import { escapeHtml } from './escape';
 /** 링크 미리보기(카카오톡·인스타그램·검색) 대표 그림. 1200×630 */
 export const OG_IMAGE_PATH = '/images/og/default.jpg';
 
-type HeadInput = { meta: PageMeta; origin: string; pathname: string; withBusiness: boolean };
+type HeadInput = { meta: PageMeta; origin: string; pathname: string };
 
 /** <head>에 더할 설명·미리보기·대표 주소·구조화 데이터 태그 */
-export function headTags({ meta, origin, pathname, withBusiness }: HeadInput): string {
+export function headTags({ meta, origin, pathname }: HeadInput): string {
   const url = `${origin}${pathname}`;
   const attr = (value: string) => `"${escapeHtml(value)}"`;
   const tags = [
@@ -27,7 +27,7 @@ export function headTags({ meta, origin, pathname, withBusiness }: HeadInput): s
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ];
-  if (withBusiness) tags.push(businessJsonLd(origin, meta.description));
+  if (meta.business && meta.indexable) tags.push(businessJsonLd(origin, meta.description));
   return tags.join('\n    ');
 }
 

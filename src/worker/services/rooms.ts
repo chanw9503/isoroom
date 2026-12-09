@@ -10,7 +10,12 @@ import {
 import type { Db } from '../db/client';
 import { AppError } from '../errors/app-error';
 import { findRoomPhotos, findStudioPhotos } from '../repositories/room-media';
-import { findActiveRoom, findActiveRooms } from '../repositories/rooms';
+import {
+  findActiveRoom,
+  findActiveRoomIds,
+  findActiveRoomName,
+  findActiveRooms,
+} from '../repositories/rooms';
 import { findStudio } from '../repositories/studios';
 import { toGuestPhotos } from './room-photos';
 
@@ -82,15 +87,11 @@ export async function getRoom(db: Db, studioId: string, roomId: string): Promise
 }
 
 /** 검색용: 예약 받는 방의 이름 (없는 방·쉬는 방이면 undefined) */
-export async function findRoomName(
-  db: Db,
-  studioId: string,
-  roomId: string,
-): Promise<string | undefined> {
-  return (await findActiveRoom(db, studioId, roomId))?.name;
+export function findRoomName(db: Db, studioId: string, roomId: string) {
+  return findActiveRoomName(db, studioId, roomId);
 }
 
 /** 검색용: 예약 받는 방 id 목록 (사이트맵) */
 export async function listRoomIds(db: Db, studioId: string): Promise<string[]> {
-  return (await findActiveRooms(db, studioId)).map((room) => room.id);
+  return (await findActiveRoomIds(db, studioId)).map((room) => room.id);
 }
