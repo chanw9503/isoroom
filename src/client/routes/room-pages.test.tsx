@@ -298,3 +298,80 @@ describe('시간 고르기', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('방 정보를 불러오는 동안', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** 방 정보가 오지 않는 서버 (불러오는 화면을 본다) */
+  function useSlowRoom() {
+    server.use(http.get('/api/rooms/:roomId', () => delay('infinite')));
+  }
+
+  it('폰 방 보기는 사진·방 정보 자리와 층 지도로 돌아가는 버튼을 먼저 보여준다', async () => {
+    // 준비
+    useSlowRoom();
+
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=19');
+
+    // 확인: 실제 화면과 같은 틀이라 불러온 뒤 화면이 튀지 않고, 기다리는 동안에도 돌아갈 수 있다
+    const loading = await screen.findByRole('status', { name: '방 정보를 불러오는 중' });
+    expect(within(loading).getByTestId('room-photo-placeholder')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '층 지도로' })).toBeInTheDocument();
+  });
+
+  it('PC는 머리말과 왼쪽 사진·오른쪽 예약 패널 자리를 먼저 보여준다', async () => {
+    // 준비
+    useDesktopWidth();
+    useSlowRoom();
+
+    // 실행
+    renderAt('/rooms/p1/time?date=2026-12-07&from=19');
+
+    // 확인
+    const loading = await screen.findByRole('status', { name: '방 정보를 불러오는 중' });
+    expect(within(loading).getByTestId('room-photo-placeholder')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: '예약' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '층 지도' })).toBeInTheDocument();
+  });
+
+  it('폰 시간 고르기는 방 보기로 돌아가는 버튼을 먼저 보여준다', async () => {
+    // 준비
+    useSlowRoom();
+
+    // 실행
+    renderAt('/rooms/p1/time?date=2026-12-07&from=19');
+
+    // 확인
+    expect(
+      await screen.findByRole('status', { name: '방 정보를 불러오는 중' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '방 보기로' })).toBeInTheDocument();
+  });
+
+  it('폰 예약자 정보는 시간 고르기로 돌아가는 버튼을 먼저 보여준다', async () => {
+    // 준비
+    useSlowRoom();
+
+    // 실행
+    renderAt('/rooms/p1/info?date=2026-12-07&from=19&to=21');
+
+    // 확인
+    expect(
+      await screen.findByRole('status', { name: '방 정보를 불러오는 중' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '시간 고르기로' })).toBeInTheDocument();
+  });
+
+  it('방 정보를 못 불러오면 다시 시도와 함께 층 지도로 돌아가는 버튼을 보여준다', async () => {
+    // 준비
+    server.use(http.get('/api/rooms/:roomId', () => problem(429, 'RATE_LIMITED')));
+
+    // 실행
+    renderAt('/rooms/p1?date=2026-12-07&hour=19');
+
+    // 확인: 인앱 브라우저에서도 막다른 화면이 되지 않는다
+    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '층 지도로' })).toBeInTheDocument();
+  });
+});

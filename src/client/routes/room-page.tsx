@@ -48,7 +48,21 @@ export function RoomPage() {
     );
   }
   if (isMissing) return <RoomNotFound />;
-  if (!room) return <RoomPageSkeleton isError={isError} onRetry={refetch} />;
+
+  const back = (
+    <Link
+      to="/"
+      search={{ date: when.date, hour: when.hour }}
+      aria-label="층 지도로"
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'icon' }),
+        'rounded-full bg-card/95 shadow-sm',
+      )}
+    >
+      <ChevronLeft aria-hidden className="size-5.5" />
+    </Link>
+  );
+  if (!room) return <RoomPageSkeleton isError={isError} onRetry={refetch} back={back} />;
 
   const isInquiry = room.bookingMode === 'inquiry';
   const freeHours = day.data
@@ -60,19 +74,7 @@ export function RoomPage() {
 
   return (
     <RoomViewMobile
-      back={
-        <Link
-          to="/"
-          search={{ date: when.date, hour: when.hour }}
-          aria-label="층 지도로"
-          className={cn(
-            buttonVariants({ variant: 'outline', size: 'icon' }),
-            'rounded-full bg-card/95 shadow-sm',
-          )}
-        >
-          <ChevronLeft aria-hidden className="size-5.5" />
-        </Link>
-      }
+      back={back}
       photo={
         <RoomVisual
           room={room}
