@@ -221,6 +221,101 @@ describe('검색 엔진용 페이지 정보', () => {
     });
   });
 
+  describe('미리 그린 랜딩 (첫 주소)', () => {
+    const PRERENDERED = SHELL.replace(
+      '<div id="root"></div>',
+      '<div id="root" data-prerendered="landing"><main>연습실을 만들었어요</main></div>',
+    );
+
+    /** 주소별로 다른 파일을 주는 정적 파일 (없으면 404) */
+    function assetsWith(files: Record<string, string>) {
+      return {
+        fetch: async (input: Request | string) => {
+          const { pathname } = new URL(typeof input === 'string' ? input : input.url);
+          const body = files[pathname];
+          return body === undefined
+            ? new Response('not found', { status: 404 })
+            : new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+        },
+      } as unknown as Fetcher;
+    }
+
+    it('첫 주소는 미리 그린 페이지에 검색 정보를 넣어 준다', async () => {
+      // 준비
+      const ASSETS = assetsWith({ '/': SHELL, '/prerendered/home': PRERENDERED });
+
+      // 실행
+      const res = await request('/', { ASSETS });
+      const html = await res.text();
+
+      // 확인
+      expect(res.status).toBe(200);
+      expect(html).toContain('연습실을 만들었어요');
+      expect(html).toContain('<meta property="og:title"');
+    });
+
+    it('미리 그린 페이지가 없으면 기본 페이지를 준다', async () => {
+      // 준비
+      const ASSETS = assetsWith({ '/': SHELL });
+
+      // 실행
+      const res = await request('/', { ASSETS });
+      const html = await res.text();
+
+      // 확인
+      expect(res.status).toBe(200);
+      expect(html).toContain('<div id="root"></div>');
+    });
+
+    it('다시 온 손님이 같은 판을 가지고 있으면 미리 그린 페이지의 304를 그대로 준다', async () => {
+      // 준비: 미리 그린 페이지만 ETag가 맞아 304를 주는 정적 파일
+      const ASSETS = {
+        fetch: async (input: Request) => {
+          const { pathname } = new URL(input.url);
+          if (
+            pathname === '/prerendered/home' &&
+            input.headers.get('if-none-match') === '"home-v1"'
+          ) {
+            return new Response(null, { status: 304, headers: { etag: '"home-v1"' } });
+          }
+          return new Response(SHELL, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+        },
+      } as unknown as Fetcher;
+
+      // 실행
+      const res = await siteApp.request(
+        'https://isoroom.example.workers.dev/',
+        { headers: { 'If-None-Match': '"home-v1"' } },
+        { ...env, ASSETS },
+      );
+
+      // 확인
+      expect(res.status).toBe(304);
+    });
+
+    it('미리 그린 파일 주소를 바로 열면 404를 준다', async () => {
+      // 준비
+      const ASSETS = assetsWith({ '/prerendered/home': PRERENDERED });
+
+      // 실행
+      const res = await request('/prerendered/home', { ASSETS });
+
+      // 확인
+      expect(res.status).toBe(404);
+    });
+
+    it('다른 주소는 미리 그린 페이지를 쓰지 않는다', async () => {
+      // 준비
+      const ASSETS = assetsWith({ '/rooms': SHELL, '/prerendered/home': PRERENDERED });
+
+      // 실행
+      const html = await (await request('/rooms', { ASSETS })).text();
+
+      // 확인
+      expect(html).not.toContain('data-prerendered');
+    });
+  });
+
   describe('주소 나누기 (Worker 입구)', () => {
     function enter(path: string) {
       return worker.fetch(

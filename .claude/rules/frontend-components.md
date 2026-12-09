@@ -34,6 +34,7 @@ paths:
 - `shared/hooks/`: React 상태·효과 (`use-` 로 시작). `shared/lib/`: React 없는 순수 함수.
 - `src/shared/`(`@shared`)는 화면·서버 공통, `src/client/shared/`(`@client/shared`)는 화면 공통이다 (ADR 0034).
 - 사진은 `public/images/<묶음>/`에 두고 `/images/…` 주소로 쓴다. 사진을 바꿀 땐 파일 이름도 바꾼다 (캐시).
+- 랜딩(`/`)은 빌드 때 미리 그린다 (ADR 42). 랜딩에 들어가는 컴포넌트는 그리는 중에 `window`·지금 시각·받아 온 데이터를 바로 읽지 않는다. 필요하면 `useHydrated()`가 true일 때만 쓴다.
 - `features/admin`은 `three/`를 가져오지 않는다. 3D 캔버스(`AppCanvas`)는 **손님 레이아웃에서 `lazy()`로만** 불러온다 (관리자 화면이 3D 코드를 받지 않게).
 
 ## 이름

@@ -1,16 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 
-import type { KstDate } from '@shared/time/kst';
-
 import { dateLabel, hourLabel } from '@client/shared/lib/kst-format';
 
+import type { LandingDay } from '../hooks/use-open-rooms';
 import type { EarliestFree } from '../utils/earliest-free';
 
 export type OpenRoomsProps = {
-  date: KstDate;
-  /** '오늘' 또는 '내일' */
-  dayWord: string;
+  /** 볼 날. 미리 그린 화면을 이어받기 전에는 아직 모른다 */
+  day: LandingDay | undefined;
   rows: EarliestFree[] | undefined;
   freeCount: number | undefined;
   isError: boolean;
@@ -19,7 +17,7 @@ export type OpenRoomsProps = {
 
 /** 오늘(또는 내일) 방마다 가장 이른 빈 시간. 누르면 그 방의 그 시간으로 간다 */
 export function OpenRooms(props: OpenRoomsProps) {
-  const { date, dayWord } = props;
+  const { day } = props;
   return (
     <section
       id="open-rooms"
@@ -31,7 +29,7 @@ export function OpenRooms(props: OpenRoomsProps) {
           id="open-rooms-title"
           className="landing-display text-[26px] font-semibold tracking-[-0.8px] lg:text-[32px]"
         >
-          {dayWord} 비어 있는 방
+          {day ? `${day.dayWord} 비어 있는 방` : '비어 있는 방'}
         </h2>
         <span className="flex items-center gap-1.5 text-caption text-status-open-ink">
           <i aria-hidden className="landing-live-dot block size-1.75 rounded-full bg-current" />
@@ -39,14 +37,14 @@ export function OpenRooms(props: OpenRoomsProps) {
         </span>
       </div>
       <p className="mt-1.5 text-caption text-stage-sub tabular-nums">
-        {dateLabel(date)} {dayWord}
+        {day ? `${dateLabel(day.date)} ${day.dayWord}` : '\u00a0'}
       </p>
       <OpenRoomsBody {...props} />
     </section>
   );
 }
 
-function OpenRoomsBody({ date, dayWord, rows, freeCount, isError, onRetry }: OpenRoomsProps) {
+function OpenRoomsBody({ day, rows, freeCount, isError, onRetry }: OpenRoomsProps) {
   if (isError) {
     return (
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
@@ -62,7 +60,7 @@ function OpenRoomsBody({ date, dayWord, rows, freeCount, isError, onRetry }: Ope
     );
   }
 
-  if (!rows) {
+  if (!rows || !day) {
     return (
       <output className="mt-4.5 block border-t border-stage-ink">
         <span className="sr-only">빈 방 불러오는 중</span>
@@ -79,6 +77,7 @@ function OpenRoomsBody({ date, dayWord, rows, freeCount, isError, onRetry }: Ope
     );
   }
 
+  const { date, dayWord } = day;
   if (freeCount === 0) {
     return (
       <div className="mt-4.5 flex flex-col items-start gap-3 border-t border-stage-ink py-6">
