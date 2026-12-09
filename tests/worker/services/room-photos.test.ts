@@ -10,7 +10,7 @@ import {
   updateRoomPhotoCaption,
   uploadRoomPhoto,
 } from '@worker/services/room-photos';
-import { getRoom } from '@worker/services/rooms';
+import { getRoom, listRooms } from '@worker/services/rooms';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -436,6 +436,33 @@ describe('방 사진', () => {
 
       // 확인
       expect(room.photos).toEqual([]);
+    });
+  });
+  describe('손님 방 목록', () => {
+    it('방마다 첫 사진 한 장을 대표 사진으로 준다', async () => {
+      // 준비
+      const s = await setup();
+      const cover = await upload(s, { caption: '방 전체' });
+      await upload(s);
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => r.coverPhoto)).toEqual([
+        { src: cover.src, alt: '방 전체', isSample: false },
+      ]);
+    });
+
+    it('사진이 없는 방은 대표 사진이 없다(null)', async () => {
+      // 준비
+      const s = await setup();
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => r.coverPhoto)).toEqual([null]);
     });
   });
 });
