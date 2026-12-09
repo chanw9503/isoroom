@@ -8,7 +8,6 @@ describe('고른 방의 예약 버튼', () => {
       label: '대관 문의하기',
       short: '문의하기',
       from: 15,
-      isPrimary: true,
     });
   });
 
@@ -17,7 +16,6 @@ describe('고른 방의 예약 버튼', () => {
       label: '15:00부터 예약하기',
       short: '예약',
       from: 15,
-      isPrimary: true,
     });
   });
 
@@ -26,7 +24,6 @@ describe('고른 방의 예약 버튼', () => {
       label: '다른 시간 고르기',
       short: '다른 시간',
       from: undefined,
-      isPrimary: false,
     });
   });
 
