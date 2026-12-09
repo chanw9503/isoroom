@@ -16,8 +16,8 @@ test.describe('첫 화면', () => {
     page,
     isMobile,
   }) => {
-    // 준비
-    await page.goto('/');
+    // 준비: 처음 보기는 사진 목록이라 배치(층 지도) 보기로 연다 (ADR 39)
+    await page.goto('/?view=map');
     await page.getByRole('button', { name: /날짜와 시간 바꾸기/ }).click();
     const sheet = page.getByRole('dialog', { name: '언제 연습할까요?' });
 
@@ -45,7 +45,7 @@ test.describe('첫 화면', () => {
     await expect(page.getByRole('heading', { name: '아트홀' })).toBeVisible();
   });
 
-  test('업체 소개, 날짜·시간 버튼, 층 지도, 이렇게 예약해요가 위에서부터 이 순서로 보인다', async ({
+  test('업체 소개, 날짜·시간 버튼, 방 사진 목록, 이렇게 예약해요가 위에서부터 이 순서로 보인다', async ({
     page,
   }) => {
     // 실행
@@ -55,7 +55,7 @@ test.describe('첫 화면', () => {
     const parts = [
       page.getByRole('heading', { level: 1, name: '리앙 스튜디오' }),
       page.getByRole('button', { name: /날짜와 시간 바꾸기/ }),
-      page.getByLabel(/^아트홀/),
+      page.getByRole('list', { name: '방 목록' }),
       page.getByRole('heading', { name: '이렇게 예약해요' }),
     ];
     const tops: number[] = [];
@@ -64,6 +64,21 @@ test.describe('첫 화면', () => {
       tops.push((await part.boundingBox())?.y ?? Number.NaN);
     }
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  });
+
+  test('사진 목록에서 빈 방의 예약 버튼을 누르면 그 방 시간 고르기로 간다', async ({ page }) => {
+    // 준비
+    await page.goto('/');
+    const list = page.getByRole('list', { name: '방 목록' });
+
+    // 실행
+    await list
+      .getByRole('link', { name: /부터 예약하기$/ })
+      .first()
+      .click();
+
+    // 확인
+    await expect(page).toHaveURL(/\/rooms\/[^/?]+\/time\?date=\d{4}-\d{2}-\d{2}&from=\d+/);
   });
 
   test('없는 화면 주소를 직접 열면 앱이 뜨고 "페이지를 찾을 수 없어요"를 보여준다', async ({
