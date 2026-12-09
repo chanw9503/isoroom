@@ -1,9 +1,18 @@
+import worker from '@worker/index';
 import { siteApp } from '@worker/site-app';
 import { getDb } from '@worker/db/client';
+import { createExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { insertRoom, insertStudio } from '../../support/builders';
+
+/** 읽으려 하면 실패하는 장부 (D1 장애 흉내) */
+const BROKEN_DB = {
+  prepare() {
+    throw new Error('D1 down');
+  },
+} as unknown as D1Database;
 
 const SHELL = `<!doctype html><html lang="ko"><head><meta charset="UTF-8" /><title>리앙 스튜디오 · LIEN STUDIO</title></head><body><div id="root"></div></body></html>`;
 
@@ -170,6 +179,67 @@ describe('검색 엔진용 페이지 정보', () => {
       const res = await request('/sitemap.xml', { ADMIN_ENABLED: '1' });
 
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe('응답 헤더', () => {
+    it('예약 확인 페이지는 리퍼러를 보내지 않고 검색 제외 헤더를 붙인다', async () => {
+      const res = await request('/b/AB12CD');
+
+      expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    });
+
+    it('검색에 올리는 페이지에는 검색 제외 헤더가 없다', async () => {
+      const res = await request('/');
+
+      expect(res.headers.get('x-robots-tag')).toBeNull();
+    });
+
+    it('사장님 Worker 페이지에는 검색 제외 헤더를 붙인다', async () => {
+      const res = await request('/', { ADMIN_ENABLED: '1' });
+
+      expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    });
+  });
+
+  describe('장부를 못 읽을 때', () => {
+    it('방 상세는 그래도 페이지를 내주고 이번 응답만 검색에서 뺀다', async () => {
+      const res = await request('/rooms/piano-1', { DB: BROKEN_DB });
+      const html = await res.text();
+
+      expect(res.status).toBe(200);
+      expect(html).toContain('<div id="root">');
+      expect(html).toContain('<meta name="robots" content="noindex"');
+    });
+
+    it('사이트맵은 500 INTERNAL을 Problem Details로 준다', async () => {
+      const res = await request('/sitemap.xml', { DB: BROKEN_DB });
+
+      expect(res.status).toBe(500);
+      expect(await res.json()).toMatchObject({ code: 'INTERNAL' });
+    });
+  });
+
+  describe('주소 나누기 (Worker 입구)', () => {
+    function enter(path: string) {
+      return worker.fetch(
+        new Request(`https://isoroom.example.workers.dev${path}`),
+        { ...env, ASSETS: fakeAssets() },
+        createExecutionContext(),
+      );
+    }
+
+    it('/api/ 주소는 API가 받는다', async () => {
+      const res = await enter('/api/health');
+
+      expect(await res.json()).toEqual({ status: 'ok' });
+    });
+
+    it('그 밖의 페이지 주소는 검색 정보를 넣은 페이지를 준다', async () => {
+      const html = await (await enter('/rooms')).text();
+
+      expect(html).toContain('<title>연습실 예약 · 리앙 스튜디오</title>');
     });
   });
 });
