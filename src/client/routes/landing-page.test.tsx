@@ -167,3 +167,13 @@ describe('옛 주소', () => {
     expect(router.state.location.search).toEqual({ room: 'a' });
   });
 });
+
+describe('없는 주소', () => {
+  it('"처음으로"는 첫 주소의 랜딩으로 간다', async () => {
+    // 실행
+    renderLanding('2026-12-06 13:20', '/no-such-page');
+
+    // 확인
+    expect(await screen.findByRole('link', { name: '처음으로' })).toHaveAttribute('href', '/');
+  });
+});
