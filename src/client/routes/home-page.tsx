@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { STUDIO_NAME } from '../features/floor-view/constants';
 import { FloorView } from '../features/floor-view/floor-view';
-import type { When } from '../features/floor-view/types';
+import type { FloorViewMode, When } from '../features/floor-view/types';
 import { isTodayOver, parseWhenSearch } from '../features/floor-view/utils/when';
 import { Directions } from '../features/studio-intro/components/directions';
 import { HowToBook } from '../features/studio-intro/components/how-to-book';
@@ -17,8 +17,8 @@ import { preloadSceneWhenIdle } from '../three/preload-scene';
 const homeRoute = getRouteApi('/');
 
 /**
- * 손님 첫 화면. 위에서부터 업체 소개 → 날짜·시간과 층 지도 → 이용 방법·찾아오는 길.
- * 고른 날짜·시간은 주소(`/?date=&hour=`)에 남는다.
+ * 손님 첫 화면. 위에서부터 업체 소개 → 날짜·시간과 사진 목록(또는 층 지도) → 이용 방법·찾아오는 길.
+ * 고른 날짜·시간과 보기 방식은 주소(`/?date=&hour=&view=map`)에 남는다.
  */
 export function HomePage() {
   const clock = useClock();
@@ -27,20 +27,32 @@ export function HomePage() {
   const when = parseWhenSearch(search, clock);
   // 주소에 날짜 없이 들어왔는데 오늘 칸이 다 지나서 내일로 넘어간 경우만 알린다
   const showClosedNote = search.date === undefined && isTodayOver(clock);
+  const view: FloorViewMode = search.view === 'map' ? 'map' : 'photo';
+  const viewSearch = search.view;
 
   // 방을 누르면 3D가 바로 뜨게, 층 지도가 다 뜬 뒤 쉬는 틈에 3D 코드를 받아 둔다
   useEffect(() => preloadSceneWhenIdle(), []);
 
-  // 날짜·시간을 바꾸면 고른 방은 풀린다 (그 시간엔 비어 있지 않을 수 있어서)
+  // 날짜·시간을 바꾸면 고른 방은 풀린다 (그 시간엔 비어 있지 않을 수 있어서). 보기 방식은 그대로
   function handleWhenChange(next: When) {
-    void navigate({ to: '/', search: { date: next.date, hour: next.hour } });
+    void navigate({ to: '/', search: { date: next.date, hour: next.hour, view: viewSearch } });
+  }
+
+  // 보기 방식은 주소에 남긴다 (새로고침해도 그대로). 날짜·시간과 고른 방은 그대로 둔다
+  function handleViewChange(next: FloorViewMode) {
+    void navigate({
+      to: '/',
+      search: { ...search, view: next === 'map' ? 'map' : undefined },
+      replace: true,
+      resetScroll: false,
+    });
   }
 
   // 폰에서 방을 고르면 주소에만 남기고(새로고침해도 그대로) 화면은 넘어가지 않는다
   function handleSelectRoom(roomId: string) {
     void navigate({
       to: '/',
-      search: { date: when.date, hour: when.hour, room: roomId },
+      search: { date: when.date, hour: when.hour, room: roomId, view: viewSearch },
       replace: true,
       resetScroll: false,
     });
@@ -60,6 +72,8 @@ export function HomePage() {
         <FloorView
           when={when}
           onWhenChange={handleWhenChange}
+          view={view}
+          onViewChange={handleViewChange}
           selectedRoomId={search.room ?? null}
           onSelectRoom={handleSelectRoom}
           showClosedNote={showClosedNote}
