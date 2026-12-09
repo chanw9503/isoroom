@@ -28,6 +28,7 @@ export const TEST_ROOMS: RoomSummary[] = [
     hourlyRate: 50000,
     equipment: [],
     layout3d: { x: 0, z: 0, width: 10, depth: 12 },
+    coverPhoto: null,
   },
   {
     id: 'a',
@@ -38,6 +39,7 @@ export const TEST_ROOMS: RoomSummary[] = [
     hourlyRate: 12000,
     equipment: ['업라이트 피아노', '보면대 6개'],
     layout3d: { x: 10, z: 0, width: 5, depth: 4 },
+    coverPhoto: null,
   },
   {
     id: 'p1',
@@ -48,6 +50,7 @@ export const TEST_ROOMS: RoomSummary[] = [
     hourlyRate: 8000,
     equipment: ['업라이트 피아노'],
     layout3d: { x: 10, z: 4, width: 3, depth: 3 },
+    coverPhoto: null,
   },
 ];
 

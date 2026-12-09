@@ -1,4 +1,4 @@
-import type { RoomPhotoCatalog } from './utils/room-photos';
+import type { RoomPhotoCatalog } from './room-photos';
 
 /**
  * 방별 예시 사진 (첫 장이 대표). 사장님이 실사진을 올리기 전까지 쓰는 무료 사진(Unsplash 라이선스)이다.

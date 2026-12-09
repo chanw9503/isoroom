@@ -4,7 +4,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@client/shared/ui/button';
 import { cn } from '@client/shared/lib/cn';
 
-import { PHOTO_SIZE, PHOTO_SIZES, photoSrcSet, type RoomPhoto } from '../utils/room-photos';
+import {
+  PHOTO_SIZE,
+  PHOTO_SIZES,
+  photoSrcSet,
+  type RoomPhoto,
+} from '@client/shared/lib/room-photos';
 
 export type RoomPhotosProps = {
   roomName: string;

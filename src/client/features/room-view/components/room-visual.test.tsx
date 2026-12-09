@@ -6,7 +6,7 @@ import type { RoomDetail } from '@shared/schemas/room';
 
 import { resetSceneStore, useSceneStore } from '@client/stores/scene-store';
 
-import type { RoomPhoto } from '../utils/room-photos';
+import type { RoomPhoto } from '@client/shared/lib/room-photos';
 import { RoomVisual } from './room-visual';
 
 const ROOM: RoomDetail = {
@@ -18,6 +18,7 @@ const ROOM: RoomDetail = {
   hourlyRate: 8000,
   equipment: ['업라이트 피아노'],
   layout3d: { x: 10, z: 4, width: 3, depth: 3 },
+  coverPhoto: null,
   gltfUrl: null,
   scene3d: {
     floor: 'oak',

@@ -3,7 +3,7 @@ import { POLICY } from '@shared/constants/policy-defaults';
 const PAYMENT_WINDOW_HOURS = POLICY.paymentWindowMinutes / 60;
 
 const STEPS = [
-  { title: '방 고르기', body: '지도에서 빈 방을 눌러 악기와 크기를 봐요.' },
+  { title: '방 고르기', body: '사진이나 배치에서 빈 방을 골라 악기와 크기를 봐요.' },
   {
     title: '시간 고르고 신청',
     body: '이어지는 시간을 고르고 이름과 연락처를 넣어요. 신청하면 그 시간을 잡아 둬요.',

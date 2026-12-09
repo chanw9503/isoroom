@@ -14,6 +14,7 @@ function makeRoom(over: Partial<RoomSummary>): RoomSummary {
     hourlyRate: 10000,
     equipment: [],
     layout3d: { x: 0, z: 0, width: 3, depth: 3 },
+    coverPhoto: null,
     ...over,
   };
 }

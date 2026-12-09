@@ -10,7 +10,7 @@ import {
   updateRoomPhotoCaption,
   uploadRoomPhoto,
 } from '@worker/services/room-photos';
-import { getRoom } from '@worker/services/rooms';
+import { getRoom, listRooms } from '@worker/services/rooms';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -436,6 +436,73 @@ describe('방 사진', () => {
 
       // 확인
       expect(room.photos).toEqual([]);
+    });
+  });
+  describe('손님 방 목록', () => {
+    it('방마다 첫 사진 한 장을 대표 사진으로 준다', async () => {
+      // 준비
+      const s = await setup();
+      const cover = await upload(s, { caption: '방 전체' });
+      await upload(s);
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => r.coverPhoto)).toEqual([
+        { src: cover.src, alt: '방 전체', isSample: false },
+      ]);
+    });
+
+    it('방이 여럿이면 방마다 자기 첫 사진을 받고, 순서를 바꾸면 대표 사진도 바뀐다', async () => {
+      // 준비
+      const s = await setup();
+      const other = await insertRoom(s.db, {
+        studioId: s.studio.id,
+        name: '피아노 2',
+        sortOrder: 9,
+      });
+      const first = await upload(s);
+      const second = await upload(s);
+      const otherCover = await upload({ ...s, room: other });
+      await reorderRoomPhotos(s.db, {
+        studioId: s.studio.id,
+        roomId: s.room.id,
+        photoIds: [second.id, first.id],
+      });
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => [r.id, r.coverPhoto?.src])).toEqual([
+        [s.room.id, second.src],
+        [other.id, otherCover.src],
+      ]);
+    });
+
+    it('다른 업체 방의 사진은 대표 사진으로 섞이지 않는다', async () => {
+      // 준비: 다른 업체 방에만 사진이 있다
+      const s = await setup();
+      const otherStudio = await setup();
+      await upload(otherStudio);
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => r.coverPhoto)).toEqual([null]);
+    });
+
+    it('사진이 없는 방은 대표 사진이 없다(null)', async () => {
+      // 준비
+      const s = await setup();
+
+      // 실행
+      const rooms = await listRooms(s.db, s.studio.id);
+
+      // 확인
+      expect(rooms.map((r) => r.coverPhoto)).toEqual([null]);
     });
   });
 });

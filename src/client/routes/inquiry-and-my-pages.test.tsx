@@ -350,7 +350,7 @@ describe('PC 층 지도의 작은 카드', () => {
   it('방에 마우스를 올리면 정원·가격과 고른 시간부터 이어서 빈 시간이 뜬다', async () => {
     // 준비: 12/6 19시를 고른 지도. 피아노 1은 19~21시가 모두 빔
     useDesktopWidth();
-    renderAt('/?date=2026-12-06&hour=19');
+    renderAt('/?date=2026-12-06&hour=19&view=map');
     const room = await screen.findByRole('link', { name: /^피아노 1,/ });
     // 실행
     fireEvent.pointerEnter(room);
@@ -364,7 +364,7 @@ describe('PC 층 지도의 작은 카드', () => {
   it('키보드로 방에 옮겨 가도 작은 카드가 뜨고, 벗어나면 사라진다', async () => {
     // 준비
     useDesktopWidth();
-    renderAt('/?date=2026-12-06&hour=19');
+    renderAt('/?date=2026-12-06&hour=19&view=map');
     const room = await screen.findByRole('link', { name: /^피아노 1,/ });
     // 실행
     fireEvent.focus(room);
@@ -380,7 +380,7 @@ describe('PC 층 지도의 작은 카드', () => {
 describe('층 지도의 복도', () => {
   it('방 사이 빈 곳에 "복도" 글자가 보인다', async () => {
     // 실행
-    renderAt('/?date=2026-12-06&hour=19');
+    renderAt('/?date=2026-12-06&hour=19&view=map');
     // 확인
     expect(await screen.findByText('복도')).toBeInTheDocument();
   });

@@ -13,6 +13,7 @@ function makeRoom(id: string, x: number, z: number, width: number, depth: number
     hourlyRate: 8000,
     equipment: [],
     layout3d: { x, z, width, depth },
+    coverPhoto: null,
   };
 }
 
