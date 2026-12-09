@@ -151,7 +151,7 @@ describe('홈 (층 지도)', () => {
     });
 
     it('주소의 날짜·시간을 그대로 연다 (새로고침해도 그대로)', async () => {
-      renderHome('/?date=2026-12-06&hour=16');
+      renderHome('/?date=2026-12-06&hour=16&view=map');
       expect(
         await screen.findByRole('button', { name: '12월 6일 (일) · 16:00, 날짜와 시간 바꾸기' }),
       ).toBeVisible();
