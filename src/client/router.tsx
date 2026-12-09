@@ -54,7 +54,6 @@ function validateHomeSearch(search: Record<string, unknown>): HomeSearch {
 const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  // 예약 목록이 `/`였을 때 공유된 링크(`/?date=…`)는 같은 조건으로 예약 목록에 보낸다
   beforeLoad: ({ location }) => {
     const legacy = validateHomeSearch(location.search);
     if (Object.values(legacy).some((value) => value !== undefined)) {
@@ -68,7 +67,6 @@ const landingRoute = createRoute({
   component: LandingPage,
 });
 
-/** 예전 랜딩 주소 */
 const oldLandingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/landing',
