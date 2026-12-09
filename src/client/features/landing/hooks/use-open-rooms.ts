@@ -25,6 +25,11 @@ export function useOpenRooms() {
   const rooms = useQuery(roomQueries.list());
   const day = useQuery(availabilityQueries.byDate(date));
 
+  function refetch() {
+    if (rooms.isError) void rooms.refetch();
+    if (day.isError) void day.refetch();
+  }
+
   if (!hydrated) {
     return {
       day: undefined,
@@ -39,11 +44,6 @@ export function useOpenRooms() {
   const rows =
     rooms.data && day.data ? earliestFreeByRoom(rooms.data.rooms, day.data, clock) : undefined;
   const hallId = hallIdOf(rooms.data?.rooms, rooms.isError);
-
-  function refetch() {
-    if (rooms.isError) void rooms.refetch();
-    if (day.isError) void day.refetch();
-  }
 
   return {
     day: { date, dayWord: isToday ? '오늘' : '내일' } satisfies LandingDay,
