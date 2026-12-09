@@ -267,6 +267,43 @@ describe('검색 엔진용 페이지 정보', () => {
       expect(html).toContain('<div id="root"></div>');
     });
 
+    it('다시 온 손님이 같은 판을 가지고 있으면 미리 그린 페이지의 304를 그대로 준다', async () => {
+      // 준비: 미리 그린 페이지만 ETag가 맞아 304를 주는 정적 파일
+      const ASSETS = {
+        fetch: async (input: Request) => {
+          const { pathname } = new URL(input.url);
+          if (
+            pathname === '/prerendered/home' &&
+            input.headers.get('if-none-match') === '"home-v1"'
+          ) {
+            return new Response(null, { status: 304, headers: { etag: '"home-v1"' } });
+          }
+          return new Response(SHELL, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+        },
+      } as unknown as Fetcher;
+
+      // 실행
+      const res = await siteApp.request(
+        'https://isoroom.example.workers.dev/',
+        { headers: { 'If-None-Match': '"home-v1"' } },
+        { ...env, ASSETS },
+      );
+
+      // 확인
+      expect(res.status).toBe(304);
+    });
+
+    it('미리 그린 파일 주소를 바로 열면 404를 준다', async () => {
+      // 준비
+      const ASSETS = assetsWith({ '/prerendered/home': PRERENDERED });
+
+      // 실행
+      const res = await request('/prerendered/home', { ASSETS });
+
+      // 확인
+      expect(res.status).toBe(404);
+    });
+
     it('다른 주소는 미리 그린 페이지를 쓰지 않는다', async () => {
       // 준비
       const ASSETS = assetsWith({ '/rooms': SHELL, '/prerendered/home': PRERENDERED });
