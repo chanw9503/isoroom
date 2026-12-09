@@ -1,0 +1,564 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      svg {
+        font-family: Pretendard, sans-serif;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      id="s"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1600"
+      height="1000"
+      viewBox="0 0 1600 1000"
+    ></svg>
+    <script>
+      const S = 46,
+        OX = 640,
+        OY = 260,
+        C = 0.866,
+        H = 0.5;
+      const svg = document.getElementById('s');
+      const NS = 'http://www.w3.org/2000/svg';
+      const layers = { ground: [], arrows: [], objs: [], labels: [] };
+      function iso(x, y, z = 0) {
+        return [OX + (x - y) * S * C, OY + (x + y) * S * H - z * S];
+      }
+      function el(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        (parent || svg).appendChild(e);
+        return e;
+      }
+      function pts(a) {
+        return a.map((p) => p.join(',')).join(' ');
+      }
+      function shade(hex, f) {
+        const n = parseInt(hex.slice(1), 16);
+        let r = n >> 16,
+          g = (n >> 8) & 255,
+          b = n & 255;
+        const m = (v) =>
+          Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1))));
+        return `rgb(${m(r)},${m(g)},${m(b)})`;
+      }
+      function box(g, x, y, z, w, d, h, col) {
+        const t = [
+          iso(x, y, z + h),
+          iso(x + w, y, z + h),
+          iso(x + w, y + d, z + h),
+          iso(x, y + d, z + h),
+        ];
+        const L = [
+          iso(x, y + d, z),
+          iso(x + w, y + d, z),
+          iso(x + w, y + d, z + h),
+          iso(x, y + d, z + h),
+        ];
+        const R = [
+          iso(x + w, y, z),
+          iso(x + w, y + d, z),
+          iso(x + w, y + d, z + h),
+          iso(x + w, y, z + h),
+        ];
+        el(
+          'polygon',
+          {
+            points: pts(L),
+            fill: shade(col, 0.78),
+            stroke: shade(col, 0.6),
+            'stroke-width': 1,
+            'stroke-linejoin': 'round',
+          },
+          g,
+        );
+        el(
+          'polygon',
+          {
+            points: pts(R),
+            fill: shade(col, 0.62),
+            stroke: shade(col, 0.5),
+            'stroke-width': 1,
+            'stroke-linejoin': 'round',
+          },
+          g,
+        );
+        el(
+          'polygon',
+          {
+            points: pts(t),
+            fill: col,
+            stroke: shade(col, 1.25),
+            'stroke-width': 1,
+            'stroke-linejoin': 'round',
+          },
+          g,
+        );
+        return t;
+      }
+      function cyl(g, cx, cy, z, r, h, col) {
+        const rx = r * S * 1.2247,
+          ry = r * S * 0.7071;
+        const [bx, by] = iso(cx, cy, z),
+          [tx, ty] = iso(cx, cy, z + h);
+        el(
+          'path',
+          {
+            d: `M${bx - rx},${by} A${rx},${ry} 0 0 0 ${bx + rx},${by} L${tx + rx},${ty} L${tx - rx},${ty} Z`,
+            fill: shade(col, 0.7),
+          },
+          g,
+        );
+        el(
+          'path',
+          {
+            d: `M${bx},${by + ry} A${rx},${ry} 0 0 0 ${bx + rx},${by} L${tx + rx},${ty} L${tx},${ty} Z`,
+            fill: shade(col, 0.58),
+          },
+          g,
+        );
+        for (let k = 1; k < 3; k++) {
+          const yy = by - ((by - ty) * k) / 3;
+          el(
+            'path',
+            {
+              d: `M${bx - rx},${yy} A${rx},${ry} 0 0 0 ${bx + rx},${yy}`,
+              fill: 'none',
+              stroke: shade(col, 0.85),
+              'stroke-width': 1.2,
+            },
+            g,
+          );
+        }
+        el('ellipse', { cx: tx, cy: ty, rx, ry, fill: col, stroke: shade(col, 1.3) }, g);
+      }
+      const objs = [];
+      function add(o) {
+        objs.push(o);
+      }
+      function label(o) {
+        const [x, y] = o.anchor;
+        const lx = x + (o.dx || 0),
+          ly = y - (o.dy ?? 34);
+        const g = el('g', {}, L_labels);
+        const lead = el(
+          'line',
+          {
+            x1: x,
+            y1: y,
+            x2: lx,
+            y2: ly,
+            stroke: '#8a939c',
+            'stroke-width': 1.2,
+            'stroke-dasharray': '2 3',
+          },
+          g,
+        );
+        el('circle', { cx: x, cy: y, r: 2.5, fill: '#8a939c' }, g);
+        const tg = el('g', {}, g);
+        const lines = o.sub ? o.sub.split('\n') : [];
+        const total = 20 + lines.length * 16;
+        const y0 = ly - total / 2 + 14;
+        const t1 = el(
+          'text',
+          {
+            x: lx,
+            y: y0,
+            'text-anchor': 'middle',
+            'font-size': 15,
+            'font-weight': 800,
+            fill: o.color || '#1d2329',
+          },
+          tg,
+        );
+        t1.textContent = o.title;
+        lines.forEach((s, i) => {
+          const t = el(
+            'text',
+            {
+              x: lx,
+              y: y0 + 18 + i * 16,
+              'text-anchor': 'middle',
+              'font-size': 12.5,
+              fill: '#56606b',
+            },
+            tg,
+          );
+          t.textContent = s;
+        });
+        const bb = tg.getBBox();
+        const pad = 8;
+        const rect = document.createElementNS(NS, 'rect');
+        Object.entries({
+          x: bb.x - pad - 2,
+          y: bb.y - pad + 1,
+          width: bb.width + pad * 2 + 4,
+          height: bb.height + pad * 2 - 2,
+          rx: 8,
+          fill: '#fff',
+          stroke: '#d5dbe1',
+        }).forEach(([k, v]) => rect.setAttribute(k, v));
+        g.insertBefore(rect, tg);
+      }
+      function arrow(path, opt = {}) {
+        const z = opt.z ?? 0.27;
+        const p = path.map(([x, y]) => iso(x, y, z));
+        const col = opt.color || '#3b4652';
+        el(
+          'polyline',
+          {
+            points: pts(p),
+            fill: 'none',
+            stroke: col,
+            'stroke-width': 2.4,
+            'stroke-dasharray': opt.dash || 'none',
+            'stroke-linejoin': 'round',
+            'marker-end': `url(#ah${opt.mk || ''})`,
+            opacity: 0.9,
+          },
+          L_arrows,
+        );
+        if (opt.text) {
+          const i = opt.ti ?? 0;
+          const a = p[i],
+            b = p[i + 1];
+          const mx = (a[0] + b[0]) / 2,
+            my = (a[1] + b[1]) / 2;
+          const g = el('g', {}, L_labels);
+          const t = el(
+            'text',
+            {
+              x: mx + (opt.tdx || 0),
+              y: my + (opt.tdy || -8),
+              'text-anchor': 'middle',
+              'font-size': 12,
+              'font-weight': 600,
+              fill: col,
+            },
+            g,
+          );
+          t.textContent = opt.text;
+          const bb = t.getBBox();
+          const r = document.createElementNS(NS, 'rect');
+          Object.entries({
+            x: bb.x - 5,
+            y: bb.y - 2,
+            width: bb.width + 10,
+            height: bb.height + 4,
+            rx: 4,
+            fill: '#fff',
+            opacity: 0.92,
+          }).forEach(([k, v]) => r.setAttribute(k, v));
+          g.insertBefore(r, t);
+        }
+      }
+      // defs
+      const defs = el('defs', {});
+      for (const [id, c] of [
+        ['', '#3b4652'],
+        ['o', '#F38020'],
+        ['g', '#8a939c'],
+      ]) {
+        const m = el(
+          'marker',
+          {
+            id: 'ah' + id,
+            viewBox: '0 0 10 10',
+            refX: 8,
+            refY: 5,
+            markerWidth: 7,
+            markerHeight: 7,
+            orient: 'auto-start-reverse',
+          },
+          defs,
+        );
+        el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m);
+      }
+      // grid
+      const L_ground = el('g', {}),
+        L_arrows = el('g', {}),
+        L_objs = el('g', {}),
+        L_labels = el('g', {});
+      for (let i = -1; i <= 19; i++) {
+        el(
+          'line',
+          {
+            x1: iso(i, -3)[0],
+            y1: iso(i, -3)[1],
+            x2: iso(i, 14)[0],
+            y2: iso(i, 14)[1],
+            stroke: '#eef1f4',
+          },
+          L_ground,
+        );
+      }
+      for (let j = -3; j <= 14; j++) {
+        el(
+          'line',
+          {
+            x1: iso(-1, j)[0],
+            y1: iso(-2, j)[1],
+            x2: iso(19, j)[0],
+            y2: iso(19, j)[1],
+            stroke: '#eef1f4',
+          },
+          L_ground,
+        );
+      }
+      // Cloudflare platform
+      box(L_ground, 3, -1.5, 0, 11.5, 10.5, 0.25, '#FFE9D4');
+      const Z = 0.25;
+      // objects: x,y,w,d for sort
+      add({
+        sort: 3.25,
+        draw: (g) => {
+          const t = box(g, 0, 1.5, 0, 0.5, 1, 1.5, '#2b3038');
+          const s = [
+            iso(0.05, 1.6, 1.5),
+            iso(0.45, 1.6, 1.5),
+            iso(0.45, 2.4, 1.5),
+            iso(0.05, 2.4, 1.5),
+          ];
+          el('polygon', { points: pts(s), fill: '#7cc4ff', opacity: 0.9 }, g);
+        },
+        lab: {
+          anchor: iso(0.25, 2, 1.5),
+          title: '손님',
+          sub: '폰 · 인스타그램 인앱 브라우저',
+          dy: 30,
+          dx: -150,
+        },
+      });
+      add({
+        sort: 7.25,
+        draw: (g) => {
+          box(g, 0, 6.5, 0, 0.5, 1, 1.5, '#2b3038');
+          const s = [
+            iso(0.05, 6.6, 1.5),
+            iso(0.45, 6.6, 1.5),
+            iso(0.45, 7.4, 1.5),
+            iso(0.05, 7.4, 1.5),
+          ];
+          el('polygon', { points: pts(s), fill: '#ffd27c', opacity: 0.9 }, g);
+        },
+        lab: { anchor: iso(0.25, 7, 1.5), title: '사장님', sub: '폰 · PC', dy: 20, dx: -110 },
+      });
+      add({
+        sort: 6.3,
+        draw: (g) => box(g, 4, 1.5, Z, 0.6, 1, 0.9, '#3DBE8B'),
+        lab: { anchor: iso(4.3, 2, Z + 0.9), title: 'Turnstile', sub: '봇 검사', dy: 95, dx: -40 },
+      });
+      add({
+        sort: 11.3,
+        draw: (g) => box(g, 4, 6.5, Z, 0.6, 1, 1.0, '#6B7FD7'),
+        lab: {
+          anchor: iso(4.3, 7, Z + 1),
+          title: 'Cloudflare Access',
+          sub: '사장님만 통과',
+          dy: -120,
+          dx: -90,
+        },
+      });
+      add({
+        sort: 10,
+        draw: (g) => {
+          box(g, 6.5, 1, Z, 2, 2, 1.5, '#F38020');
+        },
+        lab: {
+          anchor: iso(7.5, 2, Z + 1.5),
+          title: 'Worker · 손님 사이트',
+          sub: 'React SPA + Hono API\n이메일 코드 로그인 (Better Auth)',
+          dy: 120,
+          dx: 40,
+        },
+      });
+      add({
+        sort: 14,
+        draw: (g) => {
+          box(g, 6.5, 5.5, Z, 2, 2, 1.2, '#D9661A');
+        },
+        lab: {
+          anchor: iso(7.5, 6.5, Z + 1.2),
+          title: 'Worker · 사장님 화면',
+          sub: '같은 코드, 따로 배포',
+          dy: 125,
+          dx: -150,
+        },
+      });
+      add({
+        sort: 10.7,
+        draw: (g) => box(g, 11.5, -1.3, Z, 1, 1, 0.6, '#9B6BD7'),
+        lab: {
+          anchor: iso(12, -0.8, Z + 0.6),
+          title: 'Cron 5분',
+          sub: '미입금 예약 만료',
+          dy: 70,
+          dx: -20,
+        },
+      });
+      add({
+        sort: 15.5,
+        draw: (g) => cyl(g, 12, 3.5, Z, 0.95, 1.3, '#2F80ED'),
+        lab: {
+          anchor: iso(12, 3.5, Z + 1.3),
+          title: 'D1 (SQLite)',
+          sub: '예약 장부\nslots UNIQUE로 중복 차단',
+          dy: -110,
+          dx: 95,
+        },
+      });
+      add({
+        sort: 19.5,
+        draw: (g) => cyl(g, 12, 7.5, Z, 0.85, 1.0, '#14A3A3'),
+        lab: { anchor: iso(12, 7.5, Z + 1), title: 'R2', sub: '방 사진', dy: -105, dx: 60 },
+      });
+      add({
+        sort: 19,
+        draw: (g) => box(g, 16.5, 0.7, 0, 1.2, 1.2, 0.8, '#1b1b1b'),
+        lab: {
+          anchor: iso(17.1, 1.3, 0.8),
+          title: 'Resend',
+          sub: '로그인 코드 · 예약 메일',
+          dy: 80,
+          dx: 30,
+        },
+      });
+      add({
+        sort: 22,
+        draw: (g) => {
+          box(g, 7.2, 11.5, 0, 1.4, 1.4, 0.7, '#24292F');
+        },
+        lab: {
+          anchor: iso(7.9, 12.2, 0.7),
+          title: 'GitHub Actions',
+          sub: '린트 · 타입 · 테스트 · e2e',
+          dy: 10,
+          dx: -190,
+        },
+      });
+      // arrows
+      arrow(
+        [
+          [0.5, 2],
+          [4, 2],
+        ],
+        { z: 0.02, text: 'HTTPS', ti: 0 },
+      );
+      arrow([
+        [4.6, 2],
+        [6.5, 2],
+      ]);
+      arrow(
+        [
+          [0.5, 7],
+          [4, 7],
+        ],
+        { z: 0.02 },
+      );
+      arrow([
+        [4.6, 7],
+        [6.5, 7],
+      ]);
+      arrow(
+        [
+          [8.5, 2.2],
+          [11.05, 2.2],
+        ],
+        { text: '예약 1건 + 시간 칸 N개를 한 번에 저장', ti: 0, tdy: 22, tdx: 10 },
+      );
+      arrow([
+        [8.5, 6.8],
+        [11.2, 6.8],
+      ]);
+      arrow([
+        [8.5, 5.8],
+        [12, 5.8],
+        [12, 4.75],
+      ]);
+      arrow(
+        [
+          [12, -0.3],
+          [12, 2.45],
+        ],
+        { color: '#9B6BD7', dash: '5 4' },
+      );
+      arrow(
+        [
+          [8.5, 1.3],
+          [16.5, 1.3],
+        ],
+        { z: 0.27, color: '#3b4652' },
+      );
+      arrow(
+        [
+          [7.9, 11.5],
+          [7.9, 7.65],
+        ],
+        {
+          z: 0.02,
+          color: '#8a939c',
+          dash: '6 5',
+          mk: 'g',
+          text: 'main 병합 → Workers Builds 배포',
+          ti: 0,
+          tdx: -120,
+          tdy: 0,
+        },
+      );
+      // draw sorted
+      objs
+        .sort((a, b) => a.sort - b.sort)
+        .forEach((o) => {
+          const g = el('g', {}, L_objs);
+          o.draw(g);
+        });
+      objs.forEach((o) => o.lab && label(o.lab));
+      label({
+        anchor: iso(14.5, -1.5, 0.25),
+        title: 'Cloudflare',
+        sub: '한 계정 · 무료 플랜 (월 0원)',
+        dy: 80,
+        dx: 10,
+        color: '#E06A10',
+      });
+      // title
+      {
+        const t = el('text', {
+          x: 40,
+          y: 56,
+          'font-size': 28,
+          'font-weight': 800,
+          fill: '#1d2329',
+        });
+        t.textContent = 'isoroom 시스템 구조';
+        const t2 = el('text', { x: 40, y: 84, 'font-size': 15, fill: '#56606b' });
+        t2.textContent = 'Cloudflare Worker 하나에 화면 · API · DB · 파일 · 정기 작업을 올렸어요';
+      }
+      {
+        const u = [L_objs, L_labels, L_arrows]
+          .map((g) => g.getBBox())
+          .concat([{ x: 30, y: 20, width: 10, height: 10 }]);
+        const x0 = Math.min(...u.map((r) => r.x)),
+          y0 = Math.min(...u.map((r) => r.y)),
+          x1 = Math.max(...u.map((r) => r.x + r.width)),
+          y1 = Math.max(...u.map((r) => r.y + r.height));
+        const b = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+        const p = 30;
+        svg.setAttribute('viewBox', `${b.x - p} ${b.y - p} ${b.width + 2 * p} ${b.height + 2 * p}`);
+        svg.setAttribute('width', b.width + 2 * p);
+        svg.setAttribute('height', b.height + 2 * p);
+        document.title = JSON.stringify([b.width + 2 * p, b.height + 2 * p]);
+      }
+    </script>
+  </body>
+</html>
