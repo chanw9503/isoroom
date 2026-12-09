@@ -62,14 +62,14 @@
 
 ## 시스템 구조
 
-![isoroom 시스템 구조: 손님과 사장님이 각자의 Worker로 들어오고, 두 Worker가 D1·R2를 같이 씁니다](docs/readme/architecture.webp)
+![isoroom 시스템 구조: 손님과 사장님이 각자의 Worker로 들어오고, 두 Worker가 D1·R2를 같이 씁니다. 번호는 1 들어오기, 2 이메일 코드 로그인, 3 예약 저장, 4 사장님 입금 확인, 5 5분마다 만료, 6 자동 배포 순서입니다](docs/readme/architecture.webp)
 
 - **Worker 하나에 다 올립니다.** React 화면(SPA)과 Hono API, 5분마다 도는 정기 작업이 같은 Worker에 있고 한 번에 배포됩니다 ([ADR 1](docs/adr/0001-cloudflare-workers.md)).
 - **서버는 3층입니다.** routes(요청 받기, 입력 검사) → services(예약 규칙은 여기에만) → repositories(D1 읽기·쓰기).
 - **사장님 화면은 같은 코드를 따로 배포합니다.** 사장님 Worker 전체를 Cloudflare Access로 잠그고, 관리자 API는 그 Worker에서만 열립니다 ([ADR 31](docs/adr/0031-separate-admin-worker.md)).
 - 화면과 서버가 같은 Zod 스키마와 에러 코드를 씁니다(`src/shared`). API 타입은 Hono RPC로 화면까지 이어집니다.
 
-> 그림은 [docs/readme/architecture.html](docs/readme/architecture.html)에서 SVG로 직접 그렸습니다.
+> 그림은 Cloudcraft 스타일을 참고해 [docs/readme/architecture.html](docs/readme/architecture.html)에서 SVG로 직접 그렸습니다. 로고는 [Simple Icons](https://simpleicons.org/)를 썼습니다.
 
 ## 기술 스택
 
