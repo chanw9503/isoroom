@@ -22,7 +22,7 @@ export function TodayBar({ date, dayWord, freeCount }: TodayBarProps) {
           {freeCount === undefined ? dayText : `${dayText} · 빈 방 ${freeCount}개`}
         </p>
         <Link
-          to="/"
+          to="/rooms"
           className="flex min-h-13 items-center justify-center rounded-xl bg-stage-ink px-5.5 text-body font-medium text-stage-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stage-ink"
         >
           빈 시간 보기

@@ -51,7 +51,7 @@ export function RoomPage() {
 
   const back = (
     <Link
-      to="/"
+      to="/rooms"
       search={{ date: when.date, hour: when.hour }}
       aria-label="층 지도로"
       className={cn(

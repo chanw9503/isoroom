@@ -17,8 +17,8 @@ import { STUDIO_INFO } from '../features/studio-intro/studio-info';
 import { SiteFooter } from '../shared/components/site-footer';
 
 /**
- * 홍보용 랜딩 (`/landing`, ADR 35). 인스타그램 링크로 처음 온 손님에게 공간을 먼저 보여주고,
- * 실제 빈 방 수로 예약 화면(`/`, 방 보기)까지 잇는다. 예약 판정은 하지 않는다.
+ * 홍보용 랜딩이자 첫 화면 (`/`, ADR 35·40). 인스타그램 링크로 처음 온 손님에게 공간을 먼저 보여주고,
+ * 실제 빈 방 수로 예약 목록(`/rooms`)과 방 보기까지 잇는다. 예약 판정은 하지 않는다.
  */
 export function LandingPage() {
   const openRooms = useOpenRooms();

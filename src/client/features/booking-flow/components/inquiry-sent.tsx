@@ -53,7 +53,7 @@ export function InquirySent({ room, date, range, sent, headingLevel: Heading }: 
       </p>
 
       <Link
-        to="/"
+        to="/rooms"
         className={buttonVariants({ variant: 'secondary', size: 'cta', className: 'mt-auto' })}
       >
         층 지도로 가기

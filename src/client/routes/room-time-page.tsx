@@ -44,7 +44,7 @@ export function RoomTimePage() {
   const backSearch = { date, hour: range?.from ?? search.from };
   const back = isDesktop ? (
     <Link
-      to="/"
+      to="/rooms"
       search={backSearch}
       className="inline-flex h-touch-min items-center gap-1 self-start text-sub font-medium text-ink-sub"
     >

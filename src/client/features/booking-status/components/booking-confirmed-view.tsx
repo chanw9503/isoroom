@@ -31,7 +31,7 @@ export function BookingConfirmedView({ booking }: BookingConfirmedViewProps) {
         </section>
       )}
 
-      <Link to="/" className={buttonVariants({ variant: 'secondary', className: 'mt-auto' })}>
+      <Link to="/rooms" className={buttonVariants({ variant: 'secondary', className: 'mt-auto' })}>
         층 지도로 가기
       </Link>
     </div>

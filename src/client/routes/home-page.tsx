@@ -14,11 +14,11 @@ import { StudioMark } from '../shared/components/studio-mark';
 import { useClock } from '../shared/hooks/use-clock';
 import { preloadSceneWhenIdle } from '../three/preload-scene';
 
-const homeRoute = getRouteApi('/');
+const homeRoute = getRouteApi('/rooms');
 
 /**
  * 손님 첫 화면. 위에서부터 업체 소개 → 날짜·시간과 사진 목록(또는 층 지도) → 이용 방법·찾아오는 길.
- * 고른 날짜·시간과 보기 방식은 주소(`/?date=&hour=&view=map`)에 남는다.
+ * 고른 날짜·시간과 보기 방식은 주소(`/rooms?date=&hour=&view=map`)에 남는다.
  */
 export function HomePage() {
   const clock = useClock();
@@ -34,14 +34,17 @@ export function HomePage() {
 
   // 날짜·시간을 바꾸면 고른 방은 풀린다 (그 시간엔 비어 있지 않을 수 있어서). 보기 방식은 그대로
   function handleWhenChange(next: When) {
-    void navigate({ to: '/', search: { date: next.date, hour: next.hour, view: search.view } });
+    void navigate({
+      to: '/rooms',
+      search: { date: next.date, hour: next.hour, view: search.view },
+    });
   }
 
   // 보기 방식은 주소에 남긴다 (새로고침해도 그대로). 날짜·시간과 고른 방은 그대로 둔다
   function handleViewChange(next: FloorViewMode) {
     void navigate({
-      from: '/',
-      to: '/',
+      from: '/rooms',
+      to: '/rooms',
       search: (prev) => ({ ...prev, view: next === 'map' ? 'map' : undefined }),
       replace: true,
       resetScroll: false,
@@ -51,8 +54,8 @@ export function HomePage() {
   // 폰에서 방을 고르면 주소에만 남기고(새로고침해도 그대로) 화면은 넘어가지 않는다
   function handleSelectRoom(roomId: string) {
     void navigate({
-      from: '/',
-      to: '/',
+      from: '/rooms',
+      to: '/rooms',
       // 이전 주소 값에 고른 방만 더한다 (날짜 없이 들어온 밤의 "내일 기준" 안내가 남게)
       search: (prev) => ({ ...prev, room: roomId }),
       replace: true,

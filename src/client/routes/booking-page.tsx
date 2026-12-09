@@ -53,7 +53,7 @@ function BookingMissing() {
       <h1 className="text-page-title font-bold">예약을 찾을 수 없어요</h1>
       <p className="text-sub text-ink-sub">받은 메일의 링크를 끝까지 복사했는지 확인해 주세요.</p>
       <Link
-        to="/"
+        to="/rooms"
         className={buttonVariants({ variant: 'secondary', className: 'mt-4 self-start' })}
       >
         층 지도로 가기
