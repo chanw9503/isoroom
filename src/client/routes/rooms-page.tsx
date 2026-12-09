@@ -14,15 +14,15 @@ import { StudioMark } from '../shared/components/studio-mark';
 import { useClock } from '../shared/hooks/use-clock';
 import { preloadSceneWhenIdle } from '../three/preload-scene';
 
-const homeRoute = getRouteApi('/rooms');
+const roomsRoute = getRouteApi('/rooms');
 
 /**
- * 손님 첫 화면. 위에서부터 업체 소개 → 날짜·시간과 사진 목록(또는 층 지도) → 이용 방법·찾아오는 길.
+ * 예약 목록 (ADR 39·40). 위에서부터 업체 소개 → 날짜·시간과 사진 목록(또는 층 지도) → 이용 방법·찾아오는 길.
  * 고른 날짜·시간과 보기 방식은 주소(`/rooms?date=&hour=&view=map`)에 남는다.
  */
-export function HomePage() {
+export function RoomsPage() {
   const clock = useClock();
-  const search = homeRoute.useSearch();
+  const search = roomsRoute.useSearch();
   const navigate = useNavigate();
   const when = parseWhenSearch(search, clock);
   // 주소에 날짜 없이 들어왔는데 오늘 칸이 다 지나서 내일로 넘어간 경우만 알린다

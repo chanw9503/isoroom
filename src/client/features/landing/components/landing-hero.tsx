@@ -16,11 +16,9 @@ export function LandingHero({ studioName }: LandingHeroProps) {
               src="/images/landing/mood-slats.webp"
               alt=""
               fetchPriority="high"
-              className="landing-open size-full object-cover"
+              className="landing-settle size-full object-cover"
             />
             <div className="landing-dim absolute inset-0 bg-stage-night opacity-0" />
-            <div className="landing-curtain landing-curtain-left absolute inset-y-0" />
-            <div className="landing-curtain landing-curtain-right absolute inset-y-0" />
           </div>
           <div
             aria-hidden
@@ -28,7 +26,7 @@ export function LandingHero({ studioName }: LandingHeroProps) {
           />
           <div aria-hidden className="landing-shade absolute inset-0" />
 
-          <header className="landing-fade-in landing-fade-in-early absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 lg:px-10">
+          <header className="landing-fade-in absolute inset-x-0 top-0 flex items-center justify-between px-5 py-3 [--landing-delay:1.1s] lg:px-10">
             <span className="w-11" aria-hidden />
             <p className="text-center">
               <span className="landing-display block text-[19px] leading-none font-semibold tracking-[3px]">

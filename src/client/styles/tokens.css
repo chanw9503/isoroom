@@ -33,7 +33,7 @@
   --color-scene-track: #3a3531; /* 조명 레일 */
   --color-scene-floor: #ede9e1;
 
-  /* 랜딩 무대: /landing 한 장에서만 쓴다 (ADR 35). 불 꺼진 홀의 남색과 종이색, 빛의 금색 */
+  /* 랜딩 무대: 랜딩(`/`) 한 장에서만 쓴다 (ADR 35·40). 불 꺼진 홀의 남색과 종이색, 빛의 금색 */
   --color-stage-night: #141829; /* 불 꺼진 홀 */
   --color-stage-ink: #1f2440; /* 랜딩 글자, 남색 면 */
   --color-stage-paper: #f6f2eb; /* 랜딩 바탕, 남색 위 글자 */
